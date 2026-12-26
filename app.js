@@ -25,7 +25,7 @@ const minimap = new maplibregl.Map({
 });
 
 let position = { ...start };
-let heading = 135, speed = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
+let heading = 135, speed = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -241,11 +241,18 @@ function move(dt) {
   else if (backward && !forward) speed -= 4.2 * dt;
   else if (!forward && !backward) speed *= Math.pow(0.18, dt);
   if (keys.has("Space")) speed *= Math.pow(0.001, dt);
-  if (left !== right && Math.abs(speed) > 0.15) {
-    // Giro progresivo: el coche no debe rotar bruscamente al ganar velocidad.
-    const steering = 30 * dt * Math.max(0.18, Math.min(1, Math.abs(speed) / 10));
-    // Convención de conducción: izquierda reduce el rumbo; derecha lo aumenta.
-    heading += (left ? -1 : 1) * steering * Math.sign(speed);
+  // Dirección con transición: el volante no pasa instantáneamente de centro a tope.
+  const steeringTarget = left === right ? 0 : (left ? -1 : 1);
+  const steeringResponse = steeringTarget === 0 ? 2.8 : 3.8;
+  steeringInput += (steeringTarget - steeringInput) *
+    Math.min(1, steeringResponse * dt);
+
+  // A baja velocidad gira con más facilidad; a alta velocidad suaviza el giro
+  // para evitar cambios de rumbo bruscos. No se impone límite de velocidad.
+  const speedFactor = Math.max(0.38, 1 - Math.min(Math.abs(speed) / 42, 0.62));
+  const turnRate = 48 * speedFactor;
+  if (Math.abs(speed) > 0.15 && Math.abs(steeringInput) > 0.01) {
+    heading += steeringInput * turnRate * dt * Math.sign(speed);
   }
   const rad = heading * Math.PI / 180;
   const metres = speed * dt;
