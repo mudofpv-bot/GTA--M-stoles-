@@ -29,9 +29,9 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
 .speed{position:absolute;z-index:6;right:18px;bottom:164px;color:#fff;background:#101820dc;border:1px solid #ffffff30;border-radius:12px;padding:7px 11px;text-align:right}
 .speed strong{font-size:24px;font-variant-numeric:tabular-nums}.speed small{display:block;font-size:8px;letter-spacing:1.4px;color:#b9e34b}
 .notice{position:absolute;z-index:6;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#fff;background:#101820d9;border:1px solid #ffffff25;padding:6px 9px;border-radius:20px;white-space:nowrap;pointer-events:none}
-.car-marker{position:relative;width:36px;height:70px;transform-origin:center center;filter:drop-shadow(0 3px 3px #0007)}
+.car-marker{position:relative;width:43px;height:84px;transform-origin:center center;filter:drop-shadow(0 3px 3px #0007)}
 .prelude-shadow{position:absolute;left:2px;top:3px;width:48px;height:103px;border-radius:20px 20px 15px 15px;background:#0005;filter:blur(5px);transform:translate(2px,3px) scale(.62);transform-origin:top left}
-.prelude-body{position:absolute;left:3px;top:1px;width:48px;height:103px;transform:scale(.62);transform-origin:top left;border:2px solid #aeb8bf;border-radius:17px 17px 13px 13px;background:linear-gradient(90deg,#9ca8af 0%,#fff 13%,#f8fbfc 50%,#dce3e7 88%,#87939a 100%);box-shadow:inset 0 0 0 2px #fff,inset 0 -7px 9px #8b969d;overflow:visible}
+.prelude-body{position:absolute;left:3px;top:1px;width:48px;height:103px;transform:scale(.74);transform-origin:top left;border:2px solid #aeb8bf;border-radius:17px 17px 13px 13px;background:linear-gradient(90deg,#9ca8af 0%,#fff 13%,#f8fbfc 50%,#dce3e7 88%,#87939a 100%);box-shadow:inset 0 0 0 2px #fff,inset 0 -7px 9px #8b969d;overflow:visible}
 .prelude-glass{position:absolute;left:8px;right:8px;background:linear-gradient(100deg,#152b3c,#66808e 48%,#172b3b);border:2px solid #d5dce0;box-shadow:inset 0 0 7px #0009}
 .front-glass{top:22px;height:23px;border-radius:9px 9px 5px 5px}
 .rear-glass{bottom:24px;height:19px;border-radius:5px 5px 8px 8px}
