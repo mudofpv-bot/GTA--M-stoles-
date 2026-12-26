@@ -128,8 +128,8 @@ function updateCamera() {
   map.jumpTo({
     center: [position.lng, position.lat],
     bearing: cameraMode === 0 ? cameraOffset : heading + cameraOffset,
-    pitch: cameraMode === 0 ? 60 : 82,
-    zoom: cameraMode === 0 ? 17.1 : 18.8,
+    pitch: cameraMode === 0 ? 48 : 82,
+    zoom: cameraMode === 0 ? 18.0 : 18.8,
   });
 
   carEl.style.display = cameraMode === 0 ? "block" : "none";
