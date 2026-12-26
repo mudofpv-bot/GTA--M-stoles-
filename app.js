@@ -134,7 +134,7 @@ function updateCamera() {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
-  const distance = cameraMode === 0 ? 5 : 0;
+  const distance = cameraMode === 0 ? 2.5 : 0;
   const rad = heading * Math.PI / 180;
   const lat = position.lat + Math.cos(rad) * distance / 111320;
   const lng = position.lng + Math.sin(rad) * distance /
@@ -145,8 +145,8 @@ function updateCamera() {
   cameraBearing += bearingDelta * 0.14;
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
-    pitch: cameraMode === 0 ? 62 : 82,
-    zoom: cameraMode === 0 ? 20.4 : 18.8
+    pitch: cameraMode === 0 ? 48 : 82,
+    zoom: cameraMode === 0 ? 21.2 : 18.8
   });
   map.triggerRepaint();
 }
