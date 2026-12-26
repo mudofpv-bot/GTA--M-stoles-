@@ -100,7 +100,7 @@ function createCarLayer() {
         [position.lng, position.lat], 0.15
       );
       const scale = current.meterInMercatorCoordinateUnits();
-      root.position.set(current.x, current.y, current.z);
+      root.position.set(0, 0, 0);
       // Model faces along the road direction; rotate as the car steers.
       root.rotation.z = Math.PI + THREE.MathUtils.degToRad(heading);
       const modelMatrix = new THREE.Matrix4()
