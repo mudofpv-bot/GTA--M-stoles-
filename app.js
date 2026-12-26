@@ -146,7 +146,7 @@ function updateCamera() {
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     pitch: cameraMode === 0 ? 70 : 82,
-    zoom: cameraMode === 0 ? 20.8 : 18.8
+    zoom: cameraMode === 0 ? 21.6 : 18.8
   });
   map.triggerRepaint();
 }
