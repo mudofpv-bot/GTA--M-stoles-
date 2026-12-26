@@ -69,7 +69,7 @@ function addRoadDetailLayers() {
         "line-color": "#777d82",
         "line-opacity": 0.96,
         "line-width": ["interpolate", ["linear"], ["zoom"],
-          13, 2.4, 16, 5.5, 19, 13, 21, 22]
+          13, 3.5, 16, 9, 19, 25, 21, 42]
       }
     }, beforeId);
   }
@@ -98,7 +98,7 @@ function addRoadDetailLayers() {
         ],
         "line-opacity": 1,
         "line-width": ["interpolate", ["linear"], ["zoom"],
-          13, 1.5, 16, 3.8, 19, 10, 21, 17]
+          13, 2.5, 16, 7, 19, 20, 21, 34]
       }
     }, beforeId);
   }
