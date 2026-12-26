@@ -152,12 +152,14 @@ function move(dt) {
   const backward = keys.has("ArrowDown") || keys.has("KeyS");
   const left = keys.has("ArrowLeft") || keys.has("KeyA");
   const right = keys.has("ArrowRight") || keys.has("KeyD");
-  if (forward && !backward) speed += 18 * dt;
-  else if (backward && !forward) speed -= 15 * dt;
+  // Aceleración progresiva: evita que el coche alcance velocidades enormes en pocos segundos.
+  if (forward && !backward) speed += 5.2 * dt;
+  else if (backward && !forward) speed -= 4.2 * dt;
   else if (!forward && !backward) speed *= Math.pow(0.18, dt);
   if (keys.has("Space")) speed *= Math.pow(0.001, dt);
   if (left !== right && Math.abs(speed) > 0.15) {
-    const steering = 72 * dt * Math.max(0.3, Math.min(1.5, Math.abs(speed) / 5));
+    // Giro progresivo: el coche no debe rotar bruscamente al ganar velocidad.
+    const steering = 30 * dt * Math.max(0.18, Math.min(1, Math.abs(speed) / 10));
     // Convención de conducción: izquierda reduce el rumbo; derecha lo aumenta.
     heading += (left ? -1 : 1) * steering * Math.sign(speed);
   }
