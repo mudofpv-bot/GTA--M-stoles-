@@ -49,6 +49,7 @@ function addMinimapCollisionLayer() {
       "fill-opacity": 0.01
     }
   });
+  minimap.once("idle", findClearStart);
 }
 
 function add3DBuildings() {
@@ -142,35 +143,40 @@ function createCarLayer() {
 }
 
 function findClearStart() {
-  // Si el punto inicial cae dentro de una huella de edificio, busca
-  // automáticamente el punto libre más cercano alrededor del inicio.
-  const isBuilding = (lng, lat) => {
-    const pixel = map.project([lng, lat]);
-    return map.queryRenderedFeatures(pixel, {
-      layers: ["mostoles-3d-buildings"]
+  if (!minimap.loaded() || !minimap.getLayer("collision-building-footprints")) return;
+
+  const occupied = (lng, lat) => {
+    const pixel = minimap.project([lng, lat]);
+    return minimap.queryRenderedFeatures(pixel, {
+      layers: ["collision-building-footprints"]
     }).length > 0;
   };
 
-  if (!isBuilding(position.lng, position.lat)) return;
+  if (!occupied(position.lng, position.lat)) return;
+  const origin = { ...position };
 
-  const lat0 = position.lat;
-  const lng0 = position.lng;
-  for (let radius = 5; radius <= 70; radius += 5) {
-    for (let angle = 0; angle < 360; angle += 15) {
-      const rad = angle * Math.PI / 180;
-      const north = Math.cos(rad) * radius;
-      const east = Math.sin(rad) * radius;
-      const lat = lat0 + north / 111320;
-      const lng = lng0 + east / (111320 * Math.cos(lat0 * Math.PI / 180));
-      if (!isBuilding(lng, lat)) {
+  // Buscar una ubicación libre en anillos de 4 a 120 metros.
+  for (let radius = 4; radius <= 120; radius += 2) {
+    const steps = Math.max(24, Math.ceil(2 * Math.PI * radius / 3));
+    for (let i = 0; i < steps; i++) {
+      const angle = (i / steps) * Math.PI * 2;
+      const north = Math.cos(angle) * radius;
+      const east = Math.sin(angle) * radius;
+      const lat = origin.lat + north / 111320;
+      const lng = origin.lng + east / (111320 * Math.cos(origin.lat * Math.PI / 180));
+      if (!occupied(lng, lat)) {
         position = { lng, lat };
-        notice.textContent = "Punto de salida libre encontrado";
+        minimap.setCenter([lng, lat]);
+        map.jumpTo({ center: [lng, lat] });
+        notice.textContent = "Salida recolocada fuera de edificios";
         notice.style.display = "block";
-        setTimeout(() => { notice.style.display = "none"; }, 2500);
+        setTimeout(() => { notice.style.display = "none"; }, 2800);
         return;
       }
     }
   }
+  notice.textContent = "No se encontró una salida libre cercana";
+  notice.style.display = "block";
 }
 
 minimap.on("load", addMinimapCollisionLayer);
