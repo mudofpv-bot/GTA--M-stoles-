@@ -101,8 +101,10 @@ function createCarLayer() {
       );
       const scale = current.meterInMercatorCoordinateUnits();
       root.position.set(0, 0, 0);
-      // Model faces along the road direction; rotate as the car steers.
-      root.rotation.z = Math.PI + THREE.MathUtils.degToRad(heading);
+      // El GLB mira hacia el frente local. El eje Y de Three.js se proyecta
+      // hacia el norte del mapa (la escala Mercator invierte Y), por eso
+      // el giro visual debe tener signo contrario al rumbo geográfico.
+      root.rotation.z = Math.PI - THREE.MathUtils.degToRad(heading);
       const modelMatrix = new THREE.Matrix4()
         .makeTranslation(current.x, current.y, current.z)
         .scale(new THREE.Vector3(scale, -scale, scale));
@@ -130,7 +132,9 @@ map.on("styledata", () => { if (map.isStyleLoaded()) add3DBuildings(); });
 
 function updateCamera() {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
-  const distance = cameraMode === 0 ? 24 : 0;
+  // En tercera persona el centro del mapa se desplaza hacia delante:
+  // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
+  const distance = cameraMode === 0 ? 13 : 0;
   const rad = heading * Math.PI / 180;
   const lat = position.lat + Math.cos(rad) * distance / 111320;
   const lng = position.lng + Math.sin(rad) * distance /
