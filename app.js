@@ -120,8 +120,41 @@ function createCarLayer() {
   };
 }
 
+function findClearStart() {
+  // Si el punto inicial cae dentro de una huella de edificio, busca
+  // automáticamente el punto libre más cercano alrededor del inicio.
+  const isBuilding = (lng, lat) => {
+    const pixel = map.project([lng, lat]);
+    return map.queryRenderedFeatures(pixel, {
+      layers: ["mostoles-3d-buildings"]
+    }).length > 0;
+  };
+
+  if (!isBuilding(position.lng, position.lat)) return;
+
+  const lat0 = position.lat;
+  const lng0 = position.lng;
+  for (let radius = 5; radius <= 70; radius += 5) {
+    for (let angle = 0; angle < 360; angle += 15) {
+      const rad = angle * Math.PI / 180;
+      const north = Math.cos(rad) * radius;
+      const east = Math.sin(rad) * radius;
+      const lat = lat0 + north / 111320;
+      const lng = lng0 + east / (111320 * Math.cos(lat0 * Math.PI / 180));
+      if (!isBuilding(lng, lat)) {
+        position = { lng, lat };
+        notice.textContent = "Punto de salida libre encontrado";
+        notice.style.display = "block";
+        setTimeout(() => { notice.style.display = "none"; }, 2500);
+        return;
+      }
+    }
+  }
+}
+
 map.on("load", () => {
   add3DBuildings();
+  findClearStart();
   carLayer = createCarLayer();
   map.addLayer(carLayer);
   notice.textContent = "Mapa 3D listo · cargando Honda Prelude…";
