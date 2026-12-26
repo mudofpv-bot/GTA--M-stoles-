@@ -46,6 +46,64 @@ function addMinimapCollisionLayer() {
   });
 }
 
+function addRoadDetailLayers() {
+  if (!map.getSource("openmaptiles")) return;
+  const beforeLabel = map.getStyle().layers.find(layer =>
+    layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+  const beforeId = beforeLabel ? beforeLabel.id : undefined;
+
+  const roadFilter = ["in", ["get", "class"], ["literal", [
+    "motorway", "trunk", "primary", "secondary", "tertiary",
+    "minor", "service", "street", "track", "path"
+  ]]];
+
+  if (!map.getLayer("mostoles-road-casing")) {
+    map.addLayer({
+      id: "mostoles-road-casing",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      type: "line",
+      filter: roadFilter,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#777d82",
+        "line-opacity": 0.96,
+        "line-width": ["interpolate", ["linear"], ["zoom"],
+          13, 2.4, 16, 5.5, 19, 13, 21, 22]
+      }
+    }, beforeId);
+  }
+  if (!map.getLayer("mostoles-road-surface")) {
+    map.addLayer({
+      id: "mostoles-road-surface",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      type: "line",
+      filter: roadFilter,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": [
+          "match", ["get", "class"],
+          "motorway", "#555d65",
+          "trunk", "#5d656d",
+          "primary", "#656d74",
+          "secondary", "#747c83",
+          "tertiary", "#858c92",
+          "minor", "#92999e",
+          "service", "#a0a5a9",
+          "street", "#92999e",
+          "track", "#a59f91",
+          "path", "#b2aa98",
+          "#92999e"
+        ],
+        "line-opacity": 1,
+        "line-width": ["interpolate", ["linear"], ["zoom"],
+          13, 1.5, 16, 3.8, 19, 10, 21, 17]
+      }
+    }, beforeId);
+  }
+}
+
 function add3DBuildings() {
   if (!map.getSource("openmaptiles") || map.getLayer("mostoles-3d-buildings")) return;
   const label = map.getStyle().layers.find(layer =>
@@ -177,6 +235,7 @@ minimap.on("load", addMinimapCollisionLayer);
 minimap.on("styledata", () => { if (minimap.isStyleLoaded()) addMinimapCollisionLayer(); });
 
 map.on("load", () => {
+  addRoadDetailLayers();
   add3DBuildings();
   carLayer = createCarLayer();
   map.addLayer(carLayer);
@@ -184,7 +243,7 @@ map.on("load", () => {
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
-map.on("styledata", () => { if (map.isStyleLoaded()) add3DBuildings(); });
+map.on("styledata", () => { if (map.isStyleLoaded()) { addRoadDetailLayers(); add3DBuildings(); } });
 
 function updateCamera(dt = 1 / 60) {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
