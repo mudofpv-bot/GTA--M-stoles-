@@ -5,7 +5,7 @@ const map = new maplibregl.Map({
   center: [start.lng, start.lat],
   zoom: 15.1,
   pitch: 62,
-  bearing: -25,
+  bearing: 0,
   antialias: true,
   maxPitch: 85
 });
@@ -56,7 +56,7 @@ function updateCamera(){
   car.setRotation(heading);
   const targetZoom = cameraMode===0 ? 17.1 : 18.8;
   const targetPitch = cameraMode===0 ? 65 : 82;
-  map.jumpTo({center:[position.lng,position.lat],bearing:heading,pitch:targetPitch,zoom:targetZoom});
+  map.jumpTo({center:[position.lng,position.lat],bearing:cameraMode===0?0:heading,pitch:targetPitch,zoom:targetZoom});
   carEl.style.display = cameraMode===0 ? 'block' : 'none';
 }
 function move(dt){
