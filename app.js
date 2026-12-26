@@ -128,7 +128,7 @@ function updateCamera() {
   map.jumpTo({
     center: [position.lng, position.lat],
     bearing: cameraMode === 0 ? cameraOffset : heading + cameraOffset,
-    pitch: cameraMode === 0 ? 65 : 82,
+    pitch: cameraMode === 0 ? 60 : 82,
     zoom: cameraMode === 0 ? 17.1 : 18.8,
   });
 
