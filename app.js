@@ -255,8 +255,10 @@ cameraZone.addEventListener("pointercancel", endCameraDrag);
 
 document.getElementById("cameraBtn").addEventListener("click", () => {
   cameraMode = 1 - cameraMode;
-  document.getElementById("cameraBtn").textContent =
-    cameraMode === 0 ? "CÁMARA: TERCERA PERSONA" : "CÁMARA: PRIMERA PERSONA";
+  const cameraButton = document.getElementById("cameraBtn");
+  cameraButton.textContent = "▣";
+  cameraButton.title = cameraMode === 0 ? "Cambiar a tercera persona" : "Cambiar a primera persona";
+  cameraButton.setAttribute("aria-label", cameraButton.title);
   updateCamera();
 });
 
