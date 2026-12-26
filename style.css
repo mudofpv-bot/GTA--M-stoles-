@@ -25,7 +25,24 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
 .speed{position:absolute;z-index:6;right:18px;bottom:164px;color:#fff;background:#101820dc;border:1px solid #ffffff30;border-radius:12px;padding:7px 11px;text-align:right}
 .speed strong{font-size:24px;font-variant-numeric:tabular-nums}.speed small{display:block;font-size:8px;letter-spacing:1.4px;color:#b9e34b}
 .notice{position:absolute;z-index:6;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#fff;background:#101820d9;border:1px solid #ffffff25;padding:6px 9px;border-radius:20px;white-space:nowrap;pointer-events:none}
-.car-marker{width:24px;height:42px;border-radius:8px 8px 5px 5px;background:linear-gradient(90deg,#17232d,#b9e34b 45%,#d9f58c 55%,#17232d);border:2px solid #101820;box-shadow:0 3px 12px #0009;position:relative}
-.car-marker:before,.car-marker:after{content:"";position:absolute;left:-4px;width:4px;height:9px;background:#080b0e;border-radius:2px}
-.car-marker:before{top:5px}.car-marker:after{bottom:5px}
+.car-marker{position:relative;width:58px;height:112px;transform-origin:center center;filter:drop-shadow(0 5px 5px #0008)}
+.prelude-shadow{position:absolute;inset:5px 2px 0;border-radius:20px 20px 15px 15px;background:#0005;filter:blur(5px);transform:translate(3px,5px)}
+.prelude-body{position:absolute;inset:2px 5px 5px;border:2px solid #aeb8bf;border-radius:17px 17px 13px 13px;background:linear-gradient(90deg,#9ca8af 0%,#fff 13%,#f8fbfc 50%,#dce3e7 88%,#87939a 100%);box-shadow:inset 0 0 0 2px #fff,inset 0 -7px 9px #8b969d;overflow:visible}
+.prelude-glass{position:absolute;left:8px;right:8px;background:linear-gradient(100deg,#152b3c,#66808e 48%,#172b3b);border:2px solid #d5dce0;box-shadow:inset 0 0 7px #0009}
+.front-glass{top:22px;height:23px;border-radius:9px 9px 5px 5px}
+.rear-glass{bottom:24px;height:19px;border-radius:5px 5px 8px 8px}
+.prelude-roof{position:absolute;left:9px;right:9px;top:47px;height:24px;border-radius:5px;background:linear-gradient(90deg,#b8c2c8,#fff 40%,#c4cdd2);border:1px solid #9da8ae}
+.prelude-hood{position:absolute;left:7px;right:7px;top:5px;height:16px;border-radius:10px 10px 3px 3px;background:linear-gradient(90deg,#c5cdd1,#fff 45%,#b5c0c6)}
+.prelude-trunk{position:absolute;left:7px;right:7px;bottom:5px;height:17px;border-radius:3px 3px 9px 9px;background:linear-gradient(90deg,#b9c3c9,#fff 45%,#aeb9bf)}
+.prelude-side{position:absolute;top:47px;width:10px;height:25px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#164e8a;font-size:5px;font-weight:900;line-height:1;background:#fff9}
+.side-left{left:-1px;writing-mode:vertical-rl;transform:rotate(180deg)}.side-right{right:-1px;writing-mode:vertical-rl}
+.prelude-side small{font-size:3px;color:#253746}
+.prelude-wheel{position:absolute;width:7px;height:19px;background:linear-gradient(90deg,#101820,#3b4650,#080c10);border:1px solid #65717a;border-radius:3px;z-index:-1}
+.wheel-fl{top:24px;left:-5px}.wheel-fr{top:24px;right:-5px}.wheel-rl{bottom:24px;left:-5px}.wheel-rr{bottom:24px;right:-5px}
+.prelude-lights{position:absolute;left:8px;right:8px;height:4px;border-radius:3px}
+.front-lights{top:2px;background:#e8f4ff;box-shadow:0 0 4px #fff}
+.rear-lights{bottom:2px;background:linear-gradient(90deg,#c82020 0 35%,#fff 45% 55%,#c82020 65%);height:5px}
+.prelude-plate{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);font-size:4px;font-weight:900;letter-spacing:-.2px;color:#17212a;background:#fff;border:1px solid #89939a;padding:1px 2px;white-space:nowrap}
+.prelude-roof-sign{position:absolute;top:48px;left:50%;transform:translate(-50%,-50%);width:43px;height:13px;border:1px solid #aab4bb;border-radius:3px;background:#fff;box-shadow:0 2px 3px #0005;display:flex;align-items:center;justify-content:center;gap:2px;color:#111;font-size:4px;line-height:1}
+.prelude-roof-sign strong{font-size:8px;color:#fff;background:#1765bb;border-radius:2px;padding:1px 2px}.prelude-roof-sign span{font-size:4px;color:#174e86}.prelude-roof-sign b{font-size:6px;color:#111}
 @media(max-width:600px){.status{display:none}.brand{margin-left:135px}.help{top:145px;font-size:9px;padding:7px 9px}.controls{bottom:22px;left:14px;right:14px}.steering{gap:8px}.steering button{width:65px;height:65px;font-size:31px}.pedals{gap:8px}.pedal{width:56px}.pedal span{width:34px}.brake{height:72px}.accelerator{height:112px}.speed{bottom:145px;right:14px}.minimap-frame{width:112px;height:112px;top:12px;left:12px}.top-actions{top:12px;right:12px}.round-action{width:43px;height:43px}.notice{bottom:5px}}
