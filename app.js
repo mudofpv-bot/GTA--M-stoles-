@@ -1,4 +1,5 @@
 const start = { lng: -3.8647, lat: 40.3226 };
+
 const map = new maplibregl.Map({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/liberty",
@@ -9,20 +10,25 @@ const map = new maplibregl.Map({
   antialias: true,
   maxPitch: 85,
 });
+
 map.addControl(
   new maplibregl.NavigationControl({ visualizePitch: true }),
   "top-right"
 );
-let position = { ...start },
-  heading = 0,
-  speed = 0,
-  cameraMode = 0,
-  cameraOffset = 0;
-const keys = new Set(),
-  speedEl = document.getElementById("speed"),
-  notice = document.getElementById("notice");
+
+let position = { ...start };
+let heading = 0;
+let speed = 0;
+let cameraMode = 0;
+let cameraOffset = 0;
+
+const keys = new Set();
+const speedEl = document.getElementById("speed");
+const notice = document.getElementById("notice");
+
 const carEl = document.createElement("div");
 carEl.className = "car-marker";
+
 const car = new maplibregl.Marker({
   element: carEl,
   rotationAlignment: "map",
@@ -30,14 +36,18 @@ const car = new maplibregl.Marker({
 })
   .setLngLat([position.lng, position.lat])
   .addTo(map);
+
 function add3DBuildings() {
   if (!map.getSource("openmaptiles") || map.getLayer("mostoles-3d-buildings"))
     return;
+
   const label = map
     .getStyle()
     .layers.find(
-      (l) => l.type === "symbol" && l.layout && l.layout["text-field"]
+      (layer) =>
+        layer.type === "symbol" && layer.layout && layer.layout["text-field"]
     );
+
   map.addLayer(
     {
       id: "mostoles-3d-buildings",
@@ -60,14 +70,17 @@ function add3DBuildings() {
     label ? label.id : undefined
   );
 }
+
 map.on("load", () => {
   add3DBuildings();
   notice.textContent = "Mapa 3D listo · OpenStreetMap";
   setTimeout(() => (notice.style.display = "none"), 4500);
+
   map.setMaxBounds([
     [-3.96, 40.285],
     [-3.79, 40.365],
   ]);
+
   map.easeTo({
     center: [position.lng, position.lat],
     zoom: 15.5,
@@ -76,85 +89,116 @@ map.on("load", () => {
     duration: 1200,
   });
 });
+
 map.on("styledata", () => {
   if (map.isStyleLoaded()) add3DBuildings();
 });
+
 function updateCamera() {
   car.setLngLat([position.lng, position.lat]);
   car.setRotation(heading);
+
   map.jumpTo({
     center: [position.lng, position.lat],
     bearing: cameraMode === 0 ? cameraOffset : heading + cameraOffset,
     pitch: cameraMode === 0 ? 65 : 82,
     zoom: cameraMode === 0 ? 17.1 : 18.8,
   });
+
   carEl.style.display = cameraMode === 0 ? "block" : "none";
 }
+
 function move(dt) {
-  const f = keys.has("ArrowUp") || keys.has("KeyW"),
-    b = keys.has("ArrowDown") || keys.has("KeyS");
-  const l = keys.has("ArrowLeft") || keys.has("KeyA"),
-    r = keys.has("ArrowRight") || keys.has("KeyD"),
-    brake = keys.has("Space");
-  if (Math.abs(speed) > 0.8) {
-    const turn = 95 * dt * Math.min(2, Math.abs(speed) / 8) * Math.sign(speed);
-    if (l) heading -= turn;
-    if (r) heading += turn;
+  const forward = keys.has("ArrowUp") || keys.has("KeyW");
+  const backward = keys.has("ArrowDown") || keys.has("KeyS");
+  const left = keys.has("ArrowLeft") || keys.has("KeyA");
+  const right = keys.has("ArrowRight") || keys.has("KeyD");
+  const brake = keys.has("Space");
+
+  // Acelerar hacia delante y permitir marcha atrás.
+  if (forward && !backward) {
+    speed += 18 * dt;
+  } else if (backward && !forward) {
+    speed -= 15 * dt;
+  } else if (!forward && !backward) {
+    speed *= Math.pow(0.18, dt);
   }
-  if (f) speed += 18 * dt;
-  else if (b) speed -= 15 * dt;
-  else speed *= Math.pow(0.18, dt);
+
   if (brake) speed *= Math.pow(0.001, dt);
-  const rad = (heading * Math.PI) / 180,
-    metres = speed * dt;
-  position.lat += (Math.cos(rad) * metres) / 111320;
+
+  // La dirección responde también a poca velocidad.
+  // Al dar marcha atrás, el giro se invierte como en un coche real.
+  if (left !== right && Math.abs(speed) > 0.15) {
+    const steering =
+      105 * dt * Math.max(0.3, Math.min(1.5, Math.abs(speed) / 5));
+    heading += (left ? -1 : 1) * steering * Math.sign(speed);
+  }
+
+  const radians = (heading * Math.PI) / 180;
+  const metres = speed * dt;
+
+  position.lat += (Math.cos(radians) * metres) / 111320;
   position.lng +=
-    (Math.sin(rad) * metres) /
+    (Math.sin(radians) * metres) /
     (111320 * Math.cos((position.lat * Math.PI) / 180));
+
   position.lat = Math.max(40.285, Math.min(40.365, position.lat));
   position.lng = Math.max(-3.96, Math.min(-3.79, position.lng));
+
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
   updateCamera();
 }
+
 let last = performance.now();
+
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   move(dt);
   requestAnimationFrame(frame);
 }
+
 requestAnimationFrame(frame);
-window.addEventListener("keydown", (e) => {
+
+window.addEventListener("keydown", (event) => {
   if (
     ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(
-      e.code
+      event.code
     )
-  )
-    e.preventDefault();
-  keys.add(e.code);
-});
-window.addEventListener("keyup", (e) => keys.delete(e.code));
-window.addEventListener("blur", () => keys.clear());
-document.querySelectorAll("[data-key]").forEach((btn) => {
-  const key = btn.dataset.key,
-    down = (e) => {
-      e.preventDefault();
-      keys.add(key);
-    },
-    up = (e) => {
-      e.preventDefault();
-      keys.delete(key);
-    };
-  btn.addEventListener("pointerdown", down);
-  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
-    btn.addEventListener(ev, up)
-  );
+  ) {
+    event.preventDefault();
+  }
+  keys.add(event.code);
 });
 
-// Zona táctil independiente para mover la cámara. Se crea por encima del mapa,
-// pero por debajo de los controles y HUD. Arrastrar horizontalmente para mirar.
+window.addEventListener("keyup", (event) => keys.delete(event.code));
+window.addEventListener("blur", () => keys.clear());
+
+// Controles táctiles: capturar el dedo evita que el botón se suelte
+// accidentalmente al moverlo unos píxeles por la pantalla.
+document.querySelectorAll("[data-key]").forEach((button) => {
+  const key = button.dataset.key;
+
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    keys.add(key);
+    if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+  });
+
+  const release = (event) => {
+    event.preventDefault();
+    keys.delete(key);
+  };
+
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", () => keys.delete(key));
+});
+
+// Zona táctil independiente para mover la cámara.
 const cameraZone = document.createElement("div");
 cameraZone.id = "camera-touch-zone";
+
 Object.assign(cameraZone.style, {
   position: "fixed",
   right: "0",
@@ -167,29 +211,38 @@ Object.assign(cameraZone.style, {
   userSelect: "none",
   WebkitUserSelect: "none",
 });
+
 document.body.appendChild(cameraZone);
-let cameraPointer = null,
-  lastX = 0;
-cameraZone.addEventListener("pointerdown", (e) => {
-  cameraPointer = e.pointerId;
-  lastX = e.clientX;
-  if (cameraZone.setPointerCapture) cameraZone.setPointerCapture(e.pointerId);
-  e.preventDefault();
-  e.stopPropagation();
+
+let cameraPointer = null;
+let lastX = 0;
+
+cameraZone.addEventListener("pointerdown", (event) => {
+  cameraPointer = event.pointerId;
+  lastX = event.clientX;
+  if (cameraZone.setPointerCapture)
+    cameraZone.setPointerCapture(event.pointerId);
+  event.preventDefault();
+  event.stopPropagation();
 });
-cameraZone.addEventListener("pointermove", (e) => {
-  if (cameraPointer !== e.pointerId) return;
-  const dx = e.clientX - lastX;
-  lastX = e.clientX;
+
+cameraZone.addEventListener("pointermove", (event) => {
+  if (cameraPointer !== event.pointerId) return;
+
+  const dx = event.clientX - lastX;
+  lastX = event.clientX;
   cameraOffset += dx * 0.55;
-  e.preventDefault();
-  e.stopPropagation();
+
+  event.preventDefault();
+  event.stopPropagation();
 });
-function endDrag(e) {
-  if (cameraPointer === e.pointerId) cameraPointer = null;
+
+function endCameraDrag(event) {
+  if (cameraPointer === event.pointerId) cameraPointer = null;
 }
-cameraZone.addEventListener("pointerup", endDrag);
-cameraZone.addEventListener("pointercancel", endDrag);
+
+cameraZone.addEventListener("pointerup", endCameraDrag);
+cameraZone.addEventListener("pointercancel", endCameraDrag);
 
 document.getElementById("cameraBtn").addEventListener("click", () => {
   cameraMode = 1 - cameraMode;
