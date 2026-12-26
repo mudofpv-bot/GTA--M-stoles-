@@ -34,6 +34,24 @@ const notice = document.getElementById("notice");
 
 const carEl = document.createElement("div");
 carEl.className = "car-marker";
+carEl.setAttribute("aria-label", "Honda Prelude 1993 blanco, Autoescuela BuenDia, matrícula M-9419-XY");
+carEl.innerHTML = `
+  <div class="prelude-shadow"></div>
+  <div class="prelude-body">
+    <div class="prelude-glass front-glass"></div>
+    <div class="prelude-roof"></div>
+    <div class="prelude-glass rear-glass"></div>
+    <div class="prelude-hood"></div>
+    <div class="prelude-trunk"></div>
+    <div class="prelude-side side-left"><b>BuenDia</b><small>AUTOESCUELA</small></div>
+    <div class="prelude-side side-right"><b>BuenDia</b><small>AUTOESCUELA</small></div>
+    <div class="prelude-wheel wheel-fl"></div><div class="prelude-wheel wheel-fr"></div>
+    <div class="prelude-wheel wheel-rl"></div><div class="prelude-wheel wheel-rr"></div>
+    <div class="prelude-lights front-lights"></div>
+    <div class="prelude-lights rear-lights"></div>
+    <div class="prelude-plate">M-9419-XY</div>
+    <div class="prelude-roof-sign"><strong> L </strong><span>Autoescuela<br><b>BuenDia</b></span></div>
+  </div>`;
 
 const car = new maplibregl.Marker({
   element: carEl,
