@@ -24,7 +24,7 @@ const minimap = new maplibregl.Map({
 });
 
 let position = { ...start };
-let heading = 0, speed = 0, cameraMode = 0, cameraOffset = 0, paused = false;
+let heading = 0, speed = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -135,8 +135,12 @@ function updateCamera() {
   const lat = position.lat + Math.cos(rad) * distance / 111320;
   const lng = position.lng + Math.sin(rad) * distance /
     (111320 * Math.cos(position.lat * Math.PI / 180));
+  const targetBearing = heading + cameraOffset;
+  // La cámara acompaña el giro suavemente, sin sustituir la dirección del coche.
+  let bearingDelta = ((targetBearing - cameraBearing + 540) % 360) - 180;
+  cameraBearing += bearingDelta * 0.14;
   map.jumpTo({
-    center: [lng, lat], bearing: (cameraMode === 0 ? heading * 0.72 + cameraOffset : heading + cameraOffset),
+    center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     pitch: cameraMode === 0 ? 78 : 82,
     zoom: cameraMode === 0 ? 18.9 : 18.8
   });
@@ -154,7 +158,8 @@ function move(dt) {
   if (keys.has("Space")) speed *= Math.pow(0.001, dt);
   if (left !== right && Math.abs(speed) > 0.15) {
     const steering = 72 * dt * Math.max(0.3, Math.min(1.5, Math.abs(speed) / 5));
-    heading += (left ? 1 : -1) * steering * Math.sign(speed);
+    // Convención de conducción: izquierda reduce el rumbo; derecha lo aumenta.
+    heading += (left ? -1 : 1) * steering * Math.sign(speed);
   }
   const rad = heading * Math.PI / 180;
   const metres = speed * dt;
