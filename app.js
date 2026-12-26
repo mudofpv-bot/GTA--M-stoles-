@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
-const start = { lng: -3.8647, lat: 40.3226 };
+const start = { lng: -3.86042, lat: 40.32260 }; // Calle del Empecinado, junto al nº 12
 const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
 
 const map = new maplibregl.Map({
@@ -154,12 +154,11 @@ function findClearStart() {
 
 map.on("load", () => {
   add3DBuildings();
-  findClearStart();
   carLayer = createCarLayer();
   map.addLayer(carLayer);
   notice.textContent = "Mapa 3D listo · cargando Honda Prelude…";
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
-  map.easeTo({ center: [position.lng, position.lat], zoom: 15.5, pitch: 62, bearing: 0, duration: 1200 });
+  map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
 map.on("styledata", () => { if (map.isStyleLoaded()) add3DBuildings(); });
 
