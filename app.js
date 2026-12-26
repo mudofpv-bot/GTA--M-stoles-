@@ -130,15 +130,15 @@ map.on("styledata", () => { if (map.isStyleLoaded()) add3DBuildings(); });
 
 function updateCamera() {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
-  const distance = cameraMode === 0 ? 36 : 0;
+  const distance = cameraMode === 0 ? 24 : 0;
   const rad = heading * Math.PI / 180;
   const lat = position.lat + Math.cos(rad) * distance / 111320;
   const lng = position.lng + Math.sin(rad) * distance /
     (111320 * Math.cos(position.lat * Math.PI / 180));
   map.jumpTo({
-    center: [lng, lat], bearing: (cameraMode === 0 ? cameraOffset : heading + cameraOffset),
+    center: [lng, lat], bearing: (cameraMode === 0 ? heading * 0.72 + cameraOffset : heading + cameraOffset),
     pitch: cameraMode === 0 ? 78 : 82,
-    zoom: cameraMode === 0 ? 19.2 : 18.8
+    zoom: cameraMode === 0 ? 18.9 : 18.8
   });
   map.triggerRepaint();
 }
@@ -153,7 +153,7 @@ function move(dt) {
   else if (!forward && !backward) speed *= Math.pow(0.18, dt);
   if (keys.has("Space")) speed *= Math.pow(0.001, dt);
   if (left !== right && Math.abs(speed) > 0.15) {
-    const steering = 105 * dt * Math.max(0.3, Math.min(1.5, Math.abs(speed) / 5));
+    const steering = 72 * dt * Math.max(0.3, Math.min(1.5, Math.abs(speed) / 5));
     heading += (left ? 1 : -1) * steering * Math.sign(speed);
   }
   const rad = heading * Math.PI / 180;
@@ -211,7 +211,7 @@ cameraZone.addEventListener("pointerdown", event => {
 });
 cameraZone.addEventListener("pointermove", event => {
   if (cameraPointer !== event.pointerId) return;
-  cameraOffset += (event.clientX - lastX) * 0.55;
+  cameraOffset += (event.clientX - lastX) * 0.22;
   lastX = event.clientX;
   event.preventDefault(); event.stopPropagation();
 });
