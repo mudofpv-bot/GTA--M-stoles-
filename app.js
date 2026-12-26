@@ -151,6 +151,29 @@ function updateCamera() {
   map.triggerRepaint();
 }
 
+function hitsBuilding(lat, lng, direction) {
+  if (!map.loaded() || !map.getLayer("mostoles-3d-buildings")) return false;
+
+  const rad = direction * Math.PI / 180;
+  const forwardNorth = Math.cos(rad), forwardEast = Math.sin(rad);
+  const sideNorth = -forwardEast, sideEast = forwardNorth;
+  // Cinco puntos alrededor de la carrocería: centro y cuatro esquinas.
+  const samples = [
+    [0, 0], [2.1, 0.85], [2.1, -0.85], [-2.1, 0.85], [-2.1, -0.85]
+  ];
+
+  return samples.some(([forward, side]) => {
+    const north = forwardNorth * forward + sideNorth * side;
+    const east = forwardEast * forward + sideEast * side;
+    const testLat = lat + north / 111320;
+    const testLng = lng + east / (111320 * Math.cos(lat * Math.PI / 180));
+    const pixel = map.project([testLng, testLat]);
+    return map.queryRenderedFeatures(pixel, {
+      layers: ["mostoles-3d-buildings"]
+    }).length > 0;
+  });
+}
+
 function move(dt) {
   const forward = keys.has("ArrowUp") || keys.has("KeyW");
   const backward = keys.has("ArrowDown") || keys.has("KeyS");
@@ -169,11 +192,21 @@ function move(dt) {
   }
   const rad = heading * Math.PI / 180;
   const metres = speed * dt;
-  position.lat += Math.cos(rad) * metres / 111320;
-  position.lng += Math.sin(rad) * metres /
+  const nextLat = position.lat + Math.cos(rad) * metres / 111320;
+  const nextLng = position.lng + Math.sin(rad) * metres /
     (111320 * Math.cos(position.lat * Math.PI / 180));
-  position.lat = Math.max(40.285, Math.min(40.365, position.lat));
-  position.lng = Math.max(-3.96, Math.min(-3.79, position.lng));
+  const boundedLat = Math.max(40.285, Math.min(40.365, nextLat));
+  const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
+
+  // Si la carrocería entra en la huella de un edificio, bloqueamos el avance.
+  if (Math.abs(metres) > 0.001 && hitsBuilding(boundedLat, boundedLng, heading)) {
+    speed = 0;
+    notice.textContent = "¡Cuidado! No puedes atravesar edificios.";
+    notice.style.display = "block";
+  } else {
+    position.lat = boundedLat;
+    position.lng = boundedLng;
+  }
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
   updateCamera();
 }
