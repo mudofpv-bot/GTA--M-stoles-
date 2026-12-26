@@ -36,6 +36,21 @@ const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
 let carLayer;
 
+function addMinimapCollisionLayer() {
+  if (!minimap.getSource("openmaptiles") || minimap.getLayer("collision-building-footprints")) return;
+  minimap.addLayer({
+    id: "collision-building-footprints",
+    source: "openmaptiles",
+    "source-layer": "building",
+    type: "fill",
+    minzoom: 13,
+    paint: {
+      "fill-color": "#000000",
+      "fill-opacity": 0.01
+    }
+  });
+}
+
 function add3DBuildings() {
   if (!map.getSource("openmaptiles") || map.getLayer("mostoles-3d-buildings")) return;
   const label = map.getStyle().layers.find(layer =>
@@ -158,6 +173,9 @@ function findClearStart() {
   }
 }
 
+minimap.on("load", addMinimapCollisionLayer);
+minimap.on("styledata", () => { if (minimap.isStyleLoaded()) addMinimapCollisionLayer(); });
+
 map.on("load", () => {
   add3DBuildings();
   carLayer = createCarLayer();
@@ -190,14 +208,15 @@ function updateCamera() {
 }
 
 function hitsBuilding(lat, lng, direction) {
-  if (!map.loaded() || !map.getLayer("mostoles-3d-buildings")) return false;
+  // Consultar las huellas en el minimapa cenital evita falsos positivos
+  // causados por las fachadas 3D y la perspectiva de la cámara principal.
+  if (!minimap.loaded() || !minimap.getLayer("collision-building-footprints")) return false;
 
   const rad = direction * Math.PI / 180;
   const forwardNorth = Math.cos(rad), forwardEast = Math.sin(rad);
   const sideNorth = -forwardEast, sideEast = forwardNorth;
-  // Cinco puntos alrededor de la carrocería: centro y cuatro esquinas.
   const samples = [
-    [0, 0], [2.1, 0.85], [2.1, -0.85], [-2.1, 0.85], [-2.1, -0.85]
+    [0, 0], [2.15, 0.9], [2.15, -0.9], [-2.15, 0.9], [-2.15, -0.9]
   ];
 
   return samples.some(([forward, side]) => {
@@ -205,9 +224,9 @@ function hitsBuilding(lat, lng, direction) {
     const east = forwardEast * forward + sideEast * side;
     const testLat = lat + north / 111320;
     const testLng = lng + east / (111320 * Math.cos(lat * Math.PI / 180));
-    const pixel = map.project([testLng, testLat]);
-    return map.queryRenderedFeatures(pixel, {
-      layers: ["mostoles-3d-buildings"]
+    const pixel = minimap.project([testLng, testLat]);
+    return minimap.queryRenderedFeatures(pixel, {
+      layers: ["collision-building-footprints"]
     }).length > 0;
   });
 }
@@ -236,10 +255,13 @@ function move(dt) {
   const boundedLat = Math.max(40.285, Math.min(40.365, nextLat));
   const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
 
-  // Movimiento libre temporal: la detección anterior confundía edificios
-  // proyectados por la cámara con obstáculos en la calzada y frenaba el coche.
-  position.lat = boundedLat;
-  position.lng = boundedLng;
+  // Bloquear solo si la huella real del coche entra en un edificio.
+  if (!hitsBuilding(boundedLat, boundedLng, heading)) {
+    position.lat = boundedLat;
+    position.lng = boundedLng;
+  } else {
+    speed = 0;
+  }
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
   updateCamera();
 }
