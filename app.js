@@ -154,7 +154,7 @@ function move(dt) {
   if (keys.has("Space")) speed *= Math.pow(0.001, dt);
   if (left !== right && Math.abs(speed) > 0.15) {
     const steering = 105 * dt * Math.max(0.3, Math.min(1.5, Math.abs(speed) / 5));
-    heading += (left ? -1 : 1) * steering * Math.sign(speed);
+    heading += (left ? 1 : -1) * steering * Math.sign(speed);
   }
   const rad = heading * Math.PI / 180;
   const metres = speed * dt;
