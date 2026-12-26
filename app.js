@@ -1,13 +1,8 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
-// Calle Simón Hernández: punto aleatorio en el tramo central de la vía.
-const simonCenter = { lng: -3.85468, lat: 40.31906 };
-const alongStreet = (Math.random() - 0.5) * 0.0018; // aprox. 150 m a cada lado
-const start = {
-  lng: simonCenter.lng + alongStreet * 0.72,
-  lat: simonCenter.lat - alongStreet * 0.69
-};
+// Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
+const start = { lng: -3.85091, lat: 40.31747 };
 const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
 
 const map = new maplibregl.Map({
@@ -49,7 +44,6 @@ function addMinimapCollisionLayer() {
       "fill-opacity": 0.01
     }
   });
-  minimap.once("idle", findClearStart);
 }
 
 function add3DBuildings() {
