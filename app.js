@@ -78,7 +78,7 @@ function createCarLayer() {
     scaledBounds.getCenter(center);
     model.position.sub(center);
     // Convert the model's upright Y axis to the map's ground plane.
-    model.rotation.x = Math.PI / 2;
+    // El GLB ya viene con el eje vertical correcto; no aplicar giro que lo deje de canto.
     root.add(model);
     notice.textContent = "Honda Prelude 3D cargado · M-9419-XY";
     notice.style.display = "block";
