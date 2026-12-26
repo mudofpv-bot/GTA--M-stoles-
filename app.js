@@ -126,7 +126,7 @@ function updateCamera() {
   }
 
   // Chase camera: keep the car below screen center and look along its direction.
-  const chaseDistance = cameraMode === 0 ? 32 : 0;
+  const chaseDistance = cameraMode === 0 ? 22 : 0;
   const headingRad = (heading * Math.PI) / 180;
   const cameraCenterLat = position.lat + (Math.cos(headingRad) * chaseDistance) / 111320;
   const cameraCenterLng = position.lng + (Math.sin(headingRad) * chaseDistance) /
@@ -136,7 +136,7 @@ function updateCamera() {
     center: [cameraCenterLng, cameraCenterLat],
     bearing: heading + cameraOffset,
     pitch: cameraMode === 0 ? 72 : 82,
-    zoom: cameraMode === 0 ? 18.0 : 18.8,
+    zoom: cameraMode === 0 ? 18.7 : 18.8,
   });
 
   carEl.style.display = cameraMode === 0 ? "block" : "none";
