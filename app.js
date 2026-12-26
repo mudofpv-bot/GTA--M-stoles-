@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
-const start = { lng: -3.86042, lat: 40.32260 }; // Calle del Empecinado, junto al nº 12
+const start = { lng: -3.86020, lat: 40.32242 }; // Calzada de Calle del Empecinado, junto al nº 12
 const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
 
 const map = new maplibregl.Map({
@@ -24,7 +24,7 @@ const minimap = new maplibregl.Map({
 });
 
 let position = { ...start };
-let heading = 0, speed = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
+let heading = 90, speed = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -230,15 +230,10 @@ function move(dt) {
   const boundedLat = Math.max(40.285, Math.min(40.365, nextLat));
   const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
 
-  // Si la carrocería entra en la huella de un edificio, bloqueamos el avance.
-  if (Math.abs(metres) > 0.001 && hitsBuilding(boundedLat, boundedLng, heading)) {
-    speed = 0;
-    notice.textContent = "¡Cuidado! No puedes atravesar edificios.";
-    notice.style.display = "block";
-  } else {
-    position.lat = boundedLat;
-    position.lng = boundedLng;
-  }
+  // Movimiento libre temporal: la detección anterior confundía edificios
+  // proyectados por la cámara con obstáculos en la calzada y frenaba el coche.
+  position.lat = boundedLat;
+  position.lng = boundedLng;
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
   updateCamera();
 }
