@@ -57,6 +57,25 @@ function addRoadDetailLayers() {
     "minor", "service", "street", "track", "path"
   ]]];
 
+  // Carreteras dibujadas como dos bandas: borde y superficie.
+  // Los anchos aumentan con el zoom y distinguen vías principales y calles locales.
+  const widthByClass = [
+    "match", ["get", "class"],
+    "motorway", 1.65,
+    "trunk", 1.5,
+    "primary", 1.4,
+    "secondary", 1.25,
+    "tertiary", 1.12,
+    "minor", 1.0,
+    "street", 1.0,
+    "service", 0.72,
+    "track", 0.72,
+    "path", 0.48,
+    1.0
+  ];
+  const baseWidth = ["interpolate", ["linear"], ["zoom"],
+    13, 4, 16, 11, 18, 22, 20, 38, 21, 52];
+
   if (!map.getLayer("mostoles-road-casing")) {
     map.addLayer({
       id: "mostoles-road-casing",
@@ -66,10 +85,9 @@ function addRoadDetailLayers() {
       filter: roadFilter,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#777d82",
-        "line-opacity": 0.96,
-        "line-width": ["interpolate", ["linear"], ["zoom"],
-          13, 3.5, 16, 9, 19, 25, 21, 42]
+        "line-color": "#555d63",
+        "line-opacity": 1,
+        "line-width": ["*", baseWidth, widthByClass]
       }
     }, beforeId);
   }
@@ -84,21 +102,20 @@ function addRoadDetailLayers() {
       paint: {
         "line-color": [
           "match", ["get", "class"],
-          "motorway", "#555d65",
-          "trunk", "#5d656d",
-          "primary", "#656d74",
-          "secondary", "#747c83",
-          "tertiary", "#858c92",
-          "minor", "#92999e",
-          "service", "#a0a5a9",
-          "street", "#92999e",
-          "track", "#a59f91",
-          "path", "#b2aa98",
-          "#92999e"
+          "motorway", "#555e65",
+          "trunk", "#626b72",
+          "primary", "#747c82",
+          "secondary", "#858d92",
+          "tertiary", "#969da1",
+          "minor", "#a4aaad",
+          "street", "#a4aaad",
+          "service", "#b0b4b6",
+          "track", "#b0aa9c",
+          "path", "#b9b2a5",
+          "#a4aaad"
         ],
         "line-opacity": 1,
-        "line-width": ["interpolate", ["linear"], ["zoom"],
-          13, 2.5, 16, 7, 19, 20, 21, 34]
+        "line-width": ["*", ["-", baseWidth, 2], widthByClass]
       }
     }, beforeId);
   }
