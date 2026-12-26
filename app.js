@@ -186,7 +186,7 @@ map.on("load", () => {
 });
 map.on("styledata", () => { if (map.isStyleLoaded()) add3DBuildings(); });
 
-function updateCamera() {
+function updateCamera(dt = 1 / 60) {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
@@ -198,7 +198,9 @@ function updateCamera() {
   const targetBearing = heading + cameraOffset;
   // La cámara acompaña el giro suavemente, sin sustituir la dirección del coche.
   let bearingDelta = ((targetBearing - cameraBearing + 540) % 360) - 180;
-  cameraBearing += bearingDelta * 0.14;
+  // Suavizado independiente de los FPS para evitar tirones al girar rápido.
+  const cameraSmooth = 1 - Math.exp(-dt / 0.28);
+  cameraBearing += bearingDelta * cameraSmooth;
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     pitch: cameraMode === 0 ? 78 : 82,
@@ -249,8 +251,10 @@ function move(dt) {
 
   // A baja velocidad gira con más facilidad; a alta velocidad suaviza el giro
   // para evitar cambios de rumbo bruscos. No se impone límite de velocidad.
-  const speedFactor = Math.max(0.38, 1 - Math.min(Math.abs(speed) / 42, 0.62));
-  const turnRate = 48 * speedFactor;
+  // Reducir progresivamente la velocidad de giro cuanto más rápido circula.
+  // Evita cambios bruscos de orientación y movimientos nerviosos de cámara.
+  const speedFactor = 1 / (1 + Math.abs(speed) / 24);
+  const turnRate = 42 * speedFactor;
   if (Math.abs(speed) > 0.15 && Math.abs(steeringInput) > 0.01) {
     heading += steeringInput * turnRate * dt * Math.sign(speed);
   }
@@ -270,7 +274,7 @@ function move(dt) {
     speed = 0;
   }
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
-  updateCamera();
+  updateCamera(dt);
 }
 
 let last = performance.now();
