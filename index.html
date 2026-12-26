@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>GTA Móstoles — Prototipo</title>
+  <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+  <header class="hud">
+    <div class="brand"><span class="brand-mark">M</span><div><strong>GTA MÓSTOLES</strong><small>PROTOTIPO EXPLORABLE · V0.1</small></div></div>
+    <div class="status"><span class="dot"></span> MÓSTOLES · MADRID</div>
+  </header>
+  <section class="help">
+    <div class="help-title">CONDUCCIÓN LIBRE</div>
+    <div>WASD / flechas para conducir · Espacio para frenar</div>
+    <div class="muted">En móvil, usa los controles de abajo.</div>
+  </section>
+  <div class="controls">
+    <div class="dpad">
+      <button data-key="ArrowUp" aria-label="Acelerar">▲</button>
+      <div><button data-key="ArrowLeft" aria-label="Girar izquierda">◀</button><button data-key="ArrowDown" aria-label="Frenar">▼</button><button data-key="ArrowRight" aria-label="Girar derecha">▶</button></div>
+    </div>
+    <button id="cameraBtn" class="camera-btn">CÁMARA: TERCERA PERSONA</button>
+  </div>
+  <div class="speed"><strong id="speed">0</strong><small>KM/H</small></div>
+  <div class="notice" id="notice">Cargando el mapa 3D…</div>
+  <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
