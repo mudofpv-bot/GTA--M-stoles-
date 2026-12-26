@@ -136,7 +136,7 @@ function updateCamera() {
   const lng = position.lng + Math.sin(rad) * distance /
     (111320 * Math.cos(position.lat * Math.PI / 180));
   map.jumpTo({
-    center: [lng, lat], bearing: heading + cameraOffset,
+    center: [lng, lat], bearing: (cameraMode === 0 ? cameraOffset : heading + cameraOffset),
     pitch: cameraMode === 0 ? 78 : 82,
     zoom: cameraMode === 0 ? 19.2 : 18.8
   });
