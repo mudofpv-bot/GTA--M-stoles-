@@ -3,27 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>GTA Móstoles — Prototipo</title>
+  <title>GTA Móstoles</title>
   <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="map"></div>
+  <div class="minimap-frame" aria-label="Minimapa">
+    <div id="minimap"></div>
+    <div class="minimap-arrow">▲</div>
+  </div>
+  <div class="top-actions">
+    <button id="cameraBtn" class="round-action" aria-label="Cambiar cámara" title="Cambiar cámara">▣</button>
+    <button id="pauseBtn" class="round-action" aria-label="Pausar" title="Pausar">Ⅱ</button>
+  </div>
   <header class="hud">
-    <div class="brand"><span class="brand-mark">M</span><div><strong>GTA MÓSTOLES</strong><small>PROTOTIPO EXPLORABLE · V0.1</small></div></div>
+    <div class="brand"><span class="brand-mark">M</span><div><strong>GTA MÓSTOLES</strong><small>PROTOTIPO EXPLORABLE</small></div></div>
     <div class="status"><span class="dot"></span> MÓSTOLES · MADRID</div>
   </header>
   <section class="help">
     <div class="help-title">CONDUCCIÓN LIBRE</div>
-    <div>WASD / flechas para conducir · Espacio para frenar</div>
-    <div class="muted">En móvil, usa los controles de abajo.</div>
+    <div>Usa los controles para conducir</div>
+    <div class="muted">Arrastra la zona derecha para mirar alrededor.</div>
   </section>
   <div class="controls">
-    <div class="dpad">
-      <button data-key="ArrowUp" aria-label="Acelerar">▲</button>
-      <div><button data-key="ArrowLeft" aria-label="Girar izquierda">◀</button><button data-key="ArrowDown" aria-label="Frenar">▼</button><button data-key="ArrowRight" aria-label="Girar derecha">▶</button></div>
+    <div class="steering">
+      <button data-key="ArrowLeft" aria-label="Girar izquierda">◀</button>
+      <button data-key="ArrowRight" aria-label="Girar derecha">▶</button>
     </div>
-    <button id="cameraBtn" class="camera-btn">CÁMARA: TERCERA PERSONA</button>
+    <div class="pedals">
+      <button class="pedal brake" data-key="ArrowDown" aria-label="Freno y marcha atrás"><span></span><span></span><span></span><span></span></button>
+      <button class="pedal accelerator" data-key="ArrowUp" aria-label="Acelerador"><span></span><span></span><span></span><span></span><span></span></button>
+    </div>
   </div>
   <div class="speed"><strong id="speed">0</strong><small>KM/H</small></div>
   <div class="notice" id="notice">Cargando el mapa 3D…</div>
