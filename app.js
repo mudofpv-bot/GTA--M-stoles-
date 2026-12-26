@@ -11,16 +11,22 @@ const map = new maplibregl.Map({
   maxPitch: 85,
 });
 
-map.addControl(
-  new maplibregl.NavigationControl({ visualizePitch: true }),
-  "top-right"
-);
+const minimap = new maplibregl.Map({
+  container: "minimap",
+  style: "https://tiles.openfreemap.org/styles/liberty",
+  center: [start.lng, start.lat],
+  zoom: 16.2,
+  interactive: false,
+  attributionControl: false,
+});
+
 
 let position = { ...start };
 let heading = 0;
 let speed = 0;
 let cameraMode = 0;
 let cameraOffset = 0;
+let paused = false;
 
 const keys = new Set();
 const speedEl = document.getElementById("speed");
@@ -97,6 +103,9 @@ map.on("styledata", () => {
 function updateCamera() {
   car.setLngLat([position.lng, position.lat]);
   car.setRotation(heading);
+  if (minimap && minimap.loaded()) {
+    minimap.setCenter([position.lng, position.lat]);
+  }
 
   map.jumpTo({
     center: [position.lng, position.lat],
@@ -154,7 +163,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  move(dt);
+  if (!paused) move(dt);
   requestAnimationFrame(frame);
 }
 
@@ -249,4 +258,16 @@ document.getElementById("cameraBtn").addEventListener("click", () => {
   document.getElementById("cameraBtn").textContent =
     cameraMode === 0 ? "CÁMARA: TERCERA PERSONA" : "CÁMARA: PRIMERA PERSONA";
   updateCamera();
+});
+
+document.getElementById("pauseBtn").addEventListener("click", () => {
+  paused = !paused;
+  const button = document.getElementById("pauseBtn");
+  button.textContent = paused ? "▶" : "Ⅱ";
+  button.setAttribute("aria-label", paused ? "Reanudar" : "Pausar");
+  notice.textContent = paused ? "Juego en pausa" : "Continuamos conduciendo";
+  notice.style.display = "block";
+  if (!paused) setTimeout(() => {
+    if (!paused) notice.style.display = "none";
+  }, 1600);
 });
