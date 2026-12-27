@@ -624,7 +624,7 @@ function move(dt) {
   } else {
     speed = 0;
   }
-  speedEl.textContent = (Math.abs(speed) * 3.6).toFixed(1);
+  speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
 }
 
 let last = performance.now();
