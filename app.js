@@ -441,6 +441,43 @@ function createCarLayer() {
     // Convert the model's upright Y axis to the map's ground plane.
     // El GLB ya viene con el eje vertical correcto; no aplicar giro que lo deje de canto.
     root.add(model);
+
+    // Detalles de identificación del Honda: el morro apunta hacia el eje local -Y.
+    // Se añaden sobre el modelo existente para distinguir claramente ambos extremos.
+    const detail = new THREE.Group();
+    root.add(detail);
+    const mat = (color, roughness = 0.42, metalness = 0.12) =>
+      new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const makePart = (geometry, material, x, y, z) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      detail.add(mesh);
+      return mesh;
+    };
+    const lampWhite = mat(0xf4f7ff, 0.2, 0.25);
+    const lampRed = new THREE.MeshStandardMaterial({
+      color: 0xc71925, emissive: 0x5b080c, emissiveIntensity: 0.35,
+      roughness: 0.22, metalness: 0.05
+    });
+    const dark = mat(0x111820, 0.55, 0.05);
+    const plate = mat(0xf4f3e9, 0.35, 0.05);
+    const chrome = mat(0x9ca8ae, 0.24, 0.72);
+    // Frontal: dos faros blancos y parrilla negra, en el extremo -Y.
+    makePart(new THREE.BoxGeometry(0.42, 0.10, 0.16), lampWhite, -0.57, -2.08, 0.49);
+    makePart(new THREE.BoxGeometry(0.42, 0.10, 0.16), lampWhite,  0.57, -2.08, 0.49);
+    makePart(new THREE.BoxGeometry(0.66, 0.075, 0.12), dark, 0, -2.105, 0.36);
+    makePart(new THREE.BoxGeometry(1.48, 0.10, 0.12), chrome, 0, -2.10, 0.25);
+    // Trasera: pilotos rojos, luz de marcha atrás y matrícula M-9419-XY.
+    makePart(new THREE.BoxGeometry(0.48, 0.11, 0.17), lampRed, -0.52, 2.08, 0.48);
+    makePart(new THREE.BoxGeometry(0.48, 0.11, 0.17), lampRed,  0.52, 2.08, 0.48);
+    makePart(new THREE.BoxGeometry(0.18, 0.115, 0.10), lampWhite, 0, 2.085, 0.45);
+    makePart(new THREE.BoxGeometry(0.62, 0.035, 0.17), plate, 0, 2.13, 0.29);
+    makePart(new THREE.BoxGeometry(1.48, 0.10, 0.12), dark, 0, 2.10, 0.22);
+    // Insignia y molduras laterales discretas para reforzar la lectura del vehículo.
+    makePart(new THREE.BoxGeometry(0.22, 0.035, 0.08), chrome, 0, -1.92, 0.48);
+    makePart(new THREE.BoxGeometry(0.045, 2.15, 0.045), mat(0xd9e6ef), -0.835, 0.05, 0.42);
+    makePart(new THREE.BoxGeometry(0.045, 2.15, 0.045), mat(0xd9e6ef),  0.835, 0.05, 0.42);
+
     notice.textContent = "Honda Prelude 3D cargado · M-9419-XY";
     notice.style.display = "block";
     setTimeout(() => notice.style.display = "none", 3500);
