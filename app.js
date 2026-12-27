@@ -241,30 +241,18 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-curb-edges") && map.getLayer("honda-prelude-3d")) {
     map.moveLayer("mostoles-curb-edges", "honda-prelude-3d");
   }
-  if (!map.getLayer("mostoles-lane-markings")) {
-    map.addLayer({
-      id: "mostoles-lane-markings",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      type: "line",
-      filter: ["in", ["get", "class"], ["literal", ["primary", "secondary", "tertiary", "minor", "street"]]],
-      layout: { "line-cap": "butt", "line-join": "round" },
-      paint: {
-        "line-color": "#fffdf2",
-        "line-opacity": 1,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.8, 18, 1.6, 21, 2.6],
-        "line-dasharray": [2.2, 2.2]
-      }
-    });
+  // No usar la línea central cruda de OSM como si fuera una raya de carril:
+  // en calles paralelas/segmentadas produce trazos duplicados y cruces.
+  if (map.getLayer("mostoles-lane-markings")) {
+    map.setLayoutProperty("mostoles-lane-markings", "visibility", "none");
   }
   // Orden visual: calzada, marcas viales y coche.
   // La calzada se mueve primero para no tapar las líneas centrales.
   if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-lane-markings")) {
     map.moveLayer("mostoles-road-surfaces", "mostoles-lane-markings");
   }
-  if (map.getLayer("mostoles-lane-markings") && map.getLayer("honda-prelude-3d")) {
-    map.moveLayer("mostoles-lane-markings", "honda-prelude-3d");
-  }
+  // Las marcas específicas por carril se añadirán desde ejes viales
+  // depurados; por ahora se ocultan las líneas centrales ambiguas de OSM.
 }
 
 function add3DBuildings() {
