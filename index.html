@@ -22,10 +22,52 @@
     <div class="status"><span class="dot"></span> MÓSTOLES · MADRID</div>
   </header>
   <button id="helpToggle" class="round-action help-toggle" aria-label="Mostrar ayuda" title="Ayuda">?</button>
-  <section class="help" id="helpPanel" hidden>
-    <div class="help-title">CONDUCCIÓN LIBRE</div>
-    <div>Usa los controles para conducir</div>
-    <div class="muted">Arrastra la zona derecha para mirar alrededor.</div>
+  <section class="help" id="helpPanel" aria-label="Manual del juego" hidden>
+    <div class="manual-head"><div><strong>MANUAL DE GTA MÓSTOLES</strong><small>Guía de controles y funciones</small></div><button id="helpClose" aria-label="Cerrar manual">×</button></div>
+    <details open>
+      <summary>Controles de conducción</summary>
+      <ul>
+        <li><b>◀ / ▶</b> Girar a izquierda y derecha.</li>
+        <li><b>Pedal derecho</b> Acelerar.</li>
+        <li><b>Pedal izquierdo</b> Frenar; mantén pulsado al detenerte para iniciar la marcha atrás.</li>
+        <li><b>Zona derecha de la pantalla</b> Arrastrar para girar la cámara.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Cámara y pantalla</summary>
+      <ul>
+        <li><b>📷 3ª / 1ª</b> Alterna entre tercera y primera persona.</li>
+        <li><b>Ⅱ / ▶</b> Pausar y reanudar el juego.</li>
+        <li><b>Minimapa</b> Muestra la posición y orientación del coche.</li>
+        <li><b>Velocímetro</b> Indica la velocidad en km/h.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Vehículo y conducción</summary>
+      <ul>
+        <li>Honda Prelude 1993 de Autoescuela BuenDia.</li>
+        <li>Ruedas delanteras direccionales con geometría Ackermann.</li>
+        <li>Ruedas giratorias, suspensión y balanceo de carrocería.</li>
+        <li>Luces de freno que aumentan su intensidad al frenar.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Ciudad y entorno</summary>
+      <ul>
+        <li>Mapa de Móstoles con edificios 3D y cartografía urbana.</li>
+        <li>Glorieta de las esculturas: plataforma inclinada y esculturas radiales en construcción.</li>
+        <li>Calles, aceras y primeras marcas viales en desarrollo por zonas.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Próximas funciones</summary>
+      <ul>
+        <li>Señales, semáforos y mobiliario urbano.</li>
+        <li>Tráfico y peatones.</li>
+        <li>Mejoras de colisiones, detalles de calles y edificios.</li>
+      </ul>
+    </details>
+    <p class="manual-note">Este manual se irá actualizando aquí cada vez que incorporemos una función nueva.</p>
   </section>
   <div class="controls">
     <div class="steering">
