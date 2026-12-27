@@ -35,7 +35,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.0, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.8, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
