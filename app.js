@@ -569,23 +569,41 @@ function createCarLayer() {
     onAdd() {},
     update(dt, velocity, steering, throttle) {
       wheelSpin -= velocity * dt / 0.34;
-      for (let i = 0; i < wheelGroups.length; i++) {
-        const wheel = wheelGroups[i];
-        wheel.rotation.x = wheelSpin;
-        // El morro del Prelude está en Y negativo: las dos ruedas
-        // delanteras son las que tienen wheel.position.y < 0.
-        // Giramos alrededor del eje vertical del conjunto, sin afectar
-        // al giro de rodadura alrededor del eje del buje.
-        const isFrontAxle = wheel.position.y < 0;
-        wheel.rotation.order = "ZXY";
-        wheel.rotation.z = isFrontAxle
-          ? THREE.MathUtils.clamp(-steering * 0.42, -0.42, 0.42) : 0;
-      }
+      // Geometría Ackermann: la rueda interior gira un poco más que la exterior.
+      const wheelbase = 2.76;
+      const track = 1.82;
+      const centerAngle = THREE.MathUtils.clamp(Math.abs(steering) * 0.42, 0, 0.42);
+      const radius = centerAngle > 0.001 ? wheelbase / Math.tan(centerAngle) : Infinity;
+      const innerAngle = centerAngle > 0.001
+        ? Math.atan(wheelbase / Math.max(0.25, radius - track / 2)) : 0;
+      const outerAngle = centerAngle > 0.001
+        ? Math.atan(wheelbase / (radius + track / 2)) : 0;
       const braking = keys.has("ArrowDown") || keys.has("KeyS") || keys.has("Space");
+      // Transferencia de peso amortiguada: morro baja al frenar y sube al acelerar.
+      const loadTarget = THREE.MathUtils.clamp(
+        (braking && velocity > 0 ? 0.075 : 0) - throttle * 0.045, -0.045, 0.075
+      );
+      this.suspensionLoad = THREE.MathUtils.damp(
+        this.suspensionLoad || 0, loadTarget, 7.5, dt
+      );
+      for (const wheel of wheelGroups) {
+        wheel.rotation.x = wheelSpin;
+        const isFrontAxle = wheel.position.y < 0;
+        const isRightSide = wheel.position.x > 0;
+        wheel.rotation.order = "ZXY";
+        let steerAngle = 0;
+        if (isFrontAxle) {
+          const isInner = steering > 0 ? isRightSide : !isRightSide;
+          steerAngle = (steering >= 0 ? -1 : 1) * (isInner ? innerAngle : outerAngle);
+        }
+        wheel.rotation.z = steerAngle;
+        const front = isFrontAxle;
+        const suspension = this.suspensionLoad * (front ? 1 : -0.62);
+        wheel.position.z = 0.36 - suspension;
+      }
       redLamp.emissive.setHex(braking && velocity > 0.15 ? 0xff1010 : 0x31040a);
       redLamp.emissiveIntensity = braking && velocity > 0.15 ? 1.15 : 0.32;
       whiteLamp.emissiveIntensity = 0.28;
-      // Balanceo y cabeceo sutiles, con una ligera compresión al frenar.
       const speedBlend = Math.min(Math.abs(velocity) / 13, 1);
       body.rotation.y = THREE.MathUtils.clamp(-steering * speedBlend * 0.035,-0.035,0.035);
       body.rotation.x = THREE.MathUtils.clamp(
