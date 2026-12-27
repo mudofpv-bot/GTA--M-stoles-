@@ -25,7 +25,9 @@ const minimap = new maplibregl.Map({
 });
 
 let position = { ...start };
-let heading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
+let renderPosition = { ...start };
+let previousPosition = { ...start };
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -452,14 +454,14 @@ function createCarLayer() {
     onAdd() {},
     render(gl, args) {
       const current = maplibregl.MercatorCoordinate.fromLngLat(
-        [position.lng, position.lat], 0.15
+        [renderPosition.lng, renderPosition.lat], 0.15
       );
       const scale = current.meterInMercatorCoordinateUnits();
       root.position.set(0, 0, 0);
       // El GLB mira hacia el frente local. El eje Y de Three.js se proyecta
       // hacia el norte del mapa (la escala Mercator invierte Y), por eso
       // el giro visual debe tener signo contrario al rumbo geográfico.
-      root.rotation.z = Math.PI - THREE.MathUtils.degToRad(heading);
+      root.rotation.z = Math.PI - THREE.MathUtils.degToRad(renderHeading);
       const modelMatrix = new THREE.Matrix4()
         .makeTranslation(current.x, current.y, current.z)
         .scale(new THREE.Vector3(scale, -scale, scale));
@@ -594,11 +596,11 @@ function updateCamera(dt = 1 / 60) {
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
   const distance = cameraMode === 0 ? 7 : 0;
-  const rad = heading * Math.PI / 180;
-  const lat = position.lat + Math.cos(rad) * distance / 111320;
-  const lng = position.lng + Math.sin(rad) * distance /
-    (111320 * Math.cos(position.lat * Math.PI / 180));
-  const targetBearing = heading + cameraOffset;
+  const rad = renderHeading * Math.PI / 180;
+  const lat = renderPosition.lat + Math.cos(rad) * distance / 111320;
+  const lng = renderPosition.lng + Math.sin(rad) * distance /
+    (111320 * Math.cos(renderPosition.lat * Math.PI / 180));
+  const targetBearing = renderHeading + cameraOffset;
   // La cámara acompaña el giro suavemente, sin sustituir la dirección del coche.
   let bearingDelta = ((targetBearing - cameraBearing + 540) % 360) - 180;
   // Suavizado independiente de los FPS para evitar tirones al girar rápido.
@@ -710,10 +712,19 @@ function frame(now) {
     physicsAccumulator = Math.min(physicsAccumulator + frameDt, 0.1);
     let steps = 0;
     while (physicsAccumulator >= PHYSICS_STEP && steps < 6) {
+      previousPosition = { ...position };
+      previousHeading = heading;
       move(PHYSICS_STEP);
       physicsAccumulator -= PHYSICS_STEP;
       steps++;
     }
+    const alpha = physicsAccumulator / PHYSICS_STEP;
+    renderPosition = {
+      lng: previousPosition.lng + (position.lng - previousPosition.lng) * alpha,
+      lat: previousPosition.lat + (position.lat - previousPosition.lat) * alpha
+    };
+    let headingDelta = ((heading - previousHeading + 540) % 360) - 180;
+    renderHeading = previousHeading + headingDelta * alpha;
     updateCamera(frameDt);
   } else {
     physicsAccumulator = 0;
