@@ -46,6 +46,30 @@ function addMinimapCollisionLayer() {
   });
 }
 
+function addSatelliteImagery() {
+  if (!map.isStyleLoaded()) return;
+  if (!map.getSource("esri-world-imagery")) {
+    map.addSource("esri-world-imagery", {
+      type: "raster",
+      tiles: [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+      ],
+      tileSize: 256,
+      attribution: "Imagery Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+    });
+  }
+  if (!map.getLayer("esri-satellite-base")) {
+    const layers = map.getStyle().layers || [];
+    const firstSymbol = layers.find(layer => layer.type === "symbol");
+    map.addLayer({
+      id: "esri-satellite-base",
+      type: "raster",
+      source: "esri-world-imagery",
+      paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
+    }, firstSymbol ? firstSymbol.id : undefined);
+  }
+}
+
 function addRoadDetailLayers() {
   // El estilo Bright ya representa las calles con sus superficies originales.
   // No superponer líneas ni sobrescribir sus colores y anchuras.
@@ -182,6 +206,7 @@ minimap.on("load", addMinimapCollisionLayer);
 minimap.on("styledata", () => { if (minimap.isStyleLoaded()) addMinimapCollisionLayer(); });
 
 map.on("load", () => {
+  addSatelliteImagery();
   addRoadDetailLayers();
   add3DBuildings();
   carLayer = createCarLayer();
@@ -190,7 +215,7 @@ map.on("load", () => {
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
-map.on("styledata", () => { if (map.isStyleLoaded()) { addRoadDetailLayers(); add3DBuildings(); } });
+map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); } });
 
 function updateCamera(dt = 1 / 60) {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
