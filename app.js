@@ -71,8 +71,50 @@ function addSatelliteImagery() {
 }
 
 function addRoadDetailLayers() {
-  // El estilo Bright ya representa las calles con sus superficies originales.
-  // No superponer líneas ni sobrescribir sus colores y anchuras.
+  if (!map.getSource("openmaptiles") || !map.isStyleLoaded()) return;
+  const firstSymbol = map.getStyle().layers.find(layer =>
+    layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+  const beforeId = firstSymbol ? firstSymbol.id : undefined;
+
+  const filter = ["in", ["get", "class"], ["literal", [
+    "motorway", "trunk", "primary", "secondary", "tertiary",
+    "minor", "service", "street"
+  ]]];
+  const width = ["interpolate", ["linear"], ["zoom"],
+    13, 2.8, 15, 5.5, 17, 10, 19, 18, 21, 30];
+
+  // Estas capas se dibujan ENCIMA del satélite para que las calles
+  // sigan visibles al desplazarse el coche por el mapa.
+  if (!map.getLayer("mostoles-road-casing")) {
+    map.addLayer({
+      id: "mostoles-road-casing",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      type: "line",
+      filter,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#343b40",
+        "line-opacity": 0.95,
+        "line-width": ["+", width, 2.5]
+      }
+    }, beforeId);
+  }
+  if (!map.getLayer("mostoles-road-surface")) {
+    map.addLayer({
+      id: "mostoles-road-surface",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      type: "line",
+      filter,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#777f84",
+        "line-opacity": 0.96,
+        "line-width": width
+      }
+    }, beforeId);
+  }
 }
 
 function add3DBuildings() {
