@@ -582,14 +582,14 @@ function move(dt) {
   const backward = keys.has("ArrowDown") || keys.has("KeyS");
   const left = keys.has("ArrowLeft") || keys.has("KeyA");
   const right = keys.has("ArrowRight") || keys.has("KeyD");
-  // El acelerador entra de forma gradual, evitando que la velocidad
-  // responda como un interruptor al tocar el control.
+  // Respuesta más directa: el acelerador sube rápidamente y mantiene
+  // una aceleración firme mientras se mantiene pulsado.
   const throttleTarget = forward === backward ? 0 : (forward ? 1 : -1);
-  const throttleResponse = throttleTarget === 0 ? 5.5 : 2.2;
+  const throttleResponse = throttleTarget === 0 ? 7 : 9;
   throttleInput += (throttleTarget - throttleInput) *
     (1 - Math.exp(-throttleResponse * dt));
   if (Math.abs(throttleInput) > 0.005) {
-    speed += (throttleInput > 0 ? 5.2 : 4.2) * throttleInput * dt;
+    speed += (throttleInput > 0 ? 8.0 : 6.0) * throttleInput * dt;
   } else {
     speed *= Math.pow(0.18, dt);
   }
