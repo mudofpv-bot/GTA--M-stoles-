@@ -226,6 +226,21 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-sidewalk-surfaces")) {
     map.moveLayer("mostoles-sidewalk-surfaces", "mostoles-road-surfaces");
   }
+  if (!map.getLayer("mostoles-curb-edges")) {
+    map.addLayer({
+      id: "mostoles-curb-edges",
+      type: "line",
+      source: "mostoles-sidewalk-surfaces",
+      paint: {
+        "line-color": "#666a6b",
+        "line-opacity": 0.98,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.5, 18, 3, 21, 5]
+      }
+    });
+  }
+  if (map.getLayer("mostoles-curb-edges") && map.getLayer("honda-prelude-3d")) {
+    map.moveLayer("mostoles-curb-edges", "honda-prelude-3d");
+  }
 
   // La calzada debe quedar debajo del coche 3D. Si se crea después
   // del custom layer, MapLibre la dibuja por encima y lo tapa.
