@@ -174,11 +174,13 @@ function addRoadDetailLayers() {
   const markingFeatures = sourceFeatures.flatMap(feature => {
     const props = feature.properties || {};
     const cls = String(props.class || props.subclass || "").toLowerCase();
-    if (!["primary","secondary","tertiary"].includes(cls) || !feature.geometry) return [];
+    // Incluir también calles residenciales y vías urbanas secundarias:
+    // antes solo se pintaban ejes de vías principales y muchas calles quedaban lisas.
+    if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street"].includes(cls) || !feature.geometry) return [];
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.filter(line => Array.isArray(line) && line.length > 1).map(line => ({
-      type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line }
+      type: "Feature", properties: { roadClass: cls }, geometry: { type: "LineString", coordinates: line }
     }));
   });
   const markingData = { type: "FeatureCollection", features: markingFeatures };
@@ -227,18 +229,30 @@ function addRoadDetailLayers() {
   if (!map.getSource("mostoles-road-markings")) {
     map.addSource("mostoles-road-markings", { type: "geojson", data: markingData });
     map.addLayer({
+      id: "mostoles-road-markings-casing", type: "line", source: "mostoles-road-markings",
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: {
+        "line-color": "#55595a",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 4.0, 21, 5.2],
+        "line-opacity": 0.9,
+        "line-dasharray": [4.0, 2.2]
+      }
+    });
+    map.addLayer({
       id: "mostoles-road-markings", type: "line", source: "mostoles-road-markings",
       layout: { "line-cap": "butt", "line-join": "round" },
       paint: {
-        "line-color": "#f4f2e9",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.8, 18, 1.5, 21, 2.2],
-        "line-opacity": 0.92,
-        "line-dasharray": [3.2, 3.0]
+        "line-color": "#fffdf5",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.5, 18, 2.5, 21, 3.2],
+        "line-opacity": 1,
+        "line-dasharray": [4.0, 2.2]
       }
     });
   } else {
     map.getSource("mostoles-road-markings").setData(markingData);
-    map.setLayoutProperty("mostoles-road-markings", "visibility", "visible");
+    for (const id of ["mostoles-road-markings-casing","mostoles-road-markings"]) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    }
   }
 
   // Glorieta real de referencia en C. Simón Hernández.
@@ -322,7 +336,7 @@ function addRoadDetailLayers() {
   const crosswalkFeatures = [];
   // Orientación real aproximada de los cuatro brazos: el acceso de
   // Simón Hernández llega desde el noroeste (posición de salida del coche).
-  const mainApproachAngle = Math.atan2(59, -75);
+  const mainApproachAngle = Math.PI / 2; // brazo principal desde el sur, por C. Simón Hernández
   const approachAngles = [
     mainApproachAngle,
     mainApproachAngle + Math.PI,
@@ -621,6 +635,7 @@ function addRoadDetailLayers() {
   // de los edificios 3D. Las etiquetas se recuperan al final.
   if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
   if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
+  if (map.getLayer("mostoles-road-markings-casing")) map.moveLayer("mostoles-road-markings-casing");
   if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
   // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
   for (const id of [
