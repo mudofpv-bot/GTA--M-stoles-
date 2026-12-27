@@ -61,12 +61,14 @@ function addSatelliteImagery() {
   if (!map.getLayer("esri-satellite-base")) {
     const layers = map.getStyle().layers || [];
     const firstSymbol = layers.find(layer => layer.type === "symbol");
+    // Colocar la imagen por encima de las capas de suelo vectoriales,
+    // que eran las que estaban tapando la fotografía satelital.
     map.addLayer({
       id: "esri-satellite-base",
       type: "raster",
       source: "esri-world-imagery",
       paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
-    }, firstSymbol ? firstSymbol.id : undefined);
+    });
   }
 }
 
@@ -98,7 +100,7 @@ function addRoadDetailLayers() {
         "line-opacity": 0.95,
         "line-width": ["+", width, 2.5]
       }
-    }, beforeId);
+    });
   }
   if (!map.getLayer("mostoles-road-surface")) {
     map.addLayer({
@@ -113,7 +115,7 @@ function addRoadDetailLayers() {
         "line-opacity": 0.96,
         "line-width": width
       }
-    }, beforeId);
+    });
   }
 }
 
@@ -131,7 +133,15 @@ function add3DBuildings() {
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
       "fill-extrusion-opacity": 0.88
     }
-  }, label ? label.id : undefined);
+  });
+}
+
+function bringMapDetailsToFront() {
+  const symbols = map.getStyle().layers.filter(layer => layer.type === "symbol");
+  // Reinsertar símbolos en orden inverso para conservar su jerarquía visual.
+  for (let i = symbols.length - 1; i >= 0; i--) {
+    if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
+  }
 }
 
 function createCarLayer() {
@@ -251,13 +261,14 @@ map.on("load", () => {
   addSatelliteImagery();
   addRoadDetailLayers();
   add3DBuildings();
+  bringMapDetailsToFront();
   carLayer = createCarLayer();
   map.addLayer(carLayer);
   notice.textContent = "Mapa 3D listo · cargando Honda Prelude…";
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
-map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); } });
+map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); bringMapDetailsToFront(); } });
 
 function updateCamera(dt = 1 / 60) {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
