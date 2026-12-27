@@ -957,14 +957,16 @@ function refreshRoadDetailsWhenNeeded() {
   const north = (position.lat - lastRoadDetailUpdate.lat) * 111320;
   const east = (position.lng - lastRoadDetailUpdate.lng) *
     111320 * Math.cos(position.lat * Math.PI / 180);
-  if (Math.hypot(north, east) < 150) return;
+  // Refrescar con más frecuencia: las geometrías GeoJSON se derivan de
+  // los mosaicos visibles y, si el coche avanza mucho, pueden quedarse atrás.
+  if (Math.hypot(north, east) < 35) return;
   if (roadDetailUpdateTimer) return;
   roadDetailUpdateTimer = window.setTimeout(() => {
     roadDetailUpdateTimer = 0;
-    if (!map.loaded()) return;
+    if (!map.loaded() || !map.isSourceLoaded("openmaptiles")) return;
     addRoadDetailLayers();
     lastRoadDetailUpdate = { ...position };
-  }, 900);
+  }, 450);
 }
 map.on("moveend", refreshRoadDetailsWhenNeeded);
 // "idle" garantiza que los mosaicos visibles ya terminaron de cargarse.
