@@ -21,7 +21,7 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
 .controls{position:absolute;z-index:7;bottom:22px;left:18px;right:18px;display:flex;align-items:end;justify-content:space-between;pointer-events:none}
 .steering,.pedals{display:flex;align-items:end;gap:12px;pointer-events:auto}
 .steering button{width:92px;height:92px;min-width:92px;min-height:92px;border-radius:50%;border:2px solid #f4f6f7;color:#fff;background:#111820c9;box-shadow:0 3px 10px #0007;font-size:43px;font-weight:800;touch-action:none}
-.steering button:active,.pedal:active{background:#b9e34b;color:#14200a}
+.steering button:active,.pedal:active,.steering button.pressed,.pedal.pressed{background:#b9e34b;color:#14200a;border-color:#d8f58a;box-shadow:0 0 0 4px #b9e34b55,0 3px 12px #0008;transform:scale(.96)}
 .pedals{gap:12px}
 .pedal{width:65px;border:2px solid #e9edef;border-radius:15px;background:#111820c9;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;box-shadow:0 3px 10px #0007;touch-action:none;padding:10px 0}
 .pedal span{display:block;width:39px;height:7px;border-radius:8px;background:#e8edf0}
