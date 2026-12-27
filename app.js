@@ -316,6 +316,8 @@ function addRoadDetailLayers() {
       geometry: { type: "Polygon", coordinates: [ring] } };
   };
   const approachRoadFeatures = [];
+  const approachSidewalkFeatures = [];
+  const approachCurbFeatures = [];
   const approachMarkFeatures = [];
   const crosswalkFeatures = [];
   // Orientación real aproximada de los cuatro brazos: el acceso de
@@ -330,15 +332,32 @@ function addRoadDetailLayers() {
   for (const angle of approachAngles) {
     const ux = Math.cos(angle), uy = Math.sin(angle);
     const px = -uy, py = ux;
-    const midRadius = 84;
+    // Acceso de tres carriles: 15 m de calzada, con aceras de 2 m
+    // a ambos lados. Se prolonga dentro del anillo para evitar juntas/huecos.
+    const midRadius = 94;
+    const accessLength = 80;
+    const accessWidth = 15;
     approachRoadFeatures.push(localRect(
-      ux * midRadius, uy * midRadius, 18, 55, angle, "approach"
+      ux * midRadius, uy * midRadius, accessWidth, accessLength, angle, "approach"
     ));
-    // Dos líneas discontinuas para ordenar los carriles de aproximación.
-    for (const offset of [-4.5, 4.5]) {
-      for (let segment = 0; segment < 8; segment++) {
-        const r0 = 61 + segment * 5.2;
-        const r1 = r0 + 2.8;
+    approachSidewalkFeatures.push(
+      localRect(ux*midRadius + px*8.5, uy*midRadius + py*8.5, 2, accessLength, angle, "sidewalk"),
+      localRect(ux*midRadius - px*8.5, uy*midRadius - py*8.5, 2, accessLength, angle, "sidewalk")
+    );
+    // Bordes de bordillo visibles entre calzada y acera.
+    for (const offset of [-7.5, 7.5]) {
+      const a = metersToLngLat(ux*54 + px*offset, uy*54 + py*offset);
+      const b = metersToLngLat(ux*134 + px*offset, uy*134 + py*offset);
+      approachCurbFeatures.push({
+        type: "Feature", properties: { kind: "curb" },
+        geometry: { type: "LineString", coordinates: [a,b] }
+      });
+    }
+    // Dos separadores discontinuos para definir tres carriles iguales.
+    for (const offset of [-2.5, 2.5]) {
+      for (let segment = 0; segment < 13; segment++) {
+        const r0 = 55 + segment * 5.8;
+        const r1 = r0 + 3.0;
         const p0 = metersToLngLat(ux*r0 + px*offset, uy*r0 + py*offset);
         const p1 = metersToLngLat(ux*r1 + px*offset, uy*r1 + py*offset);
         approachMarkFeatures.push({
@@ -362,6 +381,8 @@ function addRoadDetailLayers() {
     });
   }
   const approachRoads = { type: "FeatureCollection", features: approachRoadFeatures };
+  const approachSidewalks = { type: "FeatureCollection", features: approachSidewalkFeatures };
+  const approachCurbs = { type: "FeatureCollection", features: approachCurbFeatures };
   const approachMarkings = { type: "FeatureCollection", features: approachMarkFeatures };
   const approachCrosswalks = { type: "FeatureCollection", features: crosswalkFeatures };
 
@@ -464,9 +485,18 @@ function addRoadDetailLayers() {
       if (!map.getLayer(id)) map.addLayer({ ...layer, id, source: id });
     }
   };
+  addOrUpdateGeoJSON("mostoles-roundabout-approach-sidewalks", approachSidewalks, {
+    type: "fill",
+    paint: { "fill-color": "#c9c6bd", "fill-opacity": 1, "fill-outline-color": "#aaa69c" }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-approaches", approachRoads, {
     type: "fill",
     paint: { "fill-color": "#747779", "fill-opacity": 1, "fill-outline-color": "#4c5051" }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-approach-curbs", approachCurbs, {
+    type: "line",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#eeeae1", "line-width": 1.8, "line-opacity": 1 }
   });
   addOrUpdateGeoJSON("mostoles-roundabout-approach-markings", approachMarkings, {
     type: "line",
@@ -566,7 +596,9 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
   // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
   for (const id of [
+    "mostoles-roundabout-approach-sidewalks",
     "mostoles-roundabout-approaches",
+    "mostoles-roundabout-approach-curbs",
     "mostoles-roundabout-road",
     "mostoles-roundabout-lane-divider",
     "mostoles-roundabout-approach-markings",
