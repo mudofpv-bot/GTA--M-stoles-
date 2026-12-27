@@ -502,10 +502,15 @@ function addRoadDetailLayers() {
     type: "line",
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
-      "line-color": ["match", ["get", "kind"], "stop", "#f7f5ee", "#e9e7df"],
-      "line-width": ["match", ["get", "kind"], "stop", 2.2, 1.35],
-      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [2.4,2.2]],
-      "line-opacity": 0.98
+      "line-color": ["match", ["get", "kind"], "stop", "#ffffff", "#f7f5ee"],
+      // Anchura en píxeles adaptada al zoom: las marcas anteriores
+      // quedaban demasiado finas y prácticamente desaparecían en móvil.
+      "line-width": ["match", ["get", "kind"],
+        "stop", ["interpolate", ["linear"], ["zoom"], 15, 2.2, 18, 3.8, 20, 4.8],
+        ["interpolate", ["linear"], ["zoom"], 15, 1.6, 18, 2.8, 20, 3.6]
+      ],
+      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [3.2,2.2]],
+      "line-opacity": 1
     }
   });
   addOrUpdateGeoJSON("mostoles-roundabout-crosswalks", approachCrosswalks, {
