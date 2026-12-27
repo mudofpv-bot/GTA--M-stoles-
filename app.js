@@ -13,6 +13,10 @@ const map = new maplibregl.Map({
   pitch: 62,
   bearing: 0,
   antialias: false,
+  fadeDuration: 0,
+  crossSourceCollisions: false,
+  renderWorldCopies: false,
+  maxTileCacheSize: 48,
   maxPitch: 85,
 });
 const minimap = new maplibregl.Map({
@@ -586,8 +590,8 @@ function updateCamera(dt = 1 / 60) {
   // Limitar las actualizaciones de cámara evita forzar un render completo
   // de MapLibre en cada fotograma en móviles.
   cameraRenderTimer += dt;
-  if (cameraRenderTimer < 1 / 60) return;
-  cameraRenderTimer = 0;
+  if (cameraRenderTimer < 1 / 30) return;
+  cameraRenderTimer %= 1 / 30;
   minimapCameraTimer += dt;
   if (minimapCameraTimer >= 1.0) {
     minimapCameraTimer = 0;
