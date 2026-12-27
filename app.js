@@ -302,10 +302,14 @@ function addRoadDetailLayers() {
   // Se construyen en coordenadas métricas locales para que los bordes
   // y la señalización mantengan proporciones reales.
   const localRect = (east, north, width, length, angle, kind = "road") => {
-    const ca = Math.cos(angle), sa = Math.sin(angle);
+    // width = transversal al brazo; length = longitudinal hacia la glorieta.
+    // El eje local X apunta a la izquierda/derecha de la vía y el eje Y
+    // sigue el sentido radial del acceso. Antes estaban intercambiados.
+    const ux = Math.cos(angle), uy = Math.sin(angle);
+    const px = -uy, py = ux;
     const corners = [[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]];
     const ring = corners.map(([x,y]) => metersToLngLat(
-      east + x*ca - y*sa, north + x*sa + y*ca
+      east + x*px + y*ux, north + x*py + y*uy
     ));
     ring.push(ring[0]);
     return { type: "Feature", properties: { kind },
