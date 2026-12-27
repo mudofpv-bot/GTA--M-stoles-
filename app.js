@@ -368,7 +368,7 @@ function addRoadDetailLayers() {
         const coords=[];
         for(let step=0;step<=2;step++){
           const a=2*Math.PI*(segment+step*0.72)/segmentCount;
-          coords.push(toLngLat(Math.cos(a)*radius,Math.sin(a)*radius));
+          coords.push([center[0]+Math.cos(a)*radius/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+Math.sin(a)*radius/111320]);
         }
         features.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:coords}});
       }
