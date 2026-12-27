@@ -95,9 +95,8 @@ function addRoadDetailLayers() {
       })[cls] || 6;
     };
 
-    const makePolygon = (line, width) => {
-      if (!Array.isArray(line) || line.length < 2) return null;
-      const left = [], right = [];
+    const offsetLine = (line, distance) => {
+      const out = [];
       for (let i = 0; i < line.length; i++) {
         const p = line[i];
         const prev = line[Math.max(0, i - 1)];
@@ -106,14 +105,28 @@ function addRoadDetailLayers() {
         const dx = (next[0] - prev[0]) * 111320 * Math.cos(lat);
         const dy = (next[1] - prev[1]) * 111320;
         const len = Math.hypot(dx, dy) || 1;
-        const ox = -(dy / len) * width / 2;
-        const oy = (dx / len) * width / 2;
-        const dLng = ox / (111320 * Math.cos(lat));
-        const dLat = oy / 111320;
-        left.push([p[0] + dLng, p[1] + dLat]);
-        right.push([p[0] - dLng, p[1] - dLat]);
+        const ox = -(dy / len) * distance;
+        const oy = (dx / len) * distance;
+        out.push([
+          p[0] + ox / (111320 * Math.cos(lat)),
+          p[1] + oy / 111320
+        ]);
       }
-      const ring = left.concat(right.reverse());
+      return out;
+    };
+    const makePolygon = (line, width) => {
+      if (!Array.isArray(line) || line.length < 2) return null;
+      const left = offsetLine(line, width / 2);
+      const right = offsetLine(line, -width / 2).reverse();
+      const ring = left.concat(right);
+      ring.push(ring[0]);
+      return ring;
+    };
+    const makeSidewalk = (line, roadWidth, side, sidewalkWidth) => {
+      const inner = offsetLine(line, side * (roadWidth / 2 + 0.12));
+      const outer = offsetLine(line, side * (roadWidth / 2 + sidewalkWidth));
+      const ring = inner.concat(outer.reverse());
+      if (ring.length < 4) return null;
       ring.push(ring[0]);
       return ring;
     };
@@ -131,12 +144,26 @@ function addRoadDetailLayers() {
         const key = line.map(pt => pt[0].toFixed(6)+","+pt[1].toFixed(6)).join("|");
         if (seen.has(key)) continue;
         seen.add(key);
-        const ring = makePolygon(line, roadWidth(p));
+        const width = roadWidth(p);
+        const ring = makePolygon(line, width);
         if (ring) features.push({
           type: "Feature",
           properties: { roadClass: cls, roadName: p.name || "" },
           geometry: { type: "Polygon", coordinates: [ring] }
         });
+        if (!["motorway", "trunk"].includes(cls)) {
+          const sidewalkWidth = ["primary", "secondary"].includes(cls) ? 2.8 :
+            ["tertiary"].includes(cls) ? 2.3 : 1.8;
+          for (const side of [-1, 1]) {
+            const sidewalk = makeSidewalk(line, width, side, sidewalkWidth);
+            if (sidewalk) features.push({
+              type: "Feature",
+              properties: { roadClass: cls, roadName: p.name || "" },
+              geometry: { type: "Polygon", coordinates: [sidewalk] },
+              id: key + ":sidewalk:" + side
+            });
+          }
+        }
       }
     }
     return { type: "FeatureCollection", features };
@@ -166,10 +193,38 @@ function addRoadDetailLayers() {
     });
   }
 
+  if (!map.getSource("mostoles-sidewalk-surfaces")) {
+    map.addSource("mostoles-sidewalk-surfaces", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] }
+    });
+    map.addLayer({
+      id: "mostoles-sidewalk-surfaces",
+      type: "fill",
+      source: "mostoles-sidewalk-surfaces",
+      paint: {
+        "fill-color": "#b9b8b1",
+        "fill-opacity": 1,
+        "fill-outline-color": "#777b7d"
+      }
+    });
+  }
+
   const source = map.getSource("mostoles-road-surfaces");
-  if (source) {
+  const sidewalkSource = map.getSource("mostoles-sidewalk-surfaces");
+  if (source && sidewalkSource) {
     const data = toRoadPolygons();
-    source.setData(data);
+    source.setData({
+      type: "FeatureCollection",
+      features: data.features.filter(feature => !String(feature.id || "").includes(":sidewalk:"))
+    });
+    sidewalkSource.setData({
+      type: "FeatureCollection",
+      features: data.features.filter(feature => String(feature.id || "").includes(":sidewalk:"))
+    });
+  }
+  if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-sidewalk-surfaces")) {
+    map.moveLayer("mostoles-sidewalk-surfaces", "mostoles-road-surfaces");
   }
 
   // La calzada debe quedar debajo del coche 3D. Si se crea después
