@@ -84,7 +84,7 @@ function addSatelliteImagery() {
       id: "esri-satellite-base",
       type: "raster",
       source: "esri-world-imagery",
-      paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
+      paint: { "raster-opacity": 0.24, "raster-fade-duration": 0 }
     }, firstRoadLayer ? firstRoadLayer.id : undefined);
   }
 }
