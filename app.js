@@ -312,7 +312,7 @@ function addRoadDetailLayers() {
     const center=[-3.850021,40.316936];
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
     // Isleta compacta y cúpula baja: 64 bandas muy finas, sin terrazas visibles.
-    const radius=19.5, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*28.5,Math.sin(a)*28.5);});
+    const radius=17.8, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*25.8,Math.sin(a)*25.8);});
     const grassInner=Array.from({length:96},(_,n)=>{const a=-2*Math.PI*n/96;return toLngLat(Math.cos(a)*radius,Math.sin(a)*radius);});
     grassOuter.push(grassOuter[0]); grassInner.push(grassInner[0]);
     grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[grassOuter,grassInner]}});
@@ -847,10 +847,18 @@ minimap.on("styledata", () => { if (minimap.isStyleLoaded()) addMinimapCollision
 
 // Minimapa ampliable: tocar un punto crea un destino y permite trasladar allí el coche.
 const minimapFrame=document.querySelector(".minimap-frame");
+minimapFrame?.addEventListener("click",event=>{ if(!minimapFrame.classList.contains("expanded") && !event.target.closest(".map-expand")) openExpandedMap(); });
 const minimapExpand=document.getElementById("minimapExpand");
 const minimapClose=document.getElementById("minimapClose");
 const goDestination=document.getElementById("goDestination");
 let selectedDestination=null, destinationMarker=null;
+function openExpandedMap(){
+  minimapFrame.classList.add("expanded");
+  document.getElementById("mapPicker").hidden=false;
+  minimap.resize();
+  minimap.setCenter([position.lng,position.lat]);
+  minimap.setZoom(17.8);
+}
 function closeExpandedMap(){
   minimapFrame.classList.remove("expanded");
   document.getElementById("mapPicker").hidden=true;
@@ -860,13 +868,7 @@ function closeExpandedMap(){
   minimap.setZoom(16.2);
   minimap.setCenter([position.lng,position.lat]);
 }
-minimapExpand?.addEventListener("click",()=>{
-  minimapFrame.classList.add("expanded");
-  document.getElementById("mapPicker").hidden=false;
-  minimap.resize();
-  minimap.setCenter([position.lng,position.lat]);
-  minimap.setZoom(17.8);
-});
+minimapExpand?.addEventListener("click",openExpandedMap);
 minimapClose?.addEventListener("click",closeExpandedMap);
 minimap.on("click",event=>{
   if(!minimapFrame.classList.contains("expanded")) return;
@@ -892,6 +894,7 @@ goDestination?.addEventListener("click",()=>{
 });
 
 map.on("load", () => {
+  map.setFog({ color: "#b9d8e8", "high-color": "#78b7e5", "horizon-blend": 0.18, "space-color": "#b9d8e8", "star-intensity": 0 });
   addSatelliteImagery();
   add3DBuildings();
   bringMapDetailsToFront();
