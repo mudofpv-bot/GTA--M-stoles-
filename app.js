@@ -526,8 +526,26 @@ map.on("load", () => {
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
 map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); bringMapDetailsToFront(); } });
-// Las superficies viales se construyen al cargar el estilo; no se recalculan
-// al terminar cada movimiento de cámara, para evitar bloqueos en móviles.
+// Actualizar los detalles cuando el coche se haya desplazado lo suficiente.
+// Así se recuperan calzadas, aceras y rotondas de los nuevos sectores sin
+// reconstruir toda la geometría en cada fotograma de cámara.
+let lastRoadDetailUpdate = { lng: start.lng, lat: start.lat };
+let roadDetailUpdateTimer = 0;
+function refreshRoadDetailsWhenNeeded() {
+  if (!map.loaded() || !map.getSource("openmaptiles")) return;
+  const north = (position.lat - lastRoadDetailUpdate.lat) * 111320;
+  const east = (position.lng - lastRoadDetailUpdate.lng) *
+    111320 * Math.cos(position.lat * Math.PI / 180);
+  if (Math.hypot(north, east) < 55) return;
+  if (roadDetailUpdateTimer) return;
+  roadDetailUpdateTimer = window.setTimeout(() => {
+    roadDetailUpdateTimer = 0;
+    if (!map.loaded()) return;
+    addRoadDetailLayers();
+    lastRoadDetailUpdate = { ...position };
+  }, 900);
+}
+map.on("moveend", refreshRoadDetailsWhenNeeded);
 
 let minimapCameraTimer = 0, cameraRenderTimer = 0;
 function updateCamera(dt = 1 / 60) {
