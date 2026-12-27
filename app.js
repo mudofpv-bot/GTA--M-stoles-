@@ -25,7 +25,7 @@ const minimap = new maplibregl.Map({
 });
 
 let position = { ...start };
-let heading = 135, speed = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
+let heading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -582,10 +582,17 @@ function move(dt) {
   const backward = keys.has("ArrowDown") || keys.has("KeyS");
   const left = keys.has("ArrowLeft") || keys.has("KeyA");
   const right = keys.has("ArrowRight") || keys.has("KeyD");
-  // Aceleración progresiva: evita que el coche alcance velocidades enormes en pocos segundos.
-  if (forward && !backward) speed += 5.2 * dt;
-  else if (backward && !forward) speed -= 4.2 * dt;
-  else if (!forward && !backward) speed *= Math.pow(0.18, dt);
+  // El acelerador entra de forma gradual, evitando que la velocidad
+  // responda como un interruptor al tocar el control.
+  const throttleTarget = forward === backward ? 0 : (forward ? 1 : -1);
+  const throttleResponse = throttleTarget === 0 ? 5.5 : 2.2;
+  throttleInput += (throttleTarget - throttleInput) *
+    (1 - Math.exp(-throttleResponse * dt));
+  if (Math.abs(throttleInput) > 0.005) {
+    speed += (throttleInput > 0 ? 5.2 : 4.2) * throttleInput * dt;
+  } else {
+    speed *= Math.pow(0.18, dt);
+  }
   if (keys.has("Space")) speed *= Math.pow(0.001, dt);
   // Dirección con transición: el volante no pasa instantáneamente de centro a tope.
   const steeringTarget = left === right ? 0 : (left ? -1 : 1);
@@ -617,7 +624,7 @@ function move(dt) {
   } else {
     speed = 0;
   }
-  speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
+  speedEl.textContent = (Math.abs(speed) * 3.6).toFixed(1);
 }
 
 let last = performance.now();
