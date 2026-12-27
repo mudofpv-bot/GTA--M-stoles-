@@ -13,10 +13,13 @@ const map = new maplibregl.Map({
   pitch: 62,
   bearing: 0,
   antialias: false,
+  // En móviles de alta densidad, dibujar a DPR 3 multiplica por nueve
+  // los píxeles frente a DPR 1.5. Limitamos resolución interna para ganar FPS.
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
   fadeDuration: 0,
   crossSourceCollisions: false,
   renderWorldCopies: false,
-  maxTileCacheSize: 32,
+  maxTileCacheSize: 24,
   maxPitch: 85,
 });
 const minimap = new maplibregl.Map({
@@ -24,6 +27,7 @@ const minimap = new maplibregl.Map({
   style: "https://tiles.openfreemap.org/styles/liberty",
   center: [start.lng, start.lat],
   zoom: 16.2,
+  pixelRatio: 1,
   interactive: false,
   attributionControl: false,
 });
