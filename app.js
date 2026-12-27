@@ -838,7 +838,7 @@ document.querySelectorAll("[data-key]").forEach(button => {
 const cameraZone = document.createElement("div");
 cameraZone.id = "camera-touch-zone";
 Object.assign(cameraZone.style, {
-  position:"fixed", right:"0", top:"145px", bottom:"155px", width:"50%",
+  position:"fixed", right:"0", top:"145px", bottom:"240px", width:"50%",
   zIndex:"4", background:"transparent", touchAction:"none",
   userSelect:"none", WebkitUserSelect:"none"
 });
@@ -877,8 +877,26 @@ cameraZone.addEventListener("pointermove", event => {
 });
 function endCameraGesture(event) {
   cameraPointers.delete(event.pointerId);
-  lastPinchDistance = cameraPointers.size >= 2 ? pinchDistance() : 0;
+  // Al terminar un pellizco, descartar cualquier punto residual para que
+  // el siguiente toque empiece limpio y nunca interfiera con los pedales.
+  if (cameraPointers.size < 2) {
+    lastPinchDistance = 0;
+    if (cameraPointers.size === 1) {
+      const remaining = [...cameraPointers.keys()][0];
+      cameraPointers.delete(remaining);
+    }
+  }
 }
+window.addEventListener("blur", () => {
+  cameraPointers.clear();
+  lastPinchDistance = 0;
+});
+window.addEventListener("pointerup", event => {
+  if (cameraPointers.has(event.pointerId)) endCameraGesture(event);
+});
+window.addEventListener("pointercancel", event => {
+  if (cameraPointers.has(event.pointerId)) endCameraGesture(event);
+});
 cameraZone.addEventListener("pointerup", endCameraGesture);
 cameraZone.addEventListener("pointercancel", endCameraGesture);
 cameraZone.addEventListener("lostpointercapture", endCameraGesture);
