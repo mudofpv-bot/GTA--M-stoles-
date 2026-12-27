@@ -700,13 +700,22 @@ window.addEventListener("blur", () => keys.clear());
 document.querySelectorAll("[data-key]").forEach(button => {
   const key = button.dataset.key;
   button.addEventListener("pointerdown", event => {
-    event.preventDefault(); keys.add(key);
+    event.preventDefault();
+    keys.add(key);
+    button.classList.add("pressed");
     if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
   });
-  const release = event => { event.preventDefault(); keys.delete(key); };
+  const release = event => {
+    event.preventDefault();
+    keys.delete(key);
+    button.classList.remove("pressed");
+  };
   button.addEventListener("pointerup", release);
   button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", () => keys.delete(key));
+  button.addEventListener("lostpointercapture", () => {
+    keys.delete(key);
+    button.classList.remove("pressed");
+  });
 });
 
 const cameraZone = document.createElement("div");
