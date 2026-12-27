@@ -347,8 +347,31 @@ function addRoadDetailLayers() {
     return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
   };
   const landmark=buildRoundaboutLandmark();
-  // Monumento desactivado temporalmente: se reactivará con coordenadas verificadas.
+  // Monumento central real: anclado al centroide de la isleta OSM detectada,
+  // nunca a la posición inicial del vehículo.
   const landmarkLayers=[];
+  const addLandmarkLayer=(id,data,type,paint,layout={})=>{
+    if(!map.getSource(id)) map.addSource(id,{type:"geojson",data});
+    else map.getSource(id).setData(data);
+    if(!map.getLayer(id)) map.addLayer({id,type,source:id,layout,paint});
+    landmarkLayers.push(id);
+  };
+  addLandmarkLayer("mostoles-landmark-grass",landmark.grass,"fill",{
+    "fill-color":"#477b35","fill-opacity":1,"fill-outline-color":"#315b29"
+  });
+  addLandmarkLayer("mostoles-landmark-mound",landmark.mound,"fill-extrusion",{
+    "fill-extrusion-color":["interpolate",["linear"],["get","band"],0,"#b8b4a7",32,"#d1cbb9",63,"#e0d9c8"],
+    "fill-extrusion-height":["get","height"],"fill-extrusion-base":["get","base"],"fill-extrusion-opacity":1
+  });
+  addLandmarkLayer("mostoles-landmark-seams",landmark.seams,"line",{
+    "line-color":"#a59f91","line-width":0.65,"line-opacity":0.8
+  },{"line-cap":"round"});
+  addLandmarkLayer("mostoles-landmark-poles",landmark.poles,"fill-extrusion",{
+    "fill-extrusion-color":"#3f4545","fill-extrusion-height":["get","height"],"fill-extrusion-base":0,"fill-extrusion-opacity":1
+  });
+  addLandmarkLayer("mostoles-landmark-rays",landmark.rays,"fill-extrusion",{
+    "fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":3.95,"fill-extrusion-opacity":1
+  });
 
 
   // Pasos de peatones en los accesos: se colocan como bandas cortas
