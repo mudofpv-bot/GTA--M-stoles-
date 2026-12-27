@@ -469,7 +469,6 @@ function createCarLayer() {
       camera.projectionMatrix = projection.multiply(modelMatrix);
       renderer.resetState();
       renderer.render(scene, camera);
-      map.triggerRepaint();
     },
     onRemove() { renderer.dispose(); }
   };
@@ -530,8 +529,15 @@ map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); ad
 map.on("idle", () => { addRoadDetailLayers(); });
 map.on("moveend", () => { addRoadDetailLayers(); });
 
+let minimapCameraTimer = 0;
 function updateCamera(dt = 1 / 60) {
-  if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
+  // El minimapa no necesita seguir cada fotograma: actualizarlo a 10 Hz
+  // reduce mucho el trabajo gráfico en móviles.
+  minimapCameraTimer += dt;
+  if (minimapCameraTimer >= 0.1) {
+    minimapCameraTimer = 0;
+    if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
+  }
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
   const distance = cameraMode === 0 ? 7 : 0;
@@ -550,7 +556,6 @@ function updateCamera(dt = 1 / 60) {
     pitch: cameraMode === 0 ? 78 : 82,
     zoom: cameraMode === 0 ? 21.2 : 18.8
   });
-  map.triggerRepaint();
 }
 
 function hitsBuilding(lat, lng, direction) {
