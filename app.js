@@ -150,10 +150,13 @@ function addRoadDetailLayers() {
         ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.6 : 1.2;
       const offsets = offsetLine(clean, width / 2 + sidewalkWidth / 2);
       for (const side of [-1, 1]) {
-        const inner = offsetLine(clean, side * width / 2);
-        const outer = offsetLine(clean, side * (width / 2 + sidewalkWidth));
-        const ringSide = (side === 1 ? inner.left.concat(outer.right.reverse()) :
-          inner.right.concat(outer.left.reverse()));
+        const inner = offsetLine(clean, width / 2);
+        const outer = offsetLine(clean, width / 2 + sidewalkWidth);
+        // Las dos líneas de borde deben pertenecer al mismo lado del eje.
+        // Mezclar left/right crea polígonos cruzados y los rellenos desaparecen.
+        const ringSide = side === 1
+          ? inner.left.concat(outer.left.slice().reverse())
+          : inner.right.concat(outer.right.slice().reverse());
         if (ringSide.length < 4) continue;
         ringSide.push(ringSide[0]);
         sidewalkFeatures.push({
