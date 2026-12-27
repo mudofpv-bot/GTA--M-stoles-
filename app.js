@@ -241,11 +241,96 @@ function addRoadDetailLayers() {
     map.setLayoutProperty("mostoles-road-markings", "visibility", "visible");
   }
 
+  // Glorieta real de referencia en C. Simón Hernández.
+  // El punto de salida permanece al norte de la glorieta; el centro se ha
+  // fijado con las coordenadas del lugar mostrado en las imágenes aéreas.
+  const roundaboutCenter = [-3.850021, 40.316936];
+  const metersToLngLat = (east, north) => [
+    roundaboutCenter[0] + east / (111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180)),
+    roundaboutCenter[1] + north / 111320
+  ];
+  const circleRing = (radius, clockwise = false) => {
+    const coords = [];
+    for (let n = 0; n < 128; n++) {
+      const angle = (clockwise ? -1 : 1) * 2 * Math.PI * n / 128;
+      coords.push(metersToLngLat(Math.cos(angle) * radius, Math.sin(angle) * radius));
+    }
+    coords.push(coords[0]);
+    return coords;
+  };
+  const circleFeature = (radius, kind) => ({
+    type: "Feature",
+    properties: { kind },
+    geometry: { type: "Polygon", coordinates: [circleRing(radius)] }
+  });
+  const grassIsland = { type: "FeatureCollection", features: [circleFeature(43.5, "grass")] };
+  const innerPlaza = { type: "FeatureCollection", features: [circleFeature(20.5, "plaza")] };
+  const centralFeature = { type: "FeatureCollection", features: [
+    circleFeature(8.2, "central-art"),
+    circleFeature(5.8, "central-ring"),
+    circleFeature(2.6, "fountain")
+  ] };
+  const curbSegments = { type: "FeatureCollection", features: [] };
+  for (let n = 0; n < 96; n++) {
+    const a0 = 2 * Math.PI * n / 96;
+    const a1 = 2 * Math.PI * (n + 1) / 96;
+    const p0 = metersToLngLat(Math.cos(a0) * 43.9, Math.sin(a0) * 43.9);
+    const p1 = metersToLngLat(Math.cos(a1) * 43.9, Math.sin(a1) * 43.9);
+    curbSegments.features.push({
+      type: "Feature",
+      properties: { curb: n % 2 === 0 ? "blue" : "white" },
+      geometry: { type: "LineString", coordinates: [p0, p1] }
+    });
+  }
+  const addOrUpdateGeoJSON = (id, data, layer) => {
+    if (!map.getSource(id)) {
+      map.addSource(id, { type: "geojson", data });
+      map.addLayer({ ...layer, id, source: id });
+    } else {
+      map.getSource(id).setData(data);
+      if (!map.getLayer(id)) map.addLayer({ ...layer, id, source: id });
+    }
+  };
+  addOrUpdateGeoJSON("mostoles-roundabout-grass", grassIsland, {
+    type: "fill",
+    paint: { "fill-color": "#557b3d", "fill-opacity": 1, "fill-outline-color": "#3e5f30" }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-inner-plaza", innerPlaza, {
+    type: "fill",
+    paint: { "fill-color": "#a9a397", "fill-opacity": 1, "fill-outline-color": "#777268" }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-central-feature", centralFeature, {
+    type: "fill",
+    paint: {
+      "fill-color": ["match", ["get", "kind"],
+        "central-art", "#8d8171", "central-ring", "#c5bca9",
+        "fountain", "#b8c5c6", "#a9a397"],
+      "fill-opacity": 1,
+      "fill-outline-color": "#6d665d"
+    }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-curb", curbSegments, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": ["match", ["get", "curb"], "blue", "#176fc2", "#f4f1e8"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.2, 18, 4.0, 20, 5.2],
+      "line-opacity": 1
+    }
+  });
+
   // Colocar aceras debajo del asfalto y ambas superficies por encima
   // de los edificios 3D. Las etiquetas se recuperan al final.
   if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
   if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
   if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
+  // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
+  for (const id of [
+    "mostoles-roundabout-grass",
+    "mostoles-roundabout-inner-plaza",
+    "mostoles-roundabout-central-feature",
+    "mostoles-roundabout-curb"
+  ]) if (map.getLayer(id)) map.moveLayer(id);
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
