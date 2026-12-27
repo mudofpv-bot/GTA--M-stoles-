@@ -536,16 +536,14 @@ function addRoadDetailLayers() {
 
   const source = map.getSource("mostoles-road-surfaces");
   const sidewalkSource = map.getSource("mostoles-sidewalk-surfaces");
+  let generatedRoadCount = 0;
   if (source && sidewalkSource) {
     const data = toRoadPolygons();
-    source.setData({
-      type: "FeatureCollection",
-      features: data.features.filter(feature => !String(feature.id || "").includes(":sidewalk:"))
-    });
-    sidewalkSource.setData({
-      type: "FeatureCollection",
-      features: data.features.filter(feature => String(feature.id || "").includes(":sidewalk:"))
-    });
+    const roadFeatures = data.features.filter(feature => !String(feature.id || "").includes(":sidewalk:"));
+    const sidewalkFeatures = data.features.filter(feature => String(feature.id || "").includes(":sidewalk:"));
+    generatedRoadCount = roadFeatures.length;
+    source.setData({ type: "FeatureCollection", features: roadFeatures });
+    sidewalkSource.setData({ type: "FeatureCollection", features: sidewalkFeatures });
   }
   if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-sidewalk-surfaces")) {
     map.moveLayer("mostoles-sidewalk-surfaces", "mostoles-road-surfaces");
@@ -582,6 +580,7 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-lane-markings")) {
     map.moveLayer("mostoles-road-surfaces", "mostoles-lane-markings");
   }
+  return generatedRoadCount;
   // Las marcas específicas por carril se añadirán desde ejes viales
   // depurados; por ahora se ocultan las líneas centrales ambiguas de OSM.
 
@@ -977,11 +976,20 @@ function refreshRoadDetailsWhenNeeded() {
 map.on("moveend", refreshRoadDetailsWhenNeeded);
 // "idle" garantiza que los mosaicos visibles ya terminaron de cargarse.
 // Es el punto fiable para crear las calzadas y aceras iniciales.
-map.on("idle", () => {
-  if (roadDetailsReady || !map.isStyleLoaded() || !map.isSourceLoaded("openmaptiles")) return;
-  addRoadDetailLayers();
-  roadDetailsReady = true;
-  lastRoadDetailUpdate = { ...position };
+const tryBuildInitialRoadDetails = () => {
+  if (roadDetailsReady || !map.isStyleLoaded() || !map.getSource("openmaptiles") ||
+      !map.isSourceLoaded("openmaptiles")) return;
+  const count = addRoadDetailLayers();
+  // No marcar la fase como terminada si la consulta aún no devuelve geometrías.
+  // Los eventos sourcedata/idle volverán a intentarlo cuando haya teselas útiles.
+  if (count > 0) {
+    roadDetailsReady = true;
+    lastRoadDetailUpdate = { ...position };
+  }
+};
+map.on("idle", tryBuildInitialRoadDetails);
+map.on("sourcedata", event => {
+  if (event.sourceId === "openmaptiles" && event.isSourceLoaded) tryBuildInitialRoadDetails();
 });
 
 let minimapCameraTimer = 0, cameraRenderTimer = 0;
