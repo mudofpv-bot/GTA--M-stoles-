@@ -71,15 +71,21 @@ function addSatelliteImagery() {
   }
   if (!map.getLayer("esri-satellite-base")) {
     const layers = map.getStyle().layers || [];
-    const firstSymbol = layers.find(layer => layer.type === "symbol");
-    // Colocar la imagen por encima de las capas de suelo vectoriales,
-    // que eran las que estaban tapando la fotografía satelital.
+    // La ortofoto va debajo de las carreteras vectoriales, no encima.
+    // Así la red vial mantiene continuidad aunque los polígonos GeoJSON
+    // auxiliares todavía no se hayan generado para un mosaico recién cargado.
+    const firstRoadLayer = layers.find(layer =>
+      layer.source === "openmaptiles" &&
+      (layer["source-layer"] === "transportation" ||
+       layer["source-layer"] === "transportation_name") &&
+      ["line","fill","fill-extrusion"].includes(layer.type)
+    );
     map.addLayer({
       id: "esri-satellite-base",
       type: "raster",
       source: "esri-world-imagery",
       paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
-    });
+    }, firstRoadLayer ? firstRoadLayer.id : undefined);
   }
 }
 
