@@ -526,8 +526,6 @@ function addRoadDetailLayers() {
   // Los polígonos generados a partir de ejes centrales se desactivan porque
   // ensanchaban curvas, invadían carriles y dejaban huecos al cambiar de tesela.
   for (const id of [
-    "mostoles-road-surfaces",
-    "mostoles-sidewalk-surfaces",
     "mostoles-curb-edges",
     "mostoles-roundabout-edges",
     "mostoles-roundabout-islands",
@@ -579,11 +577,22 @@ function addRoadDetailLayers() {
     }
   }
 
-  // Orden visual: calzada, marcas viales y coche.
-  // La calzada se mueve primero para no tapar las líneas centrales.
-  if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-lane-markings")) {
-    map.moveLayer("mostoles-road-surfaces", "mostoles-lane-markings");
+  // Mostrar las calzadas y aceras generadas a partir de los ejes OSM.
+  // La capa nativa Liberty dibuja principalmente líneas; estas superficies
+  // convierten cada eje vial en una calzada con anchura física visible.
+  const firstSymbolLayer = (map.getStyle().layers || []).find(layer => layer.type === "symbol");
+  for (const id of ["mostoles-sidewalk-surfaces", "mostoles-road-surfaces"]) {
+    if (!map.getLayer(id)) continue;
+    map.setLayoutProperty(id, "visibility", "visible");
+    if (firstSymbolLayer && map.getLayer(firstSymbolLayer.id)) {
+      map.moveLayer(id, firstSymbolLayer.id);
+    } else {
+      map.moveLayer(id);
+    }
   }
+
+  // El coche debe quedar por encima de las superficies viales.
+  if (map.getLayer("honda-prelude-3d")) map.moveLayer("honda-prelude-3d");
   return generatedRoadCount;
   // Las marcas específicas por carril se añadirán desde ejes viales
   // depurados; por ahora se ocultan las líneas centrales ambiguas de OSM.
@@ -1044,7 +1053,9 @@ function updateCamera(dt = 1 / 60) {
   cameraBearing += bearingDelta * cameraSmooth;
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
-    pitch: cameraMode === 0 ? 78 : 82,
+    // Evitar una cámara casi horizontal: aplasta el terreno y hace
+    // que las calles parezcan simples rayas suspendidas en el horizonte.
+    pitch: cameraMode === 0 ? 64 : 72,
     zoom: cameraMode === 0 ? cameraZoom : Math.max(17, Math.min(21, cameraZoom - 2.4))
   });
 }
