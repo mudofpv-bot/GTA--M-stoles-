@@ -525,14 +525,38 @@ map.on("load", () => {
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
-map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); bringMapDetailsToFront(); } });
+map.on("styledata", () => {
+  if (map.isStyleLoaded()) {
+    addSatelliteImagery();
+    add3DBuildings();
+    bringMapDetailsToFront();
+    scheduleRoadDetailBuild();
+  }
+});
+// Las geometrías de carreteras se construyen cuando los mosaicos vectoriales
+// ya están cargados. Antes de ese momento querySourceFeatures devuelve vacío.
+let roadBuildTimer = 0;
+let roadDetailsReady = false;
+function scheduleRoadDetailBuild() {
+  if (!map.isStyleLoaded() || !map.getSource("openmaptiles") || roadBuildTimer) return;
+  roadBuildTimer = window.setTimeout(() => {
+    roadBuildTimer = 0;
+    if (!map.isStyleLoaded() || !map.isSourceLoaded("openmaptiles")) return;
+    addRoadDetailLayers();
+    roadDetailsReady = true;
+    lastRoadDetailUpdate = { ...position };
+  }, 650);
+}
+map.on("sourcedata", event => {
+  if (event.sourceId === "openmaptiles" && event.isSourceLoaded) scheduleRoadDetailBuild();
+});
 // Actualizar los detalles cuando el coche se haya desplazado lo suficiente.
 // Así se recuperan calzadas, aceras y rotondas de los nuevos sectores sin
 // reconstruir toda la geometría en cada fotograma de cámara.
 let lastRoadDetailUpdate = { lng: start.lng, lat: start.lat };
 let roadDetailUpdateTimer = 0;
 function refreshRoadDetailsWhenNeeded() {
-  if (!map.loaded() || !map.getSource("openmaptiles")) return;
+  if (!roadDetailsReady || !map.loaded() || !map.getSource("openmaptiles")) return;
   const north = (position.lat - lastRoadDetailUpdate.lat) * 111320;
   const east = (position.lng - lastRoadDetailUpdate.lng) *
     111320 * Math.cos(position.lat * Math.PI / 180);
