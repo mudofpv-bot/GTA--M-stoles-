@@ -312,16 +312,18 @@ function addRoadDetailLayers() {
     const center=[-3.850021,40.316936];
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
     // Isleta compacta y cúpula baja: 64 bandas muy finas, sin terrazas visibles.
-    const radius=17.8, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*25.8,Math.sin(a)*25.8);});
-    const grassInner=Array.from({length:96},(_,n)=>{const a=-2*Math.PI*n/96;return toLngLat(Math.cos(a)*radius,Math.sin(a)*radius);});
+    // Isleta central compacta para dejar espacio real a los tres carriles.
+    // La corona verde termina antes del borde interior de la calzada.
+    const radius=14.6, grassOuter=Array.from({length:120},(_,n)=>{const a=2*Math.PI*n/120;return toLngLat(Math.cos(a)*15.9,Math.sin(a)*15.9);});
+    const grassInner=Array.from({length:120},(_,n)=>{const a=-2*Math.PI*n/120;return toLngLat(Math.cos(a)*radius,Math.sin(a)*radius);});
     grassOuter.push(grassOuter[0]); grassInner.push(grassInner[0]);
     grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[grassOuter,grassInner]}});
     const circle=(r)=>Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*r,Math.sin(a)*r);});
     for(let k=0;k<64;k++){
       const r0=radius*(1-k/64),r1=radius*(1-(k+1)/64);
       const outer=circle(r0),inner=circle(r1).reverse(); outer.push(outer[0]);inner.push(inner[0]);
-      const h0=0.08+2.35*Math.sin((k/64)*Math.PI/2);
-      const h1=0.08+2.35*Math.sin(((k+1)/64)*Math.PI/2);
+      const h0=0.08+3.05*Math.sin((k/64)*Math.PI/2);
+      const h1=0.08+3.05*Math.sin(((k+1)/64)*Math.PI/2);
       mound.push({type:"Feature",properties:{height:h1,base:h0,band:k},geometry:{type:"Polygon",coordinates:[outer,inner]}});
     }
     for(let n=0;n<48;n++){
@@ -329,18 +331,18 @@ function addRoadDetailLayers() {
       seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*0.4,Math.sin(a)*0.4),toLngLat(Math.cos(a)*radius*.99,Math.sin(a)*radius*.99)]}});
     }
     // Cuatro esculturas tipo diente de león, a escala del montículo.
-    const positions=[[-7.6,-4.4],[7.0,-4.7],[-4.1,6.8],[7.2,6.1]];
+    const positions=[[-6.0,-3.6],[5.8,-3.8],[-3.4,5.5],[5.9,5.0]];
     for(const [ox,oy] of positions){
       const base=toLngLat(ox,oy), pole=[];
       for(let n=0;n<16;n++){const a=2*Math.PI*n/16;pole.push(toLngLat(ox+Math.cos(a)*.045,oy+Math.sin(a)*.045));}
       pole.push(pole[0]);
-      poles.push({type:"Feature",properties:{height:9.4},geometry:{type:"Polygon",coordinates:[pole]}});
-      for(let n=0;n<40;n++){
-        const a=2*Math.PI*n/40,len=1.95+(n%3)*.12,w=.018;
+      poles.push({type:"Feature",properties:{height:6.4},geometry:{type:"Polygon",coordinates:[pole]}});
+      for(let n=0;n<32;n++){
+        const a=2*Math.PI*n/32,len=1.35+(n%3)*.10,w=.016;
         const x1=ox+Math.cos(a)*.045,y1=oy+Math.sin(a)*.045,x2=ox+Math.cos(a)*len,y2=oy+Math.sin(a)*len;
         const nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
         const poly=[toLngLat(x1+nx,y1+ny),toLngLat(x2+nx,y2+ny),toLngLat(x2-nx,y2-ny),toLngLat(x1-nx,y1-ny),toLngLat(x1+nx,y1+ny)];
-        rays.push({type:"Feature",properties:{height:9.65},geometry:{type:"Polygon",coordinates:[poly]}});
+        rays.push({type:"Feature",properties:{height:6.65},geometry:{type:"Polygon",coordinates:[poly]}});
       }
     }
     return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
@@ -369,8 +371,35 @@ function addRoadDetailLayers() {
     "fill-extrusion-color":"#3f4545","fill-extrusion-height":["get","height"],"fill-extrusion-base":0,"fill-extrusion-opacity":1
   });
   addLandmarkLayer("mostoles-landmark-rays",landmark.rays,"fill-extrusion",{
-    "fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":7.35,"fill-extrusion-opacity":1
+    "fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":4.65,"fill-extrusion-opacity":1
   });
+
+  // Tres carriles circulares: dos separadores discontinuos alrededor de la isleta.
+  // Se dibujan como arcos geográficos y no como círculos completos sobre las salidas.
+  const buildThreeLaneRoundaboutMarkings = () => {
+    const features=[];
+    const radii=[19.15,22.35];
+    const segmentCount=48, dashEvery=2;
+    for(const radius of radii){
+      for(let segment=0;segment<segmentCount;segment+=dashEvery){
+        const coords=[];
+        for(let step=0;step<=2;step++){
+          const a=2*Math.PI*(segment+step*0.72)/segmentCount;
+          coords.push(toLngLat(Math.cos(a)*radius,Math.sin(a)*radius));
+        }
+        features.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:coords}});
+      }
+    }
+    return {type:"FeatureCollection",features};
+  };
+  const threeLaneMarkings=buildThreeLaneRoundaboutMarkings();
+  if(!map.getSource("mostoles-roundabout-three-lanes")){
+    map.addSource("mostoles-roundabout-three-lanes",{type:"geojson",data:threeLaneMarkings});
+    map.addLayer({id:"mostoles-roundabout-three-lanes",type:"line",source:"mostoles-roundabout-three-lanes",
+      layout:{"line-cap":"butt","line-join":"round"},
+      paint:{"line-color":"#f5f2e9","line-width":["interpolate",["linear"],["zoom"],15,0.65,18,1.15,21,1.7],
+        "line-opacity":0.9,"line-dasharray":[2.8,2.4]}});
+  }else map.getSource("mostoles-roundabout-three-lanes").setData(threeLaneMarkings);
 
 
   // Pasos de peatones en los accesos: se colocan como bandas cortas
