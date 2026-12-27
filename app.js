@@ -1123,9 +1123,16 @@ document.getElementById("pauseBtn").addEventListener("click", () => {
 const helpToggle=document.getElementById("helpToggle");
 const helpPanel=document.getElementById("helpPanel");
 if(helpToggle&&helpPanel){
+  const closeHelp=()=>{
+    helpPanel.hidden=true;
+    helpToggle.setAttribute("aria-label","Mostrar manual");
+    helpToggle.textContent="?";
+  };
   helpToggle.addEventListener("click",()=>{
     helpPanel.hidden=!helpPanel.hidden;
-    helpToggle.setAttribute("aria-label",helpPanel.hidden?"Mostrar ayuda":"Ocultar ayuda");
+    helpToggle.setAttribute("aria-label",helpPanel.hidden?"Mostrar manual":"Cerrar manual");
     helpToggle.textContent=helpPanel.hidden?"?":"×";
   });
+  document.getElementById("helpClose")?.addEventListener("click",closeHelp);
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeHelp();});
 }
