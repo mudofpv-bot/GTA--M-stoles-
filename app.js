@@ -298,6 +298,61 @@ function addRoadDetailLayers() {
       geometry: { type: "LineString", coordinates: circleRing(61.5, false) }
     }]
   };
+  // Accesos de la glorieta: cuatro brazos conectados al anillo.
+  // Se construyen en coordenadas métricas locales para que los bordes
+  // y la señalización mantengan proporciones reales.
+  const localRect = (east, north, width, length, angle, kind = "road") => {
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const corners = [[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]];
+    const ring = corners.map(([x,y]) => metersToLngLat(
+      east + x*ca - y*sa, north + x*sa + y*ca
+    ));
+    ring.push(ring[0]);
+    return { type: "Feature", properties: { kind },
+      geometry: { type: "Polygon", coordinates: [ring] } };
+  };
+  const approachRoadFeatures = [];
+  const approachMarkFeatures = [];
+  const crosswalkFeatures = [];
+  const approachAngles = [Math.PI/2, 0, -Math.PI/2, Math.PI];
+  for (const angle of approachAngles) {
+    const ux = Math.cos(angle), uy = Math.sin(angle);
+    const px = -uy, py = ux;
+    const midRadius = 84;
+    approachRoadFeatures.push(localRect(
+      ux * midRadius, uy * midRadius, 18, 55, angle, "approach"
+    ));
+    // Dos líneas discontinuas para ordenar los carriles de aproximación.
+    for (const offset of [-4.5, 4.5]) {
+      for (let segment = 0; segment < 8; segment++) {
+        const r0 = 61 + segment * 5.2;
+        const r1 = r0 + 2.8;
+        const p0 = metersToLngLat(ux*r0 + px*offset, uy*r0 + py*offset);
+        const p1 = metersToLngLat(ux*r1 + px*offset, uy*r1 + py*offset);
+        approachMarkFeatures.push({
+          type: "Feature", properties: { kind: "lane" },
+          geometry: { type: "LineString", coordinates: [p0,p1] }
+        });
+      }
+    }
+    // Paso de peatones antes de la línea de entrada al anillo.
+    for (let stripe = -6; stripe <= 6; stripe += 1.5) {
+      crosswalkFeatures.push(localRect(
+        ux*68 + px*stripe, uy*68 + py*stripe, 0.72, 12.5, angle, "zebra"
+      ));
+    }
+    // Línea de detención previa al paso de peatones.
+    const stopA = metersToLngLat(ux*74 + px*(-7.2), uy*74 + py*(-7.2));
+    const stopB = metersToLngLat(ux*74 + px*7.2, uy*74 + py*7.2);
+    approachMarkFeatures.push({
+      type: "Feature", properties: { kind: "stop" },
+      geometry: { type: "LineString", coordinates: [stopA,stopB] }
+    });
+  }
+  const approachRoads = { type: "FeatureCollection", features: approachRoadFeatures };
+  const approachMarkings = { type: "FeatureCollection", features: approachMarkFeatures };
+  const approachCrosswalks = { type: "FeatureCollection", features: crosswalkFeatures };
+
   const grassIsland = { type: "FeatureCollection", features: [circleFeature(43.5, "grass")] };
   const innerPlaza = { type: "FeatureCollection", features: [circleFeature(20.5, "plaza")] };
   // Montículo central de hormigón de la glorieta. Se construye en anillos
@@ -397,6 +452,24 @@ function addRoadDetailLayers() {
       if (!map.getLayer(id)) map.addLayer({ ...layer, id, source: id });
     }
   };
+  addOrUpdateGeoJSON("mostoles-roundabout-approaches", approachRoads, {
+    type: "fill",
+    paint: { "fill-color": "#747779", "fill-opacity": 1, "fill-outline-color": "#4c5051" }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-approach-markings", approachMarkings, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": ["match", ["get", "kind"], "stop", "#f7f5ee", "#e9e7df"],
+      "line-width": ["match", ["get", "kind"], "stop", 2.2, 1.35],
+      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [2.4,2.2]],
+      "line-opacity": 0.98
+    }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-crosswalks", approachCrosswalks, {
+    type: "fill",
+    paint: { "fill-color": "#f8f7f1", "fill-opacity": 0.96 }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-road", roundaboutRoad, {
     type: "fill",
     paint: {
@@ -481,8 +554,11 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
   // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
   for (const id of [
+    "mostoles-roundabout-approaches",
     "mostoles-roundabout-road",
     "mostoles-roundabout-lane-divider",
+    "mostoles-roundabout-approach-markings",
+    "mostoles-roundabout-crosswalks",
     "mostoles-roundabout-outer-curb"
   ]) if (map.getLayer(id)) map.moveLayer(id);
   // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
