@@ -318,7 +318,15 @@ function addRoadDetailLayers() {
   const approachRoadFeatures = [];
   const approachMarkFeatures = [];
   const crosswalkFeatures = [];
-  const approachAngles = [Math.PI/2, 0, -Math.PI/2, Math.PI];
+  // Orientación real aproximada de los cuatro brazos: el acceso de
+  // Simón Hernández llega desde el noroeste (posición de salida del coche).
+  const mainApproachAngle = Math.atan2(59, -75);
+  const approachAngles = [
+    mainApproachAngle,
+    mainApproachAngle + Math.PI,
+    mainApproachAngle + Math.PI / 2,
+    mainApproachAngle - Math.PI / 2
+  ];
   for (const angle of approachAngles) {
     const ux = Math.cos(angle), uy = Math.sin(angle);
     const px = -uy, py = ux;
@@ -342,7 +350,7 @@ function addRoadDetailLayers() {
     // Paso de peatones antes de la línea de entrada al anillo.
     for (let stripe = -6; stripe <= 6; stripe += 1.5) {
       crosswalkFeatures.push(localRect(
-        ux*68 + px*stripe, uy*68 + py*stripe, 0.72, 12.5, angle, "zebra"
+        ux*68 + px*stripe, uy*68 + py*stripe, 12.5, 0.72, angle, "zebra"
       ));
     }
     // Línea de detención previa al paso de peatones.
