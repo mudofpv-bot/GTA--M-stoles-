@@ -618,14 +618,27 @@ function move(dt) {
     speed = 0;
   }
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
-  updateCamera(dt);
 }
 
 let last = performance.now();
+let physicsAccumulator = 0;
+const PHYSICS_STEP = 1 / 60;
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  // Física a paso fijo para estabilizar la conducción en móviles con FPS variables.
+  const frameDt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (!paused) move(dt);
+  if (!paused) {
+    physicsAccumulator = Math.min(physicsAccumulator + frameDt, 0.1);
+    let steps = 0;
+    while (physicsAccumulator >= PHYSICS_STEP && steps < 6) {
+      move(PHYSICS_STEP);
+      physicsAccumulator -= PHYSICS_STEP;
+      steps++;
+    }
+    updateCamera(frameDt);
+  } else {
+    physicsAccumulator = 0;
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
