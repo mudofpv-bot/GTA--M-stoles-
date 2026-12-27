@@ -303,51 +303,45 @@ function addRoadDetailLayers() {
   // Se construye a partir del anillo cartográfico real de la glorieta.
   const buildRoundaboutLandmark = () => {
     const mound=[], seams=[], poles=[], rays=[], grass=[];
-    // Glorieta Simón Hernández con Av. de la ONU. Centro fijado en coordenadas
-    // del entorno de juego para no depender de líneas de rotonda fragmentadas.
-    // Centro obtenido del anillo OSM de la propia glorieta, nunca del punto de salida.
     const target=[-3.85091,40.31747];
     const nearest=roundaboutData.edges.features.map(f=>f.geometry.coordinates).map(ring=>{
       const pts=ring.slice(0,-1);
-      const c=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length],[0,0]);
-      const d=Math.hypot((c[0]-target[0])*85000,(c[1]-target[1])*111000);
-      return {ring,pts,center:c,d};
+      const center=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length],[0,0]);
+      const d=Math.hypot((center[0]-target[0])*85000,(center[1]-target[1])*111000);
+      return {pts,center,d};
     }).sort((a,b)=>a.d-b.d)[0];
-    const usable=nearest?.pts || [];
     const center=nearest?.center || target;
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
-    const radius=usable.length ? Math.max(7,Math.min(16,usable.reduce((sum,p)=>sum+Math.hypot((p[0]-center[0])*111320*Math.cos(center[1]*Math.PI/180),(p[1]-center[1])*111320)/usable.length,0)*0.58)) : 10;
-    const circle=(r)=>{const pts=[];for(let n=0;n<=96;n++){const a=2*Math.PI*n/96;pts.push(toLngLat(Math.cos(a)*r,Math.sin(a)*r));}return pts;};
-    // Isleta verde anular con un pequeño talud central.
-    const grassOuter=circle(radius+5.5), grassInner=circle(radius).reverse();
+    // Isleta compacta y cúpula baja: 64 bandas muy finas, sin terrazas visibles.
+    const radius=8.2, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*13.2,Math.sin(a)*13.2);});
+    const grassInner=Array.from({length:96},(_,n)=>{const a=-2*Math.PI*n/96;return toLngLat(Math.cos(a)*radius,Math.sin(a)*radius);});
+    grassOuter.push(grassOuter[0]); grassInner.push(grassInner[0]);
     grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[grassOuter,grassInner]}});
-    // Montículo de base amplia y cima suavemente redondeada.
-    for(let k=0;k<22;k++){
-      const r0=radius*(1-k/22),r1=radius*(1-(k+1)/22);
-      const outer=circle(r0), inner=circle(r1).reverse();
-      const h0=0.12+4.0*Math.sin((k/22)*Math.PI/2);
-      const h1=0.12+4.0*Math.sin(((k+1)/22)*Math.PI/2);
+    const circle=(r)=>Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*r,Math.sin(a)*r);});
+    for(let k=0;k<64;k++){
+      const r0=radius*(1-k/64),r1=radius*(1-(k+1)/64);
+      const outer=circle(r0),inner=circle(r1).reverse(); outer.push(outer[0]);inner.push(inner[0]);
+      const h0=0.08+1.55*Math.sin((k/64)*Math.PI/2);
+      const h1=0.08+1.55*Math.sin(((k+1)/64)*Math.PI/2);
       mound.push({type:"Feature",properties:{height:h1,base:h0,band:k},geometry:{type:"Polygon",coordinates:[outer,inner]}});
     }
-    // Losas radiales y juntas del revestimiento.
-    for(let n=0;n<32;n++){
-      const a=2*Math.PI*n/32;
-      seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*2,Math.sin(a)*2),toLngLat(Math.cos(a)*radius*.98,Math.sin(a)*radius*.98)]}});
+    for(let n=0;n<48;n++){
+      const a=2*Math.PI*n/48;
+      seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*0.4,Math.sin(a)*0.4),toLngLat(Math.cos(a)*radius*.99,Math.sin(a)*radius*.99)]}});
     }
-    // Cuatro esculturas metálicas tipo diente de león, con varillas finas.
-    const positions=[[-4,-2],[4,-2],[-2,4],[4,4]];
+    // Cuatro esculturas tipo diente de león, a escala del montículo.
+    const positions=[[-3.4,-2.0],[3.1,-2.1],[-1.8,3.0],[3.2,2.7]];
     for(const [ox,oy] of positions){
       const base=toLngLat(ox,oy), pole=[];
-      for(let n=0;n<=20;n++){const a=2*Math.PI*n/20;pole.push(toLngLat(ox+Math.cos(a)*.12,oy+Math.sin(a)*.12));}
+      for(let n=0;n<16;n++){const a=2*Math.PI*n/16;pole.push(toLngLat(ox+Math.cos(a)*.045,oy+Math.sin(a)*.045));}
       pole.push(pole[0]);
-      poles.push({type:"Feature",properties:{height:6.7},geometry:{type:"Polygon",coordinates:[pole]}});
-      for(let n=0;n<52;n++){
-        const a=2*Math.PI*n/52,len=2.1+(n%4)*.12,w=.035;
-        const x1=ox+Math.cos(a)*.12,y1=oy+Math.sin(a)*.12,x2=ox+Math.cos(a)*len,y2=oy+Math.sin(a)*len;
+      poles.push({type:"Feature",properties:{height:4.2},geometry:{type:"Polygon",coordinates:[pole]}});
+      for(let n=0;n<40;n++){
+        const a=2*Math.PI*n/40,len=1.05+(n%3)*.06,w=.012;
+        const x1=ox+Math.cos(a)*.045,y1=oy+Math.sin(a)*.045,x2=ox+Math.cos(a)*len,y2=oy+Math.sin(a)*len;
         const nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
-        const poly=[toLngLat(x1+nx,y1+ny),toLngLat(x2+nx,y2+ny),toLngLat(x2-nx,y2-ny),toLngLat(x1-nx,y1-ny)];
-        poly.push(poly[0]);
-        rays.push({type:"Feature",properties:{height:7.0},geometry:{type:"Polygon",coordinates:[poly]}});
+        const poly=[toLngLat(x1+nx,y1+ny),toLngLat(x2+nx,y2+ny),toLngLat(x2-nx,y2-ny),toLngLat(x1-nx,y1-ny),toLngLat(x1+nx,y1+ny)];
+        rays.push({type:"Feature",properties:{height:4.35},geometry:{type:"Polygon",coordinates:[poly]}});
       }
     }
     return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
