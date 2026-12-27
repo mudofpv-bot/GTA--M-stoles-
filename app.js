@@ -210,6 +210,62 @@ function addRoadDetailLayers() {
     });
   }
 
+  // Geometría auxiliar de rotondas: detectar anillos cerrados en la capa
+  // de transporte y dibujar su borde con una isleta interior discreta.
+  const buildRoundaboutData = () => {
+    const roundLines = [];
+    const islands = [];
+    const seenRings = new Set();
+    const tileRoads = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" });
+    for (const feature of tileRoads) {
+      const props = feature.properties || {};
+      const geom = feature.geometry;
+      if (!geom) continue;
+      const candidates = geom.type === "LineString" ? [geom.coordinates] :
+        geom.type === "MultiLineString" ? geom.coordinates : [];
+      for (const line of candidates) {
+        if (!line || line.length < 8) continue;
+        const first = line[0], last = line[line.length - 1];
+        const closeMeters = Math.hypot((first[0]-last[0])*85000, (first[1]-last[1])*111000);
+        const tag = String(props.junction || props.subclass || props.class || "").toLowerCase();
+        if (closeMeters > 7 && !tag.includes("roundabout")) continue;
+        const signature = line.map(p => p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
+        if (seenRings.has(signature)) continue;
+        seenRings.add(signature);
+        const ring = line.slice();
+        if (closeMeters > 0.5) ring.push(first);
+        // Solo geometrías cerradas; evitamos convertir curvas normales en rotondas.
+        if (closeMeters > 7) continue;
+        roundLines.push({ type:"Feature", properties:{kind:"edge"}, geometry:{type:"LineString",coordinates:ring} });
+        // Isleta central con retranqueo interior aproximado de 5,5 m.
+        const center = ring.slice(0,-1).reduce((a,p)=>[a[0]+p[0],a[1]+p[1]],[0,0]);
+        center[0] /= ring.length-1; center[1] /= ring.length-1;
+        const inner = ring.slice(0,-1).map(p => {
+          const dx=(p[0]-center[0])*85000, dy=(p[1]-center[1])*111000;
+          const len=Math.hypot(dx,dy)||1;
+          return [p[0]-(dx/len)*5.5/85000, p[1]-(dy/len)*5.5/111000];
+        });
+        inner.push(inner[0]);
+        islands.push({type:"Feature",properties:{kind:"island"},geometry:{type:"Polygon",coordinates:[inner]}});
+      }
+    }
+    return {
+      edges:{type:"FeatureCollection",features:roundLines},
+      islands:{type:"FeatureCollection",features:islands}
+    };
+  };
+  const roundaboutData = buildRoundaboutData();
+  if (!map.getSource("mostoles-roundabout-edges")) {
+    map.addSource("mostoles-roundabout-edges",{type:"geojson",data:roundaboutData.edges});
+    map.addLayer({id:"mostoles-roundabout-edges",type:"line",source:"mostoles-roundabout-edges",
+      paint:{"line-color":"#f5f1df","line-width":["interpolate",["linear"],["zoom"],15,1,19,2.4],"line-opacity":0.95}});
+  } else map.getSource("mostoles-roundabout-edges").setData(roundaboutData.edges);
+  if (!map.getSource("mostoles-roundabout-islands")) {
+    map.addSource("mostoles-roundabout-islands",{type:"geojson",data:roundaboutData.islands});
+    map.addLayer({id:"mostoles-roundabout-islands",type:"fill",source:"mostoles-roundabout-islands",
+      paint:{"fill-color":"#668b55","fill-opacity":0.92,"fill-outline-color":"#d4d0c4"}});
+  } else map.getSource("mostoles-roundabout-islands").setData(roundaboutData.islands);
+
   const source = map.getSource("mostoles-road-surfaces");
   const sidewalkSource = map.getSource("mostoles-sidewalk-surfaces");
   if (source && sidewalkSource) {
