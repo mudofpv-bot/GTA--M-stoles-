@@ -253,6 +253,12 @@ function addRoadDetailLayers() {
   }
   // Las marcas específicas por carril se añadirán desde ejes viales
   // depurados; por ahora se ocultan las líneas centrales ambiguas de OSM.
+
+  // Asegurar que el Honda 3D queda por encima de todas las capas cartográficas.
+  // Los eventos styledata/idle pueden reordenar capas después de cargar el coche.
+  if (map.getLayer("honda-prelude-3d")) {
+    map.moveLayer("honda-prelude-3d");
+  }
 }
 
 function add3DBuildings() {
