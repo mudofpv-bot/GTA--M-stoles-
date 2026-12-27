@@ -35,7 +35,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 21.2, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -82,11 +82,11 @@ function addRoadDetailLayers() {
   const seen = new Set();
 
   const roadWidths = {
-    motorway: 15, motorway_link: 8, trunk: 13, trunk_link: 7,
-    primary: 12, primary_link: 7, secondary: 10, secondary_link: 6,
-    tertiary: 8.5, tertiary_link: 5.5, minor: 7.2, street: 7.2,
-    residential: 7.0, unclassified: 6.5, living_street: 5.5,
-    service: 4.5, pedestrian: 4.5, track: 3.2,
+    motorway: 13, motorway_link: 7, trunk: 11, trunk_link: 6.5,
+    primary: 9.5, primary_link: 6.5, secondary: 8.5, secondary_link: 6,
+    tertiary: 7.5, tertiary_link: 5.2, minor: 6.5, street: 6.5,
+    residential: 6.2, unclassified: 6.0, living_street: 5.2,
+    service: 4.2, pedestrian: 4.0, track: 3.0,
     cycleway: 2.2, footway: 1.8, path: 1.8, steps: 1.5
   };
 
@@ -146,8 +146,8 @@ function addRoadDetailLayers() {
       // Aceras en calles urbanas. No se generan en caminos, carriles bici
       // ni vías peatonales para evitar duplicar su propia superficie.
       if (["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
-      const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 2.1 :
-        ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.6 : 1.2;
+      const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 2.2 :
+        ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.8 : 1.4;
       const offsets = offsetLine(clean, width / 2 + sidewalkWidth / 2);
       for (const side of [-1, 1]) {
         const inner = offsetLine(clean, width / 2);
@@ -170,6 +170,18 @@ function addRoadDetailLayers() {
 
   const roadData = { type: "FeatureCollection", features: roadFeatures };
   const sidewalkData = { type: "FeatureCollection", features: sidewalkFeatures };
+  // Ejes discontinuos blancos para las vías principales, como en la señalización real.
+  const markingFeatures = sourceFeatures.flatMap(feature => {
+    const props = feature.properties || {};
+    const cls = String(props.class || props.subclass || "").toLowerCase();
+    if (!["primary","secondary","tertiary"].includes(cls) || !feature.geometry) return [];
+    const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
+      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
+    return lines.filter(line => Array.isArray(line) && line.length > 1).map(line => ({
+      type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line }
+    }));
+  });
+  const markingData = { type: "FeatureCollection", features: markingFeatures };
 
   if (!map.getSource("mostoles-sidewalk-surfaces")) {
     map.addSource("mostoles-sidewalk-surfaces", { type: "geojson", data: sidewalkData });
@@ -177,7 +189,7 @@ function addRoadDetailLayers() {
       id: "mostoles-sidewalk-surfaces",
       type: "fill",
       source: "mostoles-sidewalk-surfaces",
-      paint: { "fill-color": "#bcbab2", "fill-opacity": 1, "fill-outline-color": "#77746d" }
+      paint: { "fill-color": "#c9c6bd", "fill-opacity": 1, "fill-outline-color": "#817e75" }
     });
   } else {
     map.getSource("mostoles-sidewalk-surfaces").setData(sidewalkData);
@@ -193,15 +205,15 @@ function addRoadDetailLayers() {
       paint: {
         "fill-color": [
           "match", ["get", "roadClass"],
-          "motorway", "#4b5055", "trunk", "#4b5055",
-          "primary", "#555b60", "secondary", "#5d6368",
-          "tertiary", "#666c71", "minor", "#70767a",
-          "street", "#70767a", "residential", "#70767a",
-          "unclassified", "#747a7e", "living_street", "#85898b",
+          "motorway", "#66696b", "trunk", "#696c6e",
+          "primary", "#707477", "secondary", "#74787a",
+          "tertiary", "#777b7d", "minor", "#7b7f81",
+          "street", "#7b7f81", "residential", "#7b7f81",
+          "unclassified", "#7d8183", "living_street", "#85898b",
           "service", "#85898b", "pedestrian", "#92928d",
           "track", "#918d7e", "cycleway", "#858e83",
-          "footway", "#bcbab2", "path", "#bcbab2", "steps", "#bcbab2",
-          "#70767a"
+          "footway", "#c9c6bd", "path", "#c9c6bd", "steps", "#c9c6bd",
+          "#7b7f81"
         ],
         "fill-opacity": 1,
         "fill-outline-color": "#3e4448"
@@ -212,10 +224,28 @@ function addRoadDetailLayers() {
     map.setLayoutProperty("mostoles-road-surfaces", "visibility", "visible");
   }
 
+  if (!map.getSource("mostoles-road-markings")) {
+    map.addSource("mostoles-road-markings", { type: "geojson", data: markingData });
+    map.addLayer({
+      id: "mostoles-road-markings", type: "line", source: "mostoles-road-markings",
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: {
+        "line-color": "#f4f2e9",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.8, 18, 1.5, 21, 2.2],
+        "line-opacity": 0.92,
+        "line-dasharray": [3.2, 3.0]
+      }
+    });
+  } else {
+    map.getSource("mostoles-road-markings").setData(markingData);
+    map.setLayoutProperty("mostoles-road-markings", "visibility", "visible");
+  }
+
   // Colocar aceras debajo del asfalto y ambas superficies por encima
   // de los edificios 3D. Las etiquetas se recuperan al final.
   if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
   if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
+  if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
@@ -267,7 +297,9 @@ function bringMapDetailsToFront() {
     } else {
       map.moveLayer(layer.id);
     }
-    try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
+    // Las líneas nativas amarillas del estilo no representan carriles reales.
+    // Las superficies propias ya sustituyen la calzada; conservar solo etiquetas.
+    try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
   }
 
   // Los nombres de las calles y demás etiquetas permanecen por encima
