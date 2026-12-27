@@ -320,6 +320,62 @@ function addRoadDetailLayers() {
     circleFeature(5.8, "central-ring"),
     circleFeature(2.6, "fountain")
   ] };
+  // Esculturas de la glorieta: palmeras metálicas y torre alta.
+  const rectangleFeature = (east, north, width, depth, angle, base, height, color) => {
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const corners = [[-width/2,-depth/2],[width/2,-depth/2],[width/2,depth/2],[-width/2,depth/2]];
+    const ring = corners.map(([x,y]) => metersToLngLat(
+      east + x*ca - y*sa, north + x*sa + y*ca
+    ));
+    ring.push(ring[0]);
+    return {
+      type: "Feature",
+      properties: { base, height, color },
+      geometry: { type: "Polygon", coordinates: [ring] }
+    };
+  };
+  const sculptureFeatures = [];
+  // Cinco palmeras metálicas tipo diente de león, repartidas por la ladera.
+  const palmPositions = [
+    [-12.5, 2.0], [-6.0, 10.5], [2.0, 12.5], [10.5, 7.0], [12.0, -5.0]
+  ];
+  for (let p = 0; p < palmPositions.length; p++) {
+    const [east, north] = palmPositions[p];
+    const base = p === 2 ? 3.0 : 2.2;
+    const top = p === 2 ? 13.5 : 10.5;
+    sculptureFeatures.push(rectangleFeature(east, north, 0.22, 0.22, 0, base, top, "#666b69"));
+    // Radios finos que forman la copa esférica metálica.
+    for (let ray = 0; ray < 24; ray++) {
+      const angle = 2 * Math.PI * ray / 24;
+      const r0 = 0.12, r1 = 2.0;
+      const points = [
+        [east + Math.cos(angle)*r0, north + Math.sin(angle)*r0],
+        [east + Math.cos(angle+0.035)*r1, north + Math.sin(angle+0.035)*r1],
+        [east + Math.cos(angle-0.035)*r1, north + Math.sin(angle-0.035)*r1]
+      ].map(([x,y]) => metersToLngLat(x,y));
+      points.push(points[0]);
+      sculptureFeatures.push({
+        type: "Feature",
+        properties: { base: top - 0.5, height: top + 0.35, color: "#777d7a" },
+        geometry: { type: "Polygon", coordinates: [points] }
+      });
+    }
+  }
+  // Torre metálica alta con cuatro montantes, travesaños y remate superior.
+  const towerEast = 1.5, towerNorth = -1.5, towerBase = 4.4, towerHeight = 25.0;
+  for (const [dx,dy] of [[-0.65,-0.65],[0.65,-0.65],[0.65,0.65],[-0.65,0.65]]) {
+    sculptureFeatures.push(rectangleFeature(towerEast+dx,towerNorth+dy,0.16,0.16,0,towerBase,towerHeight,"#555c5b"));
+  }
+  for (let level = 1; level < 9; level++) {
+    const z = towerBase + level * 2.25;
+    for (const side of [-1,1]) {
+      sculptureFeatures.push(rectangleFeature(towerEast,towerNorth+side*0.65,1.35,0.10,0,z,z+0.12,"#626967"));
+      sculptureFeatures.push(rectangleFeature(towerEast+side*0.65,towerNorth,0.10,1.35,0,z,z+0.12,"#626967"));
+    }
+  }
+  sculptureFeatures.push(rectangleFeature(towerEast,towerNorth,1.8,1.8,0,towerBase+towerHeight,towerBase+towerHeight+2.2,"#b8b8b2"));
+  const roundaboutSculptures = { type: "FeatureCollection", features: sculptureFeatures };
+
   const curbSegments = { type: "FeatureCollection", features: [] };
   for (let n = 0; n < 96; n++) {
     const a0 = 2 * Math.PI * n / 96;
@@ -389,6 +445,15 @@ function addRoadDetailLayers() {
       "fill-extrusion-opacity": 1
     }
   });
+  addOrUpdateGeoJSON("mostoles-roundabout-sculptures", roundaboutSculptures, {
+    type: "fill-extrusion",
+    paint: {
+      "fill-extrusion-color": ["get", "color"],
+      "fill-extrusion-base": ["get", "base"],
+      "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-opacity": 1
+    }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-central-feature", centralFeature, {
     type: "fill",
     paint: {
@@ -426,6 +491,7 @@ function addRoadDetailLayers() {
     "mostoles-roundabout-inner-plaza",
     "mostoles-roundabout-fountain-hill",
     "mostoles-roundabout-central-feature",
+    "mostoles-roundabout-sculptures",
     "mostoles-roundabout-curb"
   ]) if (map.getLayer(id)) map.moveLayer(id);
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
