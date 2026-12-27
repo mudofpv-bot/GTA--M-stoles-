@@ -518,9 +518,12 @@ function createCarLayer() {
   // Panel azul V-14 en la cara delantera y trasera.
   for (const y of [-0.078,0.118]) {
     addBox(0.28,0.25,0.012,signBlue,0,y,1.76);
-    // L blanca: trazo vertical y base horizontal.
-    addBox(0.045,0.17,0.018,signWhite,-0.035,y-(y<0?0.008:-0.008),1.78);
-    addBox(0.13,0.045,0.018,signWhite,0.025,y-(y<0?0.008:-0.008),1.70);
+    // La cara trasera se espeja en X para que la L se lea correctamente
+    // desde ambos sentidos de circulación, no como una letra reflejada.
+    const faceSign = y > 0 ? -1 : 1;
+    const faceDepth = y > 0 ? -0.008 : 0.008;
+    addBox(0.045,0.17,0.018,signWhite,-0.035*faceSign,y+faceDepth,1.78);
+    addBox(0.13,0.045,0.018,signWhite,0.025*faceSign,y+faceDepth,1.70);
   }
   // Texto lateral de identificación, en relieve sencillo.
   addBox(0.025,0.045,0.48,signDark,-0.49,0.02,1.76);
