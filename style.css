@@ -75,3 +75,22 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
   line-height: 1.25 !important;
 }
 .maplibregl-ctrl-attrib a { color: #dce3e7 !important; }
+
+/* Manual interactivo del juego */
+.help{position:absolute;z-index:20;left:14px;right:14px;top:166px;max-width:440px;max-height:min(68vh,620px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid #ffffff35;border-radius:14px;background:#101820f2;color:#f5f7f8;font-size:12px;line-height:1.45;box-shadow:0 10px 32px #0008;backdrop-filter:blur(12px);pointer-events:auto}
+.help[hidden]{display:none}
+.help-toggle{position:absolute;z-index:21;top:14px;right:122px;width:42px;height:42px;font-size:19px}
+.manual-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:9px;border-bottom:1px solid #ffffff24}
+.manual-head strong{display:block;color:#c5ed58;font-size:12px;letter-spacing:1px}
+.manual-head small{display:block;color:#aab5bf;font-size:10px;margin-top:2px}
+#helpClose{width:30px;height:30px;border:0;border-radius:50%;background:#ffffff18;color:#fff;font-size:22px;line-height:1}
+.help details{border-bottom:1px solid #ffffff20;padding:8px 0}
+.help summary{font-weight:750;color:#e5efc2;cursor:pointer;list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help summary:after{content:'＋';float:right;color:#b9e34b}
+.help details[open] summary:after{content:'−'}
+.help ul{margin:7px 0 2px;padding-left:18px}
+.help li{margin:5px 0;color:#dce3e7}
+.help li b{color:#fff}
+.manual-note{margin:10px 0 1px;color:#b9e34b;font-size:10px}
+@media(max-width:600px){.help{top:166px;max-height:62vh;font-size:11px;padding:10px}.help-toggle{right:112px;width:39px;height:39px}}
