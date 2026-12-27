@@ -312,7 +312,7 @@ function addRoadDetailLayers() {
     const center=[-3.850021,40.316936];
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
     // Isleta compacta y cúpula baja: 64 bandas muy finas, sin terrazas visibles.
-    const radius=8.2, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*13.2,Math.sin(a)*13.2);});
+    const radius=17.0, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*26.0,Math.sin(a)*26.0);});
     const grassInner=Array.from({length:96},(_,n)=>{const a=-2*Math.PI*n/96;return toLngLat(Math.cos(a)*radius,Math.sin(a)*radius);});
     grassOuter.push(grassOuter[0]); grassInner.push(grassInner[0]);
     grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[grassOuter,grassInner]}});
@@ -329,18 +329,18 @@ function addRoadDetailLayers() {
       seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*0.4,Math.sin(a)*0.4),toLngLat(Math.cos(a)*radius*.99,Math.sin(a)*radius*.99)]}});
     }
     // Cuatro esculturas tipo diente de león, a escala del montículo.
-    const positions=[[-3.4,-2.0],[3.1,-2.1],[-1.8,3.0],[3.2,2.7]];
+    const positions=[[-7.0,-4.0],[6.4,-4.3],[-3.7,6.2],[6.6,5.6]];
     for(const [ox,oy] of positions){
       const base=toLngLat(ox,oy), pole=[];
       for(let n=0;n<16;n++){const a=2*Math.PI*n/16;pole.push(toLngLat(ox+Math.cos(a)*.045,oy+Math.sin(a)*.045));}
       pole.push(pole[0]);
-      poles.push({type:"Feature",properties:{height:4.2},geometry:{type:"Polygon",coordinates:[pole]}});
+      poles.push({type:"Feature",properties:{height:7.8},geometry:{type:"Polygon",coordinates:[pole]}});
       for(let n=0;n<40;n++){
-        const a=2*Math.PI*n/40,len=1.05+(n%3)*.06,w=.012;
+        const a=2*Math.PI*n/40,len=2.35+(n%3)*.13,w=.022;
         const x1=ox+Math.cos(a)*.045,y1=oy+Math.sin(a)*.045,x2=ox+Math.cos(a)*len,y2=oy+Math.sin(a)*len;
         const nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
         const poly=[toLngLat(x1+nx,y1+ny),toLngLat(x2+nx,y2+ny),toLngLat(x2-nx,y2-ny),toLngLat(x1-nx,y1-ny),toLngLat(x1+nx,y1+ny)];
-        rays.push({type:"Feature",properties:{height:4.35},geometry:{type:"Polygon",coordinates:[poly]}});
+        rays.push({type:"Feature",properties:{height:8.05},geometry:{type:"Polygon",coordinates:[poly]}});
       }
     }
     return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
@@ -369,7 +369,7 @@ function addRoadDetailLayers() {
     "fill-extrusion-color":"#3f4545","fill-extrusion-height":["get","height"],"fill-extrusion-base":0,"fill-extrusion-opacity":1
   });
   addLandmarkLayer("mostoles-landmark-rays",landmark.rays,"fill-extrusion",{
-    "fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":3.95,"fill-extrusion-opacity":1
+    "fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":7.35,"fill-extrusion-opacity":1
   });
 
 
@@ -1118,3 +1118,14 @@ document.getElementById("pauseBtn").addEventListener("click", () => {
   notice.style.display = "block";
   if (!paused) setTimeout(() => { if (!paused) notice.style.display = "none"; }, 1600);
 });
+
+// La ayuda permanece oculta durante la conducción; se abre solo a petición.
+const helpToggle=document.getElementById("helpToggle");
+const helpPanel=document.getElementById("helpPanel");
+if(helpToggle&&helpPanel){
+  helpToggle.addEventListener("click",()=>{
+    helpPanel.hidden=!helpPanel.hidden;
+    helpToggle.setAttribute("aria-label",helpPanel.hidden?"Mostrar ayuda":"Ocultar ayuda");
+    helpToggle.textContent=helpPanel.hidden?"?":"×";
+  });
+}
