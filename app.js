@@ -311,14 +311,13 @@ function addRoadDetailLayers() {
     const circle=(r)=>{const pts=[];for(let n=0;n<=96;n++){const a=2*Math.PI*n/96;pts.push(toLngLat(Math.cos(a)*r,Math.sin(a)*r));}return pts;};
     // Isleta verde anular con un pequeño talud central.
     const grassOuter=circle(25), grassInner=circle(18.8).reverse();
-    grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[...grassOuter,...grassInner,grassOuter[0]]]}});
+    grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[grassOuter,grassInner]}});
     // Montículo de base amplia y cima suavemente redondeada.
     for(let k=0;k<22;k++){
       const r0=radius*(1-k/22),r1=radius*(1-(k+1)/22);
-      const coords=[...circle(r0),...circle(r1).reverse()];
-      coords.push(coords[0]);
+      const outer=circle(r0), inner=circle(r1).reverse();
       const h=0.25+4.0*Math.sin(((k+1)/22)*Math.PI/2);
-      mound.push({type:"Feature",properties:{height:h,base:0.12,band:k},geometry:{type:"Polygon",coordinates:[coords]}});
+      mound.push({type:"Feature",properties:{height:h,base:0.12,band:k},geometry:{type:"Polygon",coordinates:[outer,inner]}});
     }
     // Losas radiales y juntas del revestimiento.
     for(let n=0;n<32;n++){
