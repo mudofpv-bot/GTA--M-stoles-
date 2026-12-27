@@ -570,6 +570,14 @@ function refreshRoadDetailsWhenNeeded() {
   }, 900);
 }
 map.on("moveend", refreshRoadDetailsWhenNeeded);
+// "idle" garantiza que los mosaicos visibles ya terminaron de cargarse.
+// Es el punto fiable para crear las calzadas y aceras iniciales.
+map.on("idle", () => {
+  if (roadDetailsReady || !map.isStyleLoaded() || !map.isSourceLoaded("openmaptiles")) return;
+  addRoadDetailLayers();
+  roadDetailsReady = true;
+  lastRoadDetailUpdate = { ...position };
+});
 
 let minimapCameraTimer = 0, cameraRenderTimer = 0;
 function updateCamera(dt = 1 / 60) {
