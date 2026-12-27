@@ -289,7 +289,7 @@ function updateCamera(dt = 1 / 60) {
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     pitch: cameraMode === 0 ? 78 : 82,
-    zoom: cameraMode === 0 ? 19.4 : 18.8
+    zoom: cameraMode === 0 ? 21.2 : 18.8
   });
   map.triggerRepaint();
 }
