@@ -894,7 +894,10 @@ goDestination?.addEventListener("click",()=>{
 });
 
 map.on("load", () => {
-  map.setFog({ color: "#b9d8e8", "high-color": "#78b7e5", "horizon-blend": 0.18, "space-color": "#b9d8e8", "star-intensity": 0 });
+  // El cielo se pinta en la capa de fondo del estilo; no usar fog para evitar errores de inicialización del coche.
+  for (const layer of (map.getStyle().layers || [])) {
+    if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", "#9bc9e8");
+  }
   addSatelliteImagery();
   add3DBuildings();
   bringMapDetailsToFront();
