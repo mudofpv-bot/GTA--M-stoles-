@@ -306,11 +306,17 @@ function addRoadDetailLayers() {
     // Glorieta Simón Hernández con Av. de la ONU. Centro fijado en coordenadas
     // del entorno de juego para no depender de líneas de rotonda fragmentadas.
     // Centro obtenido del anillo OSM de la propia glorieta, nunca del punto de salida.
-    const ring=roundaboutData.edges.features[0]?.geometry?.coordinates || [];
-    const usable=ring.length>1 ? ring.slice(0,-1) : [];
-    const center=usable.length ? usable.reduce((sum,p)=>[sum[0]+p[0]/usable.length,sum[1]+p[1]/usable.length],[0,0]) : [-3.85091,40.31747];
+    const target=[-3.85091,40.31747];
+    const nearest=roundaboutData.edges.features.map(f=>f.geometry.coordinates).map(ring=>{
+      const pts=ring.slice(0,-1);
+      const c=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length],[0,0]);
+      const d=Math.hypot((c[0]-target[0])*85000,(c[1]-target[1])*111000);
+      return {ring,pts,center:c,d};
+    }).sort((a,b)=>a.d-b.d)[0];
+    const usable=nearest?.pts || [];
+    const center=nearest?.center || target;
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
-    const radius=usable.length ? Math.max(12,Math.min(30,usable.reduce((sum,p)=>sum+Math.hypot((p[0]-center[0])*111320*Math.cos(center[1]*Math.PI/180),(p[1]-center[1])*111320)/usable.length,0)-5.5)) : 14;
+    const radius=usable.length ? Math.max(7,Math.min(16,usable.reduce((sum,p)=>sum+Math.hypot((p[0]-center[0])*111320*Math.cos(center[1]*Math.PI/180),(p[1]-center[1])*111320)/usable.length,0)*0.58)) : 10;
     const circle=(r)=>{const pts=[];for(let n=0;n<=96;n++){const a=2*Math.PI*n/96;pts.push(toLngLat(Math.cos(a)*r,Math.sin(a)*r));}return pts;};
     // Isleta verde anular con un pequeño talud central.
     const grassOuter=circle(radius+5.5), grassInner=circle(radius).reverse();
@@ -329,7 +335,7 @@ function addRoadDetailLayers() {
       seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*2,Math.sin(a)*2),toLngLat(Math.cos(a)*radius*.98,Math.sin(a)*radius*.98)]}});
     }
     // Cuatro esculturas metálicas tipo diente de león, con varillas finas.
-    const positions=[[-6,-3],[5,-4],[-2,6],[7,6]];
+    const positions=[[-4,-2],[4,-2],[-2,4],[4,4]];
     for(const [ox,oy] of positions){
       const base=toLngLat(ox,oy), pole=[];
       for(let n=0;n<=20;n++){const a=2*Math.PI*n/20;pole.push(toLngLat(ox+Math.cos(a)*.12,oy+Math.sin(a)*.12));}
