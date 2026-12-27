@@ -255,6 +255,64 @@ function addRoadDetailLayers() {
     };
   };
   const roundaboutData = buildRoundaboutData();
+
+  // Pasos de peatones en los accesos: se colocan como bandas cortas
+  // perpendiculares al eje de cada vía que llega a la rotonda.
+  const buildRoundaboutCrossings = () => {
+    const features = [];
+    const roads = map.querySourceFeatures("openmaptiles", {sourceLayer:"transportation"});
+    const rings = roundaboutData.edges.features.map(f => f.geometry.coordinates);
+    const seen = new Set();
+    const meters = (a,b) => Math.hypot((a[0]-b[0])*85000,(a[1]-b[1])*111000);
+    for (const road of roads) {
+      const p=road.properties||{};
+      if (!["primary","secondary","tertiary","minor","street"].includes(p.class)) continue;
+      const g=road.geometry;
+      const lines=g?.type==="LineString"?[g.coordinates]:g?.type==="MultiLineString"?g.coordinates:[];
+      for (const line of lines) {
+        if (!line || line.length<3) continue;
+        for (const ring of rings) {
+          let best={d:Infinity,index:-1};
+          for(let i=0;i<line.length;i++) for(const q of ring) {
+            const d=meters(line[i],q);
+            if(d<best.d) best={d,index:i};
+          }
+          if(best.d>19 || best.index<1 || best.index>line.length-2) continue;
+          const idx=best.index;
+          const a=line[idx-1], b=line[idx+1], lat=line[idx][1];
+          const dx=(b[0]-a[0])*111320*Math.cos(lat*Math.PI/180);
+          const dy=(b[1]-a[1])*111320;
+          const len=Math.hypot(dx,dy)||1;
+          const nx=-dy/len, ny=dx/len;
+          const cx=line[idx][0], cy=line[idx][1];
+          const key=cx.toFixed(5)+","+cy.toFixed(5);
+          if(seen.has(key)) continue;
+          seen.add(key);
+          // Seis bandas blancas de 0,45 m de ancho, distribuidas en 3,6 m.
+          for(let s=-1.35;s<=1.36;s+=0.54) {
+            const ox=nx*s, oy=ny*s;
+            const half=2.2;
+            const coords=[
+              [cx+(ox+nx*half)/(111320*Math.cos(lat*Math.PI/180)),cy+(oy+ny*half)/111320],
+              [cx+(ox-nx*half)/(111320*Math.cos(lat*Math.PI/180)),cy+(oy-ny*half)/111320],
+              [cx+(ox-nx*half+nx*0.42)/(111320*Math.cos(lat*Math.PI/180)),cy+(oy-ny*half+ny*0.42)/111320],
+              [cx+(ox+nx*half+nx*0.42)/(111320*Math.cos(lat*Math.PI/180)),cy+(oy+ny*half+ny*0.42)/111320]
+            ];
+            coords.push(coords[0]);
+            features.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[coords]}});
+          }
+        }
+      }
+    }
+    return {type:"FeatureCollection",features};
+  };
+  const crossingData=buildRoundaboutCrossings();
+  if(!map.getSource("mostoles-roundabout-crossings")) {
+    map.addSource("mostoles-roundabout-crossings",{type:"geojson",data:crossingData});
+    map.addLayer({id:"mostoles-roundabout-crossings",type:"fill",source:"mostoles-roundabout-crossings",
+      paint:{"fill-color":"#f5f5ef","fill-opacity":0.92}});
+  } else map.getSource("mostoles-roundabout-crossings").setData(crossingData);
+
   if (!map.getSource("mostoles-roundabout-edges")) {
     map.addSource("mostoles-roundabout-edges",{type:"geojson",data:roundaboutData.edges});
     map.addLayer({id:"mostoles-roundabout-edges",type:"line",source:"mostoles-roundabout-edges",
