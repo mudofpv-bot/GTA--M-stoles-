@@ -345,6 +345,7 @@ function addRoadDetailLayers() {
   };
   const landmark=buildRoundaboutLandmark();
   const landmarkLayers=[
+    ["mostoles-roundabout-grass",landmark.grass,"fill",{"fill-color":"#477b35","fill-opacity":1}],
     ["mostoles-roundabout-mound",landmark.mound,"fill-extrusion",{"fill-extrusion-color":["interpolate",["linear"],["get","band"],0,"#85847f",7,"#aaa79e",13,"#c4c0b5"],"fill-extrusion-height":["get","height"],"fill-extrusion-base":["get","base"],"fill-extrusion-opacity":1}],
     ["mostoles-roundabout-poles",landmark.poles,"fill-extrusion",{"fill-extrusion-color":"#45494a","fill-extrusion-height":["get","height"],"fill-extrusion-base":0.3}],
     ["mostoles-roundabout-rays",landmark.rays,"fill-extrusion",{"fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":6.45}],
