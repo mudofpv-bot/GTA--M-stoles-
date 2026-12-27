@@ -279,14 +279,15 @@ function addRoadDetailLayers() {
       }
     }]
   };
-  // Línea discontinua que separa los dos carriles de circulación.
+  // Tres carriles circulares: dos líneas discontinuas a radios
+  // equivalentes a tres bandas de unos seis metros cada una.
   const roundaboutLaneDivider = {
     type: "FeatureCollection",
-    features: [{
+    features: [49.5, 55.5].map((radius, index) => ({
       type: "Feature",
-      properties: { kind: "lane-divider" },
-      geometry: { type: "LineString", coordinates: circleRing(52.5, false) }
-    }]
+      properties: { kind: "lane-divider", laneBoundary: index + 1 },
+      geometry: { type: "LineString", coordinates: circleRing(radius, false) }
+    }))
   };
   // Bordillo exterior de la calzada, más discreto que el interior.
   const outerRoundaboutCurb = {
@@ -299,8 +300,23 @@ function addRoadDetailLayers() {
   };
   const grassIsland = { type: "FeatureCollection", features: [circleFeature(43.5, "grass")] };
   const innerPlaza = { type: "FeatureCollection", features: [circleFeature(20.5, "plaza")] };
+  // Montículo central de hormigón de la glorieta. Se construye en anillos
+  // escalonados para aproximar la ladera inclinada visible en Street View.
+  const fountainHill = {
+    type: "FeatureCollection",
+    features: [
+      { type: "Feature", properties: { height: 1.0, base: 0.0, tone: "slope" },
+        geometry: { type: "Polygon", coordinates: [circleRing(20.5), circleRing(16.0, true)] } },
+      { type: "Feature", properties: { height: 2.2, base: 1.0, tone: "slope" },
+        geometry: { type: "Polygon", coordinates: [circleRing(16.0), circleRing(12.0, true)] } },
+      { type: "Feature", properties: { height: 3.5, base: 2.2, tone: "slope" },
+        geometry: { type: "Polygon", coordinates: [circleRing(12.0), circleRing(8.0, true)] } },
+      { type: "Feature", properties: { height: 4.4, base: 3.5, tone: "summit" },
+        geometry: { type: "Polygon", coordinates: [circleRing(8.0)] } }
+    ]
+  };
   const centralFeature = { type: "FeatureCollection", features: [
-    circleFeature(8.2, "central-art"),
+    circleFeature(7.0, "central-art"),
     circleFeature(5.8, "central-ring"),
     circleFeature(2.6, "fountain")
   ] };
@@ -360,6 +376,19 @@ function addRoadDetailLayers() {
     type: "fill",
     paint: { "fill-color": "#a9a397", "fill-opacity": 1, "fill-outline-color": "#777268" }
   });
+  addOrUpdateGeoJSON("mostoles-roundabout-fountain-hill", fountainHill, {
+    type: "fill-extrusion",
+    paint: {
+      "fill-extrusion-color": [
+        "match", ["get", "tone"],
+        "summit", "#b8b2a5",
+        "#a9a397"
+      ],
+      "fill-extrusion-base": ["get", "base"],
+      "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-opacity": 1
+    }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-central-feature", centralFeature, {
     type: "fill",
     paint: {
@@ -395,6 +424,7 @@ function addRoadDetailLayers() {
   for (const id of [
     "mostoles-roundabout-grass",
     "mostoles-roundabout-inner-plaza",
+    "mostoles-roundabout-fountain-hill",
     "mostoles-roundabout-central-feature",
     "mostoles-roundabout-curb"
   ]) if (map.getLayer(id)) map.moveLayer(id);
