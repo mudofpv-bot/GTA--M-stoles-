@@ -560,7 +560,7 @@ function refreshRoadDetailsWhenNeeded() {
   const north = (position.lat - lastRoadDetailUpdate.lat) * 111320;
   const east = (position.lng - lastRoadDetailUpdate.lng) *
     111320 * Math.cos(position.lat * Math.PI / 180);
-  if (Math.hypot(north, east) < 55) return;
+  if (Math.hypot(north, east) < 150) return;
   if (roadDetailUpdateTimer) return;
   roadDetailUpdateTimer = window.setTimeout(() => {
     roadDetailUpdateTimer = 0;
@@ -587,7 +587,7 @@ function updateCamera(dt = 1 / 60) {
   if (cameraRenderTimer < 1 / 60) return;
   cameraRenderTimer = 0;
   minimapCameraTimer += dt;
-  if (minimapCameraTimer >= 0.35) {
+  if (minimapCameraTimer >= 1.0) {
     minimapCameraTimer = 0;
     if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
   }
@@ -681,11 +681,11 @@ function move(dt) {
   const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
 
   // Las consultas de colisión al mapa son costosas en móviles.
-  // Se realizan a 10 Hz; la física y el movimiento siguen actualizándose
+  // Se realizan a 4 Hz; la física y el movimiento siguen actualizándose
   // en cada paso para evitar tirones durante la aceleración.
   collisionTimer += dt;
   let blocked = false;
-  if (collisionTimer >= 0.1) {
+  if (collisionTimer >= 0.25) {
     collisionTimer = 0;
     blocked = hitsBuilding(boundedLat, boundedLng, heading);
   }
