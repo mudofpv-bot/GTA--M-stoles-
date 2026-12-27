@@ -238,8 +238,10 @@ function addRoadDetailLayers() {
       }
     });
   }
-  if (map.getLayer("mostoles-curb-edges") && map.getLayer("honda-prelude-3d")) {
-    map.moveLayer("mostoles-curb-edges", "honda-prelude-3d");
+  // Los bordes de los polígonos de acera dibujaban líneas paralelas
+  // dentro de la calzada. Se ocultan hasta generar bordillos por tramos reales.
+  if (map.getLayer("mostoles-curb-edges")) {
+    map.setLayoutProperty("mostoles-curb-edges", "visibility", "none");
   }
   // No usar la línea central cruda de OSM como si fuera una raya de carril:
   // en calles paralelas/segmentadas produce trazos duplicados y cruces.
