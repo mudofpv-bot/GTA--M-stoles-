@@ -404,6 +404,11 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-sidewalk-surfaces")) {
     map.moveLayer("mostoles-sidewalk-surfaces", "mostoles-road-surfaces");
   }
+  // Las marcas deben quedar por encima de la superficie de asfalto.
+  // Se creaban antes que la calzada y quedaban tapadas por su relleno opaco.
+  if (map.getLayer("mostoles-priority-street-markings") && map.getLayer("mostoles-road-surfaces")) {
+    map.moveLayer("mostoles-priority-street-markings");
+  }
   if (!map.getLayer("mostoles-curb-edges")) {
     map.addLayer({
       id: "mostoles-curb-edges",
