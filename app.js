@@ -469,10 +469,30 @@ function createCarLayer() {
     tire.rotation.z = Math.PI/2;
     tire.position.set(x,y,0.36);
     root.add(tire);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.235,12),alloy);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.235,16),alloy);
     rim.rotation.z = Math.PI/2;
     rim.position.set(x*1.012,y,0.36);
     root.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.245,12),black);
+    hub.rotation.z = Math.PI/2;
+    hub.position.set(x*1.02,y,0.36);
+    root.add(hub);
+    // Cinco radios cortos por llanta, visibles desde el lateral.
+    for (let spoke = 0; spoke < 5; spoke++) {
+      const angle = spoke * Math.PI * 2 / 5;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.025,0.16,0.035),plateMat);
+      bar.position.set(x*1.025,y+Math.cos(angle)*0.105,0.36+Math.sin(angle)*0.105);
+      root.add(bar);
+    }
+  }
+  // Retrovisores compactos montados junto a los pilares delanteros.
+  for (const side of [-1,1]) {
+    addBox(0.13,0.07,0.12,black,side*0.86,-0.79,1.19);
+    addBox(0.18,0.11,0.24,paintLight,side*0.98,-0.79,1.23);
+    addBox(0.012,0.07,0.15,alloy,side*1.075,-0.79,1.23);
+    // Tirador de puerta y pequeño intermitente lateral.
+    addBox(0.035,0.035,0.20,alloy,side*0.90,0.18,0.79);
+    addBox(0.035,0.06,0.12,whiteLamp,side*0.90,-1.72,0.72);
   }
   // Faros delanteros en el morro (-Y); pilotos traseros rojos (+Y).
   for (const x of [-0.59,0.59]) {
@@ -480,11 +500,22 @@ function createCarLayer() {
     addBox(0.42,0.14,0.055,redLamp,x,2.19,0.68);
   }
   addBox(0.70,0.09,0.055,black,0,-2.20,0.53);
+  // Paragolpes delantero y labio inferior; capó con nervios sutiles.
+  addBox(1.78,0.15,0.18,paintLight,0,-2.19,0.43);
+  addBox(1.20,0.055,0.10,black,0,-2.235,0.34);
+  addBox(0.035,0.025,1.15,paintLight,-0.48,-1.56,0.99);
+  addBox(0.035,0.025,1.15,paintLight,0.48,-1.56,0.99);
   addBox(0.66,0.10,0.055,plateMat,0,2.205,0.50);
-  // Insignia trasera y pequeña franja de identificación de la autoescuela.
+  // Insignia trasera y paragolpes trasero.
   addBox(0.16,0.045,0.025,alloy,0,2.22,0.77);
-  addBox(0.045,0.055,1.25,plateMat,-0.91,0.10,0.62);
-  addBox(0.045,0.055,1.25,plateMat,0.91,0.10,0.62);
+  addBox(1.78,0.15,0.18,paintLight,0,2.19,0.42);
+  // Franja discreta de autoescuela en ambas puertas, sin alterar la silueta.
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe7d28a, metalness: 0.28, roughness: 0.42 });
+  addBox(0.025,0.045,1.45,stripeMat,-0.902,0.02,0.67);
+  addBox(0.025,0.045,1.45,stripeMat,0.902,0.02,0.67);
+  // Panel claro pequeño como distintivo de Autoescuela BuenDia.
+  addBox(0.028,0.18,0.48,plateMat,-0.91,0.42,0.70);
+  addBox(0.028,0.18,0.48,plateMat,0.91,0.42,0.70);
   notice.textContent = "Honda Prelude 1993 · Autoescuela BuenDia · M-9419-XY";
   notice.style.display = "block";
   setTimeout(() => notice.style.display = "none", 3500);
