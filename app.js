@@ -613,8 +613,28 @@ function add3DBuildings() {
 }
 
 function bringMapDetailsToFront() {
-  const symbols = map.getStyle().layers.filter(layer => layer.type === "symbol");
-  // Reinsertar símbolos en orden inverso para conservar su jerarquía visual.
+  const layers = map.getStyle().layers || [];
+  // Las calzadas vectoriales deben quedar por encima de las extrusiones
+  // de edificios: si se dejan debajo, los edificios pueden tapar visualmente
+  // las calles en la cámara inclinada del juego.
+  const firstSymbol = layers.find(layer => layer.type === "symbol");
+  const roadLayers = layers.filter(layer =>
+    layer.source === "openmaptiles" &&
+    layer["source-layer"] === "transportation"
+  );
+  for (const layer of roadLayers) {
+    if (!map.getLayer(layer.id)) continue;
+    if (firstSymbol && map.getLayer(firstSymbol.id)) {
+      map.moveLayer(layer.id, firstSymbol.id);
+    } else {
+      map.moveLayer(layer.id);
+    }
+    try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
+  }
+
+  // Los nombres de las calles y demás etiquetas permanecen por encima
+  // de las calzadas, conservando el orden original del estilo.
+  const symbols = layers.filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
   }
