@@ -5,13 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>GTA Móstoles</title>
   <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261227-41">
+  <link rel="stylesheet" href="style.css?v=20261227-42">
 </head>
 <body>
   <div id="map"></div>
   <div class="minimap-frame" aria-label="Minimapa">
     <div id="minimap"></div>
     <div class="minimap-arrow">▲</div>
+    <button id="minimapExpand" class="map-expand" aria-label="Ampliar minimapa" title="Ampliar mapa">⛶</button>
+    <div id="mapPicker" class="map-picker" hidden>
+      <div class="map-picker-head"><strong>MAPA DE MÓSTOLES</strong><button id="minimapClose" aria-label="Cerrar mapa">×</button></div>
+      <p>Toca el mapa donde quieras ir y confirma el destino.</p>
+      <button id="goDestination" disabled>Selecciona un destino</button>
+    </div>
   </div>
   <div class="top-actions">
     <button id="cameraBtn" class="round-action camera-action" aria-label="Vista tercera persona; tocar para cambiar a primera" title="Cambiar cámara"><span class="camera-icon">📷</span><span class="camera-mode-label">3ª</span></button>
@@ -83,6 +89,6 @@
   <div class="notice" id="notice">Cargando el mapa 3D…</div>
   <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=20261227-48"></script>
+  <script type="module" src="app.js?v=20261227-49"></script>
 </body>
 </html>
