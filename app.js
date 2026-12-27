@@ -12,7 +12,7 @@ const map = new maplibregl.Map({
   zoom: 15.1,
   pitch: 62,
   bearing: 0,
-  antialias: true,
+  antialias: false,
   maxPitch: 85,
 });
 const minimap = new maplibregl.Map({
@@ -526,8 +526,8 @@ map.on("load", () => {
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
 map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); bringMapDetailsToFront(); } });
-map.on("idle", () => { addRoadDetailLayers(); });
-map.on("moveend", () => { addRoadDetailLayers(); });
+// Las superficies viales se construyen al cargar el estilo; no se recalculan
+// al terminar cada movimiento de cámara, para evitar bloqueos en móviles.
 
 let minimapCameraTimer = 0, cameraRenderTimer = 0;
 function updateCamera(dt = 1 / 60) {
