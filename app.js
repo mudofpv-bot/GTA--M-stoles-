@@ -171,6 +171,12 @@ function addRoadDetailLayers() {
     const data = toRoadPolygons();
     source.setData(data);
   }
+
+  // La calzada debe quedar debajo del coche 3D. Si se crea después
+  // del custom layer, MapLibre la dibuja por encima y lo tapa.
+  if (map.getLayer("honda-prelude-3d")) {
+    map.moveLayer("mostoles-road-surfaces", "honda-prelude-3d");
+  }
 }
 
 function add3DBuildings() {
