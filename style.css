@@ -94,3 +94,19 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
 .help li b{color:#fff}
 .manual-note{margin:10px 0 1px;color:#b9e34b;font-size:10px}
 @media(max-width:600px){.help{top:166px;max-height:62vh;font-size:11px;padding:10px}.help-toggle{right:112px;width:39px;height:39px}}
+
+/* Mapa ampliado y selector de destino */
+.minimap-frame{pointer-events:auto;cursor:pointer}
+.map-expand{position:absolute;right:-1px;bottom:-1px;width:29px;height:29px;border:1px solid #fff;border-radius:50%;background:#101820dc;color:#fff;font-size:19px;line-height:1;z-index:3}
+.minimap-frame.expanded{position:fixed;inset:0;top:0;left:0;width:100vw;height:100dvh;z-index:40;border:0;border-radius:0;box-shadow:none;background:#101820;overflow:hidden;cursor:crosshair}
+.minimap-frame.expanded #minimap{width:100%;height:100%}
+.minimap-frame.expanded .minimap-arrow{display:none}
+.minimap-frame.expanded .map-expand{display:none}
+.map-picker[hidden]{display:none}
+.map-picker{position:absolute;z-index:5;left:14px;right:14px;top:14px;padding:12px;border-radius:13px;background:#101820ed;color:#fff;box-shadow:0 4px 20px #0008;backdrop-filter:blur(8px)}
+.map-picker-head{display:flex;align-items:center;justify-content:space-between}
+.map-picker-head strong{font-size:12px;letter-spacing:1px;color:#c5ed58}
+.map-picker-head button{width:32px;height:32px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font-size:23px}
+.map-picker p{font-size:11px;color:#dce3e7;margin:8px 0}
+#goDestination{width:100%;padding:11px;border:0;border-radius:9px;background:#b9e34b;color:#17220b;font-weight:800;font-size:13px}
+#goDestination:disabled{background:#657078;color:#d1d7da}
