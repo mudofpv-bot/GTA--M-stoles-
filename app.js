@@ -306,15 +306,10 @@ function addRoadDetailLayers() {
     // Centro fijado en la glorieta de las esculturas junto al C.C. La Fuensanta,
     // referenciado por la estación Plenergy Móstoles I (C. Torres Quevedo, 2).
     // Usar el centroide de la isleta OSM, no el promedio de fragmentos de carretera.
-    const target=[-3.849379,40.3168414];
-    const candidates=roundaboutData.islands.features.map(feature=>{
-      const ring=feature.geometry.coordinates[0];
-      const pts=ring.slice(0,-1);
-      const center=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length],[0,0]);
-      const d=Math.hypot((center[0]-target[0])*85000,(center[1]-target[1])*111000);
-      return {center,d,area:pts.length};
-    }).filter(item=>item.d<260).sort((a,b)=>a.d-b.d);
-    const center=candidates[0]?.center || target;
+    // Coordenada exacta confirmada por el usuario en Google Maps:
+    // centro del monumento de la glorieta (lat 40.316936, lon -3.850021).
+    // No inferir el centro desde fragmentos OSM: pueden pertenecer a otra isleta.
+    const center=[-3.850021,40.316936];
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
     // Isleta compacta y cúpula baja: 64 bandas muy finas, sin terrazas visibles.
     const radius=8.2, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*13.2,Math.sin(a)*13.2);});
