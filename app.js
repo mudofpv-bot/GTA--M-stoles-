@@ -74,49 +74,102 @@ function addSatelliteImagery() {
 }
 
 function addRoadDetailLayers() {
-  if (!map.getSource("openmaptiles") || !map.isStyleLoaded()) return;
-  const firstSymbol = map.getStyle().layers.find(layer =>
-    layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
-  const beforeId = firstSymbol ? firstSymbol.id : undefined;
+  if (!map.isStyleLoaded() || !map.getSource("openmaptiles")) return;
 
-  const filter = ["in", ["get", "class"], ["literal", [
-    "motorway", "trunk", "primary", "secondary", "tertiary",
-    "minor", "service", "street"
-  ]]];
-  const width = ["interpolate", ["linear"], ["zoom"],
-    13, 2.8, 15, 5.5, 17, 10, 19, 18, 21, 30];
+  // Construye superficies GeoJSON a partir de las geometrías viales reales
+  // del vector tile. Las anchuras son estimaciones iniciales por carriles/tipo.
+  const toRoadPolygons = () => {
+    const sourceFeatures = map.querySourceFeatures("openmaptiles", {
+      sourceLayer: "transportation"
+    });
+    const features = [];
+    const seen = new Set();
 
-  // Estas capas se dibujan ENCIMA del satélite para que las calles
-  // sigan visibles al desplazarse el coche por el mapa.
-  if (!map.getLayer("mostoles-road-casing")) {
+    const roadWidth = p => {
+      const lanes = Number(p.lanes);
+      if (Number.isFinite(lanes) && lanes > 0) return Math.max(4.2, Math.min(16.4, lanes * 3.2 + 1.2));
+      const cls = p.class || "minor";
+      return ({
+        motorway: 15, trunk: 13, primary: 12, secondary: 10,
+        tertiary: 8.5, minor: 7.2, street: 7.2, service: 4.5
+      })[cls] || 6;
+    };
+
+    const makePolygon = (line, width) => {
+      if (!Array.isArray(line) || line.length < 2) return null;
+      const left = [], right = [];
+      for (let i = 0; i < line.length; i++) {
+        const p = line[i];
+        const prev = line[Math.max(0, i - 1)];
+        const next = line[Math.min(line.length - 1, i + 1)];
+        const lat = p[1] * Math.PI / 180;
+        const dx = (next[0] - prev[0]) * 111320 * Math.cos(lat);
+        const dy = (next[1] - prev[1]) * 111320;
+        const len = Math.hypot(dx, dy) || 1;
+        const ox = -(dy / len) * width / 2;
+        const oy = (dx / len) * width / 2;
+        const dLng = ox / (111320 * Math.cos(lat));
+        const dLat = oy / 111320;
+        left.push([p[0] + dLng, p[1] + dLat]);
+        right.push([p[0] - dLng, p[1] - dLat]);
+      }
+      const ring = left.concat(right.reverse());
+      ring.push(ring[0]);
+      return ring;
+    };
+
+    for (const feature of sourceFeatures) {
+      const p = feature.properties || {};
+      const cls = p.class || "";
+      if (!["motorway","trunk","primary","secondary","tertiary","minor","street","service"].includes(cls)) continue;
+      const geom = feature.geometry;
+      if (!geom) continue;
+      const lines = geom.type === "LineString" ? [geom.coordinates] :
+        geom.type === "MultiLineString" ? geom.coordinates : [];
+      for (const line of lines) {
+        if (!line || line.length < 2) continue;
+        const key = line.map(pt => pt[0].toFixed(6)+","+pt[1].toFixed(6)).join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const ring = makePolygon(line, roadWidth(p));
+        if (ring) features.push({
+          type: "Feature",
+          properties: { roadClass: cls, roadName: p.name || "" },
+          geometry: { type: "Polygon", coordinates: [ring] }
+        });
+      }
+    }
+    return { type: "FeatureCollection", features };
+  };
+
+  if (!map.getSource("mostoles-road-surfaces")) {
+    map.addSource("mostoles-road-surfaces", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] }
+    });
     map.addLayer({
-      id: "mostoles-road-casing",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      type: "line",
-      filter,
-      layout: { "line-cap": "round", "line-join": "round" },
+      id: "mostoles-road-surfaces",
+      type: "fill",
+      source: "mostoles-road-surfaces",
       paint: {
-        "line-color": "#343b40",
-        "line-opacity": 0.95,
-        "line-width": ["+", width, 2.5]
+        "fill-color": [
+          "match", ["get", "roadClass"],
+          "motorway", "#343a40", "trunk", "#3b4146",
+          "primary", "#41474c", "secondary", "#484e53",
+          "tertiary", "#50565b", "minor", "#555b60",
+          "street", "#555b60", "service", "#60666a",
+          "#555b60"
+        ],
+        "fill-opacity": 0.96,
+        "fill-outline-color": "#252a2e"
       }
     });
   }
-  if (!map.getLayer("mostoles-road-surface")) {
-    map.addLayer({
-      id: "mostoles-road-surface",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      type: "line",
-      filter,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": "#777f84",
-        "line-opacity": 0.96,
-        "line-width": width
-      }
-    });
+
+  const source = map.getSource("mostoles-road-surfaces");
+  if (source) {
+    const data = toRoadPolygons();
+    source.setData(data);
   }
 }
 
@@ -270,6 +323,8 @@ map.on("load", () => {
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
 map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); addRoadDetailLayers(); add3DBuildings(); bringMapDetailsToFront(); } });
+map.on("idle", () => { addRoadDetailLayers(); });
+map.on("moveend", () => { addRoadDetailLayers(); });
 
 function updateCamera(dt = 1 / 60) {
   if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
