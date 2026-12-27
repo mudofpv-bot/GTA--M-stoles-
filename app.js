@@ -386,6 +386,11 @@ function addRoadDetailLayers() {
         "line-dasharray":[2.4,2.0]
       }});
   } else map.getSource("mostoles-priority-street-markings").setData(priorityMarkings);
+  // Desactivar las marcas automáticas de la ventana geográfica:
+  // mezclaban ejes de calles transversales y producían rayas atravesadas.
+  if (map.getLayer("mostoles-priority-street-markings")) {
+    map.setLayoutProperty("mostoles-priority-street-markings", "visibility", "none");
+  }
 
   const source = map.getSource("mostoles-road-surfaces");
   const sidewalkSource = map.getSource("mostoles-sidewalk-surfaces");
