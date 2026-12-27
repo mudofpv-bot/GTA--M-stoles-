@@ -506,6 +506,25 @@ function createCarLayer() {
   addBox(0.035,0.025,1.15,paintLight,-0.48,-1.56,0.99);
   addBox(0.035,0.025,1.15,paintLight,0.48,-1.56,0.99);
   addBox(0.66,0.10,0.055,plateMat,0,2.205,0.50);
+  // Cartel de techo blanco de autoescuela con señal V-14 en ambas caras.
+  // Se apoya sobre el techo y queda por encima de la línea del parabrisas.
+  const signWhite = new THREE.MeshStandardMaterial({ color: 0xf6f5ed, roughness: 0.48 });
+  const signBlue = new THREE.MeshStandardMaterial({ color: 0x0755a4, roughness: 0.42 });
+  const signDark = new THREE.MeshStandardMaterial({ color: 0x17212a, roughness: 0.5 });
+  // Dos apoyos cortos y la placa blanca rectangular.
+  addBox(0.12,0.07,0.16,black,-0.34,0.02,1.56);
+  addBox(0.12,0.07,0.16,black, 0.34,0.02,1.56);
+  addBox(1.02,0.34,0.18,signWhite,0,0.02,1.76);
+  // Panel azul V-14 en la cara delantera y trasera.
+  for (const y of [-0.078,0.118]) {
+    addBox(0.28,0.25,0.012,signBlue,0,y,1.76);
+    // L blanca: trazo vertical y base horizontal.
+    addBox(0.045,0.17,0.018,signWhite,-0.035,y-(y<0?0.008:-0.008),1.78);
+    addBox(0.13,0.045,0.018,signWhite,0.025,y-(y<0?0.008:-0.008),1.70);
+  }
+  // Texto lateral de identificación, en relieve sencillo.
+  addBox(0.025,0.045,0.48,signDark,-0.49,0.02,1.76);
+  addBox(0.025,0.045,0.48,signDark, 0.49,0.02,1.76);
   // Insignia trasera y paragolpes trasero.
   addBox(0.16,0.045,0.025,alloy,0,2.22,0.77);
   addBox(1.78,0.15,0.18,paintLight,0,2.19,0.42);
