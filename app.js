@@ -529,12 +529,15 @@ map.on("styledata", () => { if (map.isStyleLoaded()) { addSatelliteImagery(); ad
 map.on("idle", () => { addRoadDetailLayers(); });
 map.on("moveend", () => { addRoadDetailLayers(); });
 
-let minimapCameraTimer = 0;
+let minimapCameraTimer = 0, cameraRenderTimer = 0;
 function updateCamera(dt = 1 / 60) {
-  // El minimapa no necesita seguir cada fotograma: actualizarlo a 10 Hz
-  // reduce mucho el trabajo gráfico en móviles.
+  // Limitar las actualizaciones de cámara evita forzar un render completo
+  // de MapLibre en cada fotograma en móviles.
+  cameraRenderTimer += dt;
+  if (cameraRenderTimer < 1 / 30) return;
+  cameraRenderTimer = 0;
   minimapCameraTimer += dt;
-  if (minimapCameraTimer >= 0.1) {
+  if (minimapCameraTimer >= 0.2) {
     minimapCameraTimer = 0;
     if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
   }
@@ -587,18 +590,19 @@ function move(dt) {
   const backward = keys.has("ArrowDown") || keys.has("KeyS");
   const left = keys.has("ArrowLeft") || keys.has("KeyA");
   const right = keys.has("ArrowRight") || keys.has("KeyD");
-  // Respuesta más directa: el acelerador sube rápidamente y mantiene
-  // una aceleración firme mientras se mantiene pulsado.
-  const throttleTarget = forward === backward ? 0 : (forward ? 1 : -1);
-  const throttleResponse = throttleTarget === 0 ? 7 : 9;
-  throttleInput += (throttleTarget - throttleInput) *
-    (1 - Math.exp(-throttleResponse * dt));
-  if (Math.abs(throttleInput) > 0.005) {
-    speed += (throttleInput > 0 ? 8.0 : 6.0) * throttleInput * dt;
+  // Acelerador: acelera hacia delante. El mando inferior actúa como
+  // freno y nunca engrana marcha atrás.
+  if (forward && !backward) {
+    speed += 10.5 * dt;
+  } else if (backward || keys.has("Space")) {
+    const brakeRate = 19.0 * dt;
+    if (speed > 0) speed = Math.max(0, speed - brakeRate);
+    else if (speed < 0) speed = Math.min(0, speed + brakeRate);
   } else {
-    speed *= Math.pow(0.18, dt);
+    speed *= Math.exp(-0.75 * dt);
+    if (Math.abs(speed) < 0.025) speed = 0;
   }
-  if (keys.has("Space")) speed *= Math.pow(0.001, dt);
+  throttleInput = forward && !backward ? 1 : 0;
   // Dirección con transición: el volante no pasa instantáneamente de centro a tope.
   const steeringTarget = left === right ? 0 : (left ? -1 : 1);
   const steeringResponse = steeringTarget === 0 ? 2.8 : 3.8;
