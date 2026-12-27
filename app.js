@@ -963,7 +963,7 @@ goDestination?.addEventListener("click",()=>{
 map.on("load", () => {
   // El cielo se pinta en la capa de fondo del estilo; no usar fog para evitar errores de inicialización del coche.
   for (const layer of (map.getStyle().layers || [])) {
-    if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", "#9bc9e8");
+    if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", "#f8f4f0");
   }
   addSatelliteImagery();
   add3DBuildings();
