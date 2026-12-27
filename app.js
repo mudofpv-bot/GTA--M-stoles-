@@ -622,8 +622,16 @@ function move(dt) {
   const boundedLat = Math.max(40.285, Math.min(40.365, nextLat));
   const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
 
-  // Bloquear solo si la huella real del coche entra en un edificio.
-  if (!hitsBuilding(boundedLat, boundedLng, heading)) {
+  // Las consultas de colisión al mapa son costosas en móviles.
+  // Se realizan a 10 Hz; la física y el movimiento siguen actualizándose
+  // en cada paso para evitar tirones durante la aceleración.
+  collisionTimer += dt;
+  let blocked = false;
+  if (collisionTimer >= 0.1) {
+    collisionTimer = 0;
+    blocked = hitsBuilding(boundedLat, boundedLng, heading);
+  }
+  if (!blocked) {
     position.lat = boundedLat;
     position.lng = boundedLng;
   } else {
@@ -632,6 +640,7 @@ function move(dt) {
   speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
 }
 
+let collisionTimer = 0;
 let last = performance.now();
 let physicsAccumulator = 0;
 const PHYSICS_STEP = 1 / 60;
