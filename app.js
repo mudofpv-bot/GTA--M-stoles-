@@ -263,6 +263,40 @@ function addRoadDetailLayers() {
     properties: { kind },
     geometry: { type: "Polygon", coordinates: [circleRing(radius)] }
   });
+  // Calzada circular de la glorieta: anillo asfaltado de dos carriles.
+  // El anillo tiene un hueco interior para que la isleta verde quede visible.
+  const roundaboutRoad = {
+    type: "FeatureCollection",
+    features: [{
+      type: "Feature",
+      properties: { kind: "roundabout-road" },
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          circleRing(61.5, false),
+          circleRing(43.5, true)
+        ]
+      }
+    }]
+  };
+  // Línea discontinua que separa los dos carriles de circulación.
+  const roundaboutLaneDivider = {
+    type: "FeatureCollection",
+    features: [{
+      type: "Feature",
+      properties: { kind: "lane-divider" },
+      geometry: { type: "LineString", coordinates: circleRing(52.5, false) }
+    }]
+  };
+  // Bordillo exterior de la calzada, más discreto que el interior.
+  const outerRoundaboutCurb = {
+    type: "FeatureCollection",
+    features: [{
+      type: "Feature",
+      properties: { kind: "outer-curb" },
+      geometry: { type: "LineString", coordinates: circleRing(61.5, false) }
+    }]
+  };
   const grassIsland = { type: "FeatureCollection", features: [circleFeature(43.5, "grass")] };
   const innerPlaza = { type: "FeatureCollection", features: [circleFeature(20.5, "plaza")] };
   const centralFeature = { type: "FeatureCollection", features: [
@@ -291,6 +325,33 @@ function addRoadDetailLayers() {
       if (!map.getLayer(id)) map.addLayer({ ...layer, id, source: id });
     }
   };
+  addOrUpdateGeoJSON("mostoles-roundabout-road", roundaboutRoad, {
+    type: "fill",
+    paint: {
+      "fill-color": "#747779",
+      "fill-opacity": 1,
+      "fill-outline-color": "#4c5051"
+    }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-lane-divider", roundaboutLaneDivider, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": "#f4f1e8",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.9, 18, 1.5, 20, 2.0],
+      "line-dasharray": [2.4, 2.2],
+      "line-opacity": 0.95
+    }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-outer-curb", outerRoundaboutCurb, {
+    type: "line",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#eeeae1",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.8, 18, 3.2, 20, 4.0],
+      "line-opacity": 1
+    }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-grass", grassIsland, {
     type: "fill",
     paint: { "fill-color": "#557b3d", "fill-opacity": 1, "fill-outline-color": "#3e5f30" }
@@ -324,6 +385,12 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
   if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
   if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
+  // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
+  for (const id of [
+    "mostoles-roundabout-road",
+    "mostoles-roundabout-lane-divider",
+    "mostoles-roundabout-outer-curb"
+  ]) if (map.getLayer(id)) map.moveLayer(id);
   // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
   for (const id of [
     "mostoles-roundabout-grass",
