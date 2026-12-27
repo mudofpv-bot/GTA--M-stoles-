@@ -424,6 +424,19 @@ function createCarLayer() {
   const camera = new THREE.Camera();
   const root = new THREE.Group();
   scene.add(root);
+  const body = new THREE.Group();
+  root.add(body);
+  const wheelGroups = [];
+  let wheelSpin = 0;
+  // Sombra suave bajo el chasis: una malla sencilla, barata de renderizar.
+  const shadowMaterial = new THREE.MeshBasicMaterial({
+    color: 0x080d12, transparent: true, opacity: 0.30,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1
+  });
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), shadowMaterial);
+  shadow.scale.set(1.08, 2.25, 1);
+  shadow.position.set(0, 0, 0.035);
+  root.add(shadow);
 
   const renderer = new THREE.WebGLRenderer({
     canvas: map.getCanvas(), context: map.painter.context.gl, antialias: true
@@ -445,7 +458,7 @@ function createCarLayer() {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,l,h), material);
     mesh.position.set(x,y,z);
     mesh.rotation.z = rz;
-    root.add(mesh);
+    body.add(mesh);
     return mesh;
   };
   // Chasis y carrocería baja, capó largo y maletero corto.
@@ -467,26 +480,26 @@ function createCarLayer() {
     // Moldura lateral fina y discreta.
     addBox(0.035,0.045,2.7,alloy,side*0.895,0.02,0.57);
   }
-  // Cuatro ruedas simétricas, con llantas visibles.
+  // Cuatro conjuntos de rueda independientes: giran con la velocidad del coche.
   for (const x of [-0.91,0.91]) for (const y of [-1.38,1.38]) {
-    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.22,16),rubber);
+    const wheel = new THREE.Group();
+    wheel.position.set(x,y,0.36);
+    body.add(wheel);
+    wheelGroups.push(wheel);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.22,20),rubber);
     tire.rotation.z = Math.PI/2;
-    tire.position.set(x,y,0.36);
-    root.add(tire);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.235,16),alloy);
+    wheel.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.235,20),alloy);
     rim.rotation.z = Math.PI/2;
-    rim.position.set(x*1.012,y,0.36);
-    root.add(rim);
+    wheel.add(rim);
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.245,12),black);
     hub.rotation.z = Math.PI/2;
-    hub.position.set(x*1.02,y,0.36);
-    root.add(hub);
-    // Cinco radios cortos por llanta, visibles desde el lateral.
+    wheel.add(hub);
     for (let spoke = 0; spoke < 5; spoke++) {
       const angle = spoke * Math.PI * 2 / 5;
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.025,0.16,0.035),plateMat);
-      bar.position.set(x*1.025,y+Math.cos(angle)*0.105,0.36+Math.sin(angle)*0.105);
-      root.add(bar);
+      bar.position.set(0,Math.cos(angle)*0.105,Math.sin(angle)*0.105);
+      wheel.add(bar);
     }
   }
   // Retrovisores compactos montados junto a los pilares delanteros.
@@ -554,6 +567,13 @@ function createCarLayer() {
     type: "custom",
     renderingMode: "3d",
     onAdd() {},
+    update(dt, velocity, steering, throttle) {
+      wheelSpin -= velocity * dt / 0.34;
+      for (const wheel of wheelGroups) wheel.rotation.x = wheelSpin;
+      // Balanceo y cabeceo muy sutiles para dar peso sin marear la cámara.
+      body.rotation.y = THREE.MathUtils.clamp(-steering * Math.min(Math.abs(velocity)/13,1) * 0.035,-0.035,0.035);
+      body.rotation.x = THREE.MathUtils.clamp(throttle * 0.012,-0.012,0.012);
+    },
     render(gl, args) {
       const current = maplibregl.MercatorCoordinate.fromLngLat(
         [renderPosition.lng, renderPosition.lat], 0.15
@@ -813,6 +833,7 @@ function frame(now) {
     };
     let headingDelta = ((heading - previousHeading + 540) % 360) - 180;
     renderHeading = previousHeading + headingDelta * alpha;
+    if (carLayer && carLayer.update) carLayer.update(frameDt, speed, steeringInput, throttleInput);
     updateCamera(frameDt);
   } else {
     physicsAccumulator = 0;
