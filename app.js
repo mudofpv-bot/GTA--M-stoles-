@@ -31,7 +31,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 21.2, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -683,7 +683,7 @@ function updateCamera(dt = 1 / 60) {
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     pitch: cameraMode === 0 ? 78 : 82,
-    zoom: cameraMode === 0 ? 21.2 : 18.8
+    zoom: cameraMode === 0 ? cameraZoom : Math.max(17, Math.min(21, cameraZoom - 2.4))
   });
 }
 
@@ -843,21 +843,45 @@ Object.assign(cameraZone.style, {
   userSelect:"none", WebkitUserSelect:"none"
 });
 document.body.appendChild(cameraZone);
-let cameraPointer = null, lastX = 0;
+// Gestos de cámara: un dedo gira la vista; dos dedos acercan/alejan.
+const cameraPointers = new Map();
+let lastPinchDistance = 0;
+let lastSingleX = 0;
+const pinchDistance = () => {
+  const pts = [...cameraPointers.values()];
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+};
 cameraZone.addEventListener("pointerdown", event => {
-  cameraPointer = event.pointerId; lastX = event.clientX;
-  if (cameraZone.setPointerCapture) cameraZone.setPointerCapture(event.pointerId);
   event.preventDefault(); event.stopPropagation();
+  cameraPointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+  if (cameraZone.setPointerCapture) cameraZone.setPointerCapture(event.pointerId);
+  if (cameraPointers.size === 1) lastSingleX = event.clientX;
+  if (cameraPointers.size === 2) lastPinchDistance = pinchDistance();
 });
 cameraZone.addEventListener("pointermove", event => {
-  if (cameraPointer !== event.pointerId) return;
-  cameraOffset += (event.clientX - lastX) * 0.22;
-  lastX = event.clientX;
+  if (!cameraPointers.has(event.pointerId)) return;
   event.preventDefault(); event.stopPropagation();
+  const previous = cameraPointers.get(event.pointerId);
+  cameraPointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+  if (cameraPointers.size >= 2) {
+    const distance = pinchDistance();
+    if (lastPinchDistance > 0) {
+      cameraZoom = Math.max(18.2, Math.min(24.5,
+        cameraZoom + (distance - lastPinchDistance) * 0.018));
+    }
+    lastPinchDistance = distance;
+  } else {
+    cameraOffset += (event.clientX - previous.x) * 0.22;
+  }
 });
-function endCameraDrag(event) { if (cameraPointer === event.pointerId) cameraPointer = null; }
-cameraZone.addEventListener("pointerup", endCameraDrag);
-cameraZone.addEventListener("pointercancel", endCameraDrag);
+function endCameraGesture(event) {
+  cameraPointers.delete(event.pointerId);
+  lastPinchDistance = cameraPointers.size >= 2 ? pinchDistance() : 0;
+}
+cameraZone.addEventListener("pointerup", endCameraGesture);
+cameraZone.addEventListener("pointercancel", endCameraGesture);
+cameraZone.addEventListener("lostpointercapture", endCameraGesture);
 
 document.getElementById("cameraBtn").addEventListener("click", () => {
   cameraMode = 1 - cameraMode;
