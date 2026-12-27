@@ -334,59 +334,58 @@ function addRoadDetailLayers() {
       paint:{"fill-color":"#668b55","fill-opacity":0.92,"fill-outline-color":"#d4d0c4"}});
   } else map.getSource("mostoles-roundabout-islands").setData(roundaboutData.islands);
 
-  // Marcas longitudinales específicas para Simón Hernández y Empecinado.
-  // Se derivan de los ejes OSM nombrados, evitando pintar líneas sobre calles vecinas.
+  // Marcas viales aproximadas para la primera zona de trabajo.
+  // Las teselas vectoriales no siempre incluyen el nombre de la calle:
+  // usamos una ventana geográfica alrededor de Simón Hernández/Empecinado
+  // y los ejes reales de las vías locales que ya están cargados.
   const buildPriorityStreetMarkings = () => {
     const features = [];
     const seen = new Set();
-    const namedRoads = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" });
-    for (const road of namedRoads) {
+    const roads = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" });
+    const bounds = { west: -3.8615, east: -3.8380, south: 40.3090, north: 40.3265 };
+    const allowed = new Set(["primary","secondary","tertiary","minor","street"]);
+    for (const road of roads) {
       const p = road.properties || {};
-      const roadName = [p.name, p["name:es"], p.name_es, p.name_en].filter(Boolean).join(" ");
-      const name = String(roadName).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
-      if (!name.includes("simon hernandez") && !name.includes("empecinado")) continue;
-      const cls = String(p.class || "");
-      if (!["primary","secondary","tertiary","minor","street"].includes(cls)) continue;
+      if (!allowed.has(String(p.class || ""))) continue;
       const g = road.geometry;
       const lines = g?.type === "LineString" ? [g.coordinates] :
         g?.type === "MultiLineString" ? g.coordinates : [];
       for (const line of lines) {
         if (!line || line.length < 2) continue;
-        const key = name + ":" + line.map(pt => pt[0].toFixed(6)+","+pt[1].toFixed(6)).join("|");
+        const inside = line.filter(pt => pt[0] >= bounds.west && pt[0] <= bounds.east &&
+          pt[1] >= bounds.south && pt[1] <= bounds.north);
+        if (inside.length < 2) continue;
+        const key = inside.map(pt => pt[0].toFixed(6)+","+pt[1].toFixed(6)).join("|");
         if (seen.has(key)) continue;
         seen.add(key);
-        // Las teselas OSM suelen omitir el número de carriles en calles locales.
-        // El nombre de la calle es el filtro; no exigimos el dato lanes.
         const oneWay = p.oneway === true || p.oneway === "yes" || p.oneway === 1;
+        const lanes = Number(p.lanes || 0);
+        // En doble sentido: eje central discontinuo. En vías anchas de un
+        // sentido: separación de carriles cuando el dato de carriles existe.
         if (!oneWay) {
-          features.push({
-            type: "Feature",
-            properties: { kind: "center" },
-            geometry: { type: "LineString", coordinates: line }
-          });
+          features.push({type:"Feature",properties:{kind:"center"},
+            geometry:{type:"LineString",coordinates:inside}});
+        } else if (lanes >= 2 || ["primary","secondary"].includes(p.class)) {
+          features.push({type:"Feature",properties:{kind:"lane"},
+            geometry:{type:"LineString",coordinates:inside}});
         }
       }
     }
-    return { type: "FeatureCollection", features };
+    return {type:"FeatureCollection",features};
   };
   const priorityMarkings = buildPriorityStreetMarkings();
   if (!map.getSource("mostoles-priority-street-markings")) {
-    map.addSource("mostoles-priority-street-markings", { type:"geojson", data:priorityMarkings });
-    map.addLayer({
-      id:"mostoles-priority-street-markings",
-      type:"line",
+    map.addSource("mostoles-priority-street-markings",{type:"geojson",data:priorityMarkings});
+    map.addLayer({id:"mostoles-priority-street-markings",type:"line",
       source:"mostoles-priority-street-markings",
-      layout:{ "line-cap":"butt", "line-join":"round" },
+      layout:{"line-cap":"butt","line-join":"round"},
       paint:{
-        "line-color":"#f4f1e8",
-        "line-width":["interpolate",["linear"],["zoom"],15,1.1,18,2.0,21,3.0],
+        "line-color":"#f7f4e9",
+        "line-width":["interpolate",["linear"],["zoom"],15,1.1,18,2.1,21,3.0],
         "line-opacity":0.95,
-        "line-dasharray":[2.4,2.2]
-      }
-    });
-  } else {
-    map.getSource("mostoles-priority-street-markings").setData(priorityMarkings);
-  }
+        "line-dasharray":[2.4,2.0]
+      }});
+  } else map.getSource("mostoles-priority-street-markings").setData(priorityMarkings);
 
   const source = map.getSource("mostoles-road-surfaces");
   const sidewalkSource = map.getSource("mostoles-sidewalk-surfaces");
