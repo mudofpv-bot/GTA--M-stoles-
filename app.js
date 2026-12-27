@@ -666,13 +666,14 @@ map.on("idle", () => {
 
 let minimapCameraTimer = 0, cameraRenderTimer = 0;
 function updateCamera(dt = 1 / 60) {
-  // Limitar las actualizaciones de cámara evita forzar un render completo
-  // de MapLibre en cada fotograma en móviles.
+  // Actualizar la cámara al ritmo real del bucle de animación.
+  // El límite anterior de 30 Hz hacía que el coche avanzase entre saltos
+  // de cámara visibles incluso cuando la física calculaba 60 pasos por segundo.
   cameraRenderTimer += dt;
-  if (cameraRenderTimer < 1 / 30) return;
-  cameraRenderTimer %= 1 / 30;
+  if (cameraRenderTimer < 1 / 60) return;
+  cameraRenderTimer %= 1 / 60;
   minimapCameraTimer += dt;
-  if (minimapCameraTimer >= 1.0) {
+  if (minimapCameraTimer >= 2.0) {
     minimapCameraTimer = 0;
     if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
   }
