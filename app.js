@@ -442,42 +442,57 @@ function createCarLayer() {
     // El GLB ya viene con el eje vertical correcto; no aplicar giro que lo deje de canto.
     root.add(model);
 
-    // Detalles de identificación del Honda: el morro apunta hacia el eje local -Y.
-    // Se añaden sobre el modelo existente para distinguir claramente ambos extremos.
-    const detail = new THREE.Group();
-    root.add(detail);
-    const mat = (color, roughness = 0.42, metalness = 0.12) =>
-      new THREE.MeshStandardMaterial({ color, roughness, metalness });
-    const makePart = (geometry, material, x, y, z) => {
+    // Detalles colocados a partir de las dimensiones reales del GLB.
+    // Detectamos automáticamente si el largo del coche está en X o en Y;
+    // así evitamos que los pilotos queden sobre el techo o en los laterales.
+    const dims = scaledBounds.getSize(new THREE.Vector3());
+    const min = scaledBounds.min.clone();
+    const max = scaledBounds.max.clone();
+    const lengthAxis = dims.x >= dims.y ? "x" : "y";
+    const length = Math.max(dims[lengthAxis], 0.1);
+    const width = Math.max(dims[lengthAxis === "x" ? "y" : "x"], 0.1);
+    const height = Math.max(dims.z, 0.1);
+    const halfLength = length * 0.5;
+    const halfWidth = width * 0.5;
+    const zLamp = min.z + height * 0.43;
+    const lampDepth = Math.max(0.055, length * 0.025);
+    const lampHeight = Math.max(0.075, height * 0.18);
+    const lampWidth = Math.max(0.18, width * 0.30);
+    const sideAxis = lengthAxis === "x" ? "y" : "x";
+    const makeEndPart = (material, along, side, z, longSize, sideSize, tallSize) => {
+      const geometry = lengthAxis === "x"
+        ? new THREE.BoxGeometry(longSize, sideSize, tallSize)
+        : new THREE.BoxGeometry(sideSize, longSize, tallSize);
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.set(x, y, z);
-      detail.add(mesh);
+      mesh.position[lengthAxis] = along;
+      mesh.position[sideAxis] = side;
+      mesh.position.z = z;
+      root.add(mesh);
       return mesh;
     };
-    const lampWhite = mat(0xf4f7ff, 0.2, 0.25);
-    const lampRed = new THREE.MeshStandardMaterial({
-      color: 0xc71925, emissive: 0x5b080c, emissiveIntensity: 0.35,
-      roughness: 0.22, metalness: 0.05
+    const lampWhite = new THREE.MeshStandardMaterial({
+      color: 0xf5f7fa, emissive: 0x20242a, emissiveIntensity: 0.12,
+      roughness: 0.24, metalness: 0.12
     });
-    const dark = mat(0x111820, 0.55, 0.05);
-    const plate = mat(0xf4f3e9, 0.35, 0.05);
-    const chrome = mat(0x9ca8ae, 0.24, 0.72);
-    // Frontal: dos faros blancos y parrilla negra, en el extremo -Y.
-    makePart(new THREE.BoxGeometry(0.42, 0.10, 0.16), lampWhite, -0.57, -2.08, 0.49);
-    makePart(new THREE.BoxGeometry(0.42, 0.10, 0.16), lampWhite,  0.57, -2.08, 0.49);
-    makePart(new THREE.BoxGeometry(0.66, 0.075, 0.12), dark, 0, -2.105, 0.36);
-    makePart(new THREE.BoxGeometry(1.48, 0.10, 0.12), chrome, 0, -2.10, 0.25);
-    // Trasera: pilotos rojos, luz de marcha atrás y matrícula M-9419-XY.
-    makePart(new THREE.BoxGeometry(0.48, 0.11, 0.17), lampRed, -0.52, 2.08, 0.48);
-    makePart(new THREE.BoxGeometry(0.48, 0.11, 0.17), lampRed,  0.52, 2.08, 0.48);
-    makePart(new THREE.BoxGeometry(0.18, 0.115, 0.10), lampWhite, 0, 2.085, 0.45);
-    makePart(new THREE.BoxGeometry(0.62, 0.035, 0.17), plate, 0, 2.13, 0.29);
-    makePart(new THREE.BoxGeometry(1.48, 0.10, 0.12), dark, 0, 2.10, 0.22);
-    // Insignia y molduras laterales discretas para reforzar la lectura del vehículo.
-    makePart(new THREE.BoxGeometry(0.22, 0.035, 0.08), chrome, 0, -1.92, 0.48);
-    makePart(new THREE.BoxGeometry(0.045, 2.15, 0.045), mat(0xd9e6ef), -0.835, 0.05, 0.42);
-    makePart(new THREE.BoxGeometry(0.045, 2.15, 0.045), mat(0xd9e6ef),  0.835, 0.05, 0.42);
-
+    const lampRed = new THREE.MeshStandardMaterial({
+      color: 0xb51220, emissive: 0x260307, emissiveIntensity: 0.12,
+      roughness: 0.28, metalness: 0.05
+    });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x111820, roughness: 0.5 });
+    const plate = new THREE.MeshStandardMaterial({ color: 0xf4f3e9, roughness: 0.4 });
+    // Frontal: dos faros blancos en el extremo delantero del modelo (-eje largo).
+    for (const side of [-halfWidth * 0.58, halfWidth * 0.58]) {
+      makeEndPart(lampWhite, -halfLength * 0.96, side, zLamp,
+        lampWidth, lampDepth, lampHeight);
+      makeEndPart(lampRed, halfLength * 0.96, side, zLamp,
+        lampWidth, lampDepth, lampHeight);
+    }
+    // Parrilla delantera y matrícula/panel trasero, todos pegados a los paragolpes.
+    makeEndPart(dark, -halfLength * 0.975, 0, min.z + height * 0.32,
+      width * 0.52, lampDepth * 1.15, Math.max(0.045, height * 0.08));
+    makeEndPart(plate, halfLength * 0.985, 0, min.z + height * 0.30,
+      width * 0.28, lampDepth * 1.2, Math.max(0.035, height * 0.065));
+    // No se añaden piezas sobre el techo: se conserva la silueta del GLB original.
     notice.textContent = "Honda Prelude 3D cargado · M-9419-XY";
     notice.style.display = "block";
     setTimeout(() => notice.style.display = "none", 3500);
