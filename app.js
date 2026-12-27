@@ -434,6 +434,10 @@ function createCarLayer() {
     bounds.getSize(size);
     const longest = Math.max(size.x, size.y, size.z) || 1;
     model.scale.setScalar(4.55 / longest);
+    // El GLB del Prelude usa Y como eje vertical; MapLibre/Three.js aquí
+    // necesitan Z vertical. Convertimos el modelo antes de medirlo y añadir luces.
+    model.rotation.x = Math.PI / 2;
+    model.updateMatrixWorld(true);
     const scaledBounds = new THREE.Box3().setFromObject(model);
     const center = new THREE.Vector3();
     scaledBounds.getCenter(center);
