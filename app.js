@@ -633,21 +633,8 @@ map.on("styledata", () => {
 });
 // Las geometrías de carreteras se construyen cuando los mosaicos vectoriales
 // ya están cargados. Antes de ese momento querySourceFeatures devuelve vacío.
-let roadBuildTimer = 0;
+// Los detalles viales iniciales se generan una sola vez en el evento "idle".
 let roadDetailsReady = false;
-function scheduleRoadDetailBuild() {
-  if (!map.isStyleLoaded() || !map.getSource("openmaptiles") || roadBuildTimer) return;
-  roadBuildTimer = window.setTimeout(() => {
-    roadBuildTimer = 0;
-    if (!map.isStyleLoaded() || !map.isSourceLoaded("openmaptiles")) return;
-    addRoadDetailLayers();
-    roadDetailsReady = true;
-    lastRoadDetailUpdate = { ...position };
-  }, 650);
-}
-map.on("sourcedata", event => {
-  if (event.sourceId === "openmaptiles" && event.isSourceLoaded) scheduleRoadDetailBuild();
-});
 // Actualizar los detalles cuando el coche se haya desplazado lo suficiente.
 // Así se recuperan calzadas, aceras y rotondas de los nuevos sectores sin
 // reconstruir toda la geometría en cada fotograma de cámara.
