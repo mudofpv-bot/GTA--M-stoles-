@@ -238,7 +238,8 @@ function addRoadDetailLayers() {
         const first = line[0], last = line[line.length - 1];
         const closeMeters = Math.hypot((first[0]-last[0])*85000, (first[1]-last[1])*111000);
         const tag = String(props.junction || props.subclass || props.class || "").toLowerCase();
-        if (closeMeters > 7 && !tag.includes("roundabout")) continue;
+        // Solo aceptar geometrías etiquetadas explícitamente como rotonda.
+        if (!tag.includes("roundabout")) continue;
         const signature = line.map(p => p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
         if (seenRings.has(signature)) continue;
         seenRings.add(signature);
@@ -265,6 +266,38 @@ function addRoadDetailLayers() {
     };
   };
   const roundaboutData = buildRoundaboutData();
+
+  // Bordillo físico elevado de la glorieta, construido con bandas poligonales.
+  const buildRaisedRoundaboutCurb = () => {
+    const blue=[], white=[];
+    const offsetPoint=(a,b,d)=>{
+      const lat=(a[1]+b[1])*0.5*Math.PI/180;
+      const dx=(b[0]-a[0])*111320*Math.cos(lat), dy=(b[1]-a[1])*111320;
+      const len=Math.hypot(dx,dy)||1;
+      return [(-dy/len*d)/(111320*Math.cos(lat)),(dx/len*d)/111320];
+    };
+    for(const f of roundaboutData.edges.features){
+      const line=f.geometry.coordinates;
+      for(let i=0;i<line.length-1;i++){
+        const a=line[i],b=line[i+1],o=offsetPoint(a,b,0.42);
+        const ring=[[a[0]-o[0],a[1]-o[1]],[b[0]-o[0],b[1]-o[1]],
+          [b[0]+o[0],b[1]+o[1]],[a[0]+o[0],a[1]+o[1]],[a[0]-o[0],a[1]-o[1]]];
+        (i%2===0?blue:white).push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}});
+      }
+    }
+    return {blue:{type:"FeatureCollection",features:blue},white:{type:"FeatureCollection",features:white}};
+  };
+  const raisedCurb=buildRaisedRoundaboutCurb();
+  if(!map.getSource("mostoles-roundabout-curb-blue")){
+    map.addSource("mostoles-roundabout-curb-blue",{type:"geojson",data:raisedCurb.blue});
+    map.addLayer({id:"mostoles-roundabout-curb-blue",type:"fill-extrusion",source:"mostoles-roundabout-curb-blue",
+      paint:{"fill-extrusion-color":"#176fc2","fill-extrusion-height":0.18,"fill-extrusion-base":0.02,"fill-extrusion-opacity":1}});
+  }else map.getSource("mostoles-roundabout-curb-blue").setData(raisedCurb.blue);
+  if(!map.getSource("mostoles-roundabout-curb-white")){
+    map.addSource("mostoles-roundabout-curb-white",{type:"geojson",data:raisedCurb.white});
+    map.addLayer({id:"mostoles-roundabout-curb-white",type:"fill-extrusion",source:"mostoles-roundabout-curb-white",
+      paint:{"fill-extrusion-color":"#f4f2e9","fill-extrusion-height":0.18,"fill-extrusion-base":0.02,"fill-extrusion-opacity":1}});
+  }else map.getSource("mostoles-roundabout-curb-white").setData(raisedCurb.white);
 
   // Pasos de peatones en los accesos: se colocan como bandas cortas
   // perpendiculares al eje de cada vía que llega a la rotonda.
