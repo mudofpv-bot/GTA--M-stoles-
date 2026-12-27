@@ -334,9 +334,14 @@ function addRoadDetailLayers() {
   const approachCurbFeatures = [];
   const approachMarkFeatures = [];
   const crosswalkFeatures = [];
-  // Orientación real aproximada de los cuatro brazos: el acceso de
-  // Simón Hernández llega desde el noroeste (posición de salida del coche).
-  const mainApproachAngle = Math.PI / 2; // brazo principal desde el sur, por C. Simón Hernández
+  // El brazo principal se calcula con las coordenadas reales del punto
+  // de salida y del centro de la glorieta. Así calzada, aceras y carriles
+  // quedan alineados con la calle Simón Hernández, no con un eje cardinal.
+  const startEast = (start.lng - roundaboutCenter[0]) *
+    111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180);
+  const startNorth = (start.lat - roundaboutCenter[1]) * 111320;
+  const mainApproachAngle = Math.atan2(startNorth, startEast);
+  // Los otros brazos conservan la misma geometría girada 90 grados.
   const approachAngles = [
     mainApproachAngle,
     mainApproachAngle + Math.PI,
@@ -347,9 +352,10 @@ function addRoadDetailLayers() {
     const ux = Math.cos(angle), uy = Math.sin(angle);
     const px = -uy, py = ux;
     // Acceso de tres carriles: 15 m de calzada, con aceras de 2 m
-    // a ambos lados. Se prolonga dentro del anillo para evitar juntas/huecos.
-    const midRadius = 94;
-    const accessLength = 80;
+    // a ambos lados. Se prolonga hasta más allá del punto de salida para
+    // que las marcas y los bordillos no terminen antes de llegar al coche.
+    const midRadius = 104;
+    const accessLength = 100;
     const accessWidth = 15;
     approachRoadFeatures.push(localRect(
       ux * midRadius, uy * midRadius, accessWidth, accessLength, angle, "approach"
@@ -361,7 +367,7 @@ function addRoadDetailLayers() {
     // Bordes de bordillo visibles entre calzada y acera.
     for (const offset of [-7.5, 7.5]) {
       const a = metersToLngLat(ux*54 + px*offset, uy*54 + py*offset);
-      const b = metersToLngLat(ux*134 + px*offset, uy*134 + py*offset);
+      const b = metersToLngLat(ux*154 + px*offset, uy*154 + py*offset);
       approachCurbFeatures.push({
         type: "Feature", properties: { kind: "curb" },
         geometry: { type: "LineString", coordinates: [a,b] }
@@ -369,7 +375,7 @@ function addRoadDetailLayers() {
     }
     // Dos separadores discontinuos para definir tres carriles iguales.
     for (const offset of [-2.5, 2.5]) {
-      for (let segment = 0; segment < 13; segment++) {
+      for (let segment = 0; segment < 17; segment++) {
         const r0 = 55 + segment * 5.8;
         const r1 = r0 + 4.0;
         const p0 = metersToLngLat(ux*r0 + px*offset, uy*r0 + py*offset);
