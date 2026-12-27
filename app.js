@@ -312,7 +312,7 @@ function addRoadDetailLayers() {
     const center=[-3.850021,40.316936];
     const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
     // Isleta compacta y cúpula baja: 64 bandas muy finas, sin terrazas visibles.
-    const radius=25.0, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*38.0,Math.sin(a)*38.0);});
+    const radius=19.5, grassOuter=Array.from({length:96},(_,n)=>{const a=2*Math.PI*n/96;return toLngLat(Math.cos(a)*28.5,Math.sin(a)*28.5);});
     const grassInner=Array.from({length:96},(_,n)=>{const a=-2*Math.PI*n/96;return toLngLat(Math.cos(a)*radius,Math.sin(a)*radius);});
     grassOuter.push(grassOuter[0]); grassInner.push(grassInner[0]);
     grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[grassOuter,grassInner]}});
@@ -320,8 +320,8 @@ function addRoadDetailLayers() {
     for(let k=0;k<64;k++){
       const r0=radius*(1-k/64),r1=radius*(1-(k+1)/64);
       const outer=circle(r0),inner=circle(r1).reverse(); outer.push(outer[0]);inner.push(inner[0]);
-      const h0=0.08+1.55*Math.sin((k/64)*Math.PI/2);
-      const h1=0.08+1.55*Math.sin(((k+1)/64)*Math.PI/2);
+      const h0=0.08+2.35*Math.sin((k/64)*Math.PI/2);
+      const h1=0.08+2.35*Math.sin(((k+1)/64)*Math.PI/2);
       mound.push({type:"Feature",properties:{height:h1,base:h0,band:k},geometry:{type:"Polygon",coordinates:[outer,inner]}});
     }
     for(let n=0;n<48;n++){
@@ -329,18 +329,18 @@ function addRoadDetailLayers() {
       seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*0.4,Math.sin(a)*0.4),toLngLat(Math.cos(a)*radius*.99,Math.sin(a)*radius*.99)]}});
     }
     // Cuatro esculturas tipo diente de león, a escala del montículo.
-    const positions=[[-10.2,-5.8],[9.3,-6.2],[-5.4,9.0],[9.6,8.1]];
+    const positions=[[-7.6,-4.4],[7.0,-4.7],[-4.1,6.8],[7.2,6.1]];
     for(const [ox,oy] of positions){
       const base=toLngLat(ox,oy), pole=[];
       for(let n=0;n<16;n++){const a=2*Math.PI*n/16;pole.push(toLngLat(ox+Math.cos(a)*.045,oy+Math.sin(a)*.045));}
       pole.push(pole[0]);
-      poles.push({type:"Feature",properties:{height:10.8},geometry:{type:"Polygon",coordinates:[pole]}});
+      poles.push({type:"Feature",properties:{height:9.4},geometry:{type:"Polygon",coordinates:[pole]}});
       for(let n=0;n<40;n++){
-        const a=2*Math.PI*n/40,len=3.35+(n%3)*.18,w=.028;
+        const a=2*Math.PI*n/40,len=1.95+(n%3)*.12,w=.018;
         const x1=ox+Math.cos(a)*.045,y1=oy+Math.sin(a)*.045,x2=ox+Math.cos(a)*len,y2=oy+Math.sin(a)*len;
         const nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
         const poly=[toLngLat(x1+nx,y1+ny),toLngLat(x2+nx,y2+ny),toLngLat(x2-nx,y2-ny),toLngLat(x1-nx,y1-ny),toLngLat(x1+nx,y1+ny)];
-        rays.push({type:"Feature",properties:{height:11.05},geometry:{type:"Polygon",coordinates:[poly]}});
+        rays.push({type:"Feature",properties:{height:9.65},geometry:{type:"Polygon",coordinates:[poly]}});
       }
     }
     return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
@@ -952,7 +952,7 @@ function updateCamera(dt = 1 / 60) {
   minimapCameraTimer += dt;
   if (minimapCameraTimer >= 2.0) {
     minimapCameraTimer = 0;
-    if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
+    if (minimap && minimap.loaded() && !minimapFrame?.classList.contains("expanded")) minimap.setCenter([position.lng, position.lat]);
   }
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
