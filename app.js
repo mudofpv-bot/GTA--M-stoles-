@@ -299,6 +299,80 @@ function addRoadDetailLayers() {
       paint:{"fill-extrusion-color":"#f4f2e9","fill-extrusion-height":0.18,"fill-extrusion-base":0.02,"fill-extrusion-opacity":1}});
   }else map.getSource("mostoles-roundabout-curb-white").setData(raisedCurb.white);
 
+  // Monumento central de la glorieta: plataforma inclinada, pavimento y esculturas radiales.
+  // Se construye a partir del anillo cartográfico real de la glorieta.
+  const buildRoundaboutLandmark = () => {
+    const mound=[], seams=[], poles=[], rays=[];
+    const toLngLat=(cx,cy,x,y)=>[cx+x/(111320*Math.cos(cy*Math.PI/180)),cy+y/111320];
+    for(const f of roundaboutData.edges.features){
+      const ring=f.geometry.coordinates;
+      if(ring.length<8) continue;
+      const pts=ring.slice(0,-1);
+      const center=pts.reduce((a,p)=>[a[0]+p[0],a[1]+p[1]],[0,0]);
+      center[0]/=pts.length; center[1]/=pts.length;
+      const radii=pts.map(p=>Math.hypot((p[0]-center[0])*111320*Math.cos(center[1]*Math.PI/180),(p[1]-center[1])*111320));
+      const radius=Math.min(...radii)*0.78;
+      if(radius<5) continue;
+      // Plataforma circular en forma de montículo: anillos estrechos para simular la pendiente.
+      const levels=14;
+      for(let k=0;k<levels;k++){
+        const r0=radius*(1-k/levels), r1=radius*(1-(k+1)/levels);
+        const coords=[];
+        for(let n=0;n<=48;n++){
+          const a=2*Math.PI*n/48;
+          coords.push(toLngLat(center[0],center[1],Math.cos(a)*r0,Math.sin(a)*r0));
+        }
+        for(let n=48;n>=0;n--){
+          const a=2*Math.PI*n/48;
+          coords.push(toLngLat(center[0],center[1],Math.cos(a)*r1,Math.sin(a)*r1));
+        }
+        coords.push(coords[0]);
+        const h=0.35+(k+1)/levels*4.1;
+        mound.push({type:"Feature",properties:{height:h,base:0.12,band:k},geometry:{type:"Polygon",coordinates:[coords]}});
+      }
+      // Juntas radiales del revestimiento de la gran superficie inclinada.
+      for(let n=0;n<24;n++){
+        const a=2*Math.PI*n/24;
+        const line=[toLngLat(center[0],center[1],Math.cos(a)*radius*0.18,Math.sin(a)*radius*0.18),
+                    toLngLat(center[0],center[1],Math.cos(a)*radius*0.98,Math.sin(a)*radius*0.98)];
+        seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:line}});
+      }
+      // Cuatro esculturas tipo diente de león, con mástil y varillas metálicas.
+      const positions=[[-radius*.43,-radius*.12],[radius*.38,-radius*.18],[-radius*.12,radius*.42],[radius*.48,radius*.38]];
+      for(const [ox,oy] of positions){
+        const base=toLngLat(center[0],center[1],ox,oy);
+        const poleR=0.16;
+        const circle=[];
+        for(let n=0;n<=16;n++){const a=2*Math.PI*n/16;circle.push(toLngLat(base[0],base[1],Math.cos(a)*poleR,Math.sin(a)*poleR));}
+        poles.push({type:"Feature",properties:{height:6.8},geometry:{type:"Polygon",coordinates:[circle]}});
+        const head=toLngLat(base[0],base[1],0,0);
+        for(let n=0;n<42;n++){
+          const a=2*Math.PI*n/42;
+          const len=2.0+(n%3)*0.18, w=0.045;
+          const x1=ox+Math.cos(a)*0.12, y1=oy+Math.sin(a)*0.12;
+          const x2=ox+Math.cos(a)*len, y2=oy+Math.sin(a)*len;
+          const nx=-Math.sin(a)*w, ny=Math.cos(a)*w;
+          const poly=[toLngLat(center[0],center[1],x1+nx,y1+ny),toLngLat(center[0],center[1],x2+nx,y2+ny),toLngLat(center[0],center[1],x2-nx,y2-ny),toLngLat(center[0],center[1],x1-nx,y1-ny)];
+          poly.push(poly[0]);
+          rays.push({type:"Feature",properties:{height:7.1},geometry:{type:"Polygon",coordinates:[poly]}});
+        }
+      }
+    }
+    return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays}};
+  };
+  const landmark=buildRoundaboutLandmark();
+  const landmarkLayers=[
+    ["mostoles-roundabout-mound",landmark.mound,"fill-extrusion",{"fill-extrusion-color":["interpolate",["linear"],["get","band"],0,"#85847f",7,"#aaa79e",13,"#c4c0b5"],"fill-extrusion-height":["get","height"],"fill-extrusion-base":["get","base"],"fill-extrusion-opacity":1}],
+    ["mostoles-roundabout-poles",landmark.poles,"fill-extrusion",{"fill-extrusion-color":"#45494a","fill-extrusion-height":["get","height"],"fill-extrusion-base":0.3}],
+    ["mostoles-roundabout-rays",landmark.rays,"fill-extrusion",{"fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":6.45}],
+    ["mostoles-roundabout-seams",landmark.seams,"line",{"line-color":"#d4d0c5","line-width":["interpolate",["linear"],["zoom"],15,0.35,19,0.8],"line-opacity":0.7}]
+  ];
+  for(const [id,data,type,paint] of landmarkLayers){
+    if(!map.getSource(id)) map.addSource(id,{type:"geojson",data});
+    else map.getSource(id).setData(data);
+    if(!map.getLayer(id)) map.addLayer({id,type,source:id,paint});
+  }
+
   // Pasos de peatones en los accesos: se colocan como bandas cortas
   // perpendiculares al eje de cada vía que llega a la rotonda.
   const buildRoundaboutCrossings = () => {
