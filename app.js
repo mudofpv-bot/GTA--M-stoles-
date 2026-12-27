@@ -266,6 +266,36 @@ function addRoadDetailLayers() {
   };
   const roundaboutData = buildRoundaboutData();
 
+  // Bordillo de glorieta a franjas alternas azul/blanco, inspirado en
+  // el acabado visible en la rotonda de Simón Hernández.
+  const buildRoundaboutCurb = () => {
+    const blue = [], white = [];
+    for (const feature of roundaboutData.edges.features) {
+      const ring = feature.geometry.coordinates;
+      for (let i=0; i<ring.length-1; i++) {
+        const segment = {type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[ring[i],ring[i+1]]}};
+        (i%2===0 ? blue : white).push(segment);
+      }
+    }
+    return {
+      blue:{type:"FeatureCollection",features:blue},
+      white:{type:"FeatureCollection",features:white}
+    };
+  };
+  const roundaboutCurb = buildRoundaboutCurb();
+  if (!map.getSource("mostoles-roundabout-curb-blue")) {
+    map.addSource("mostoles-roundabout-curb-blue",{type:"geojson",data:roundaboutCurb.blue});
+    map.addLayer({id:"mostoles-roundabout-curb-blue",type:"line",source:"mostoles-roundabout-curb-blue",
+      layout:{"line-cap":"butt","line-join":"round"},
+      paint:{"line-color":"#176fc2","line-width":["interpolate",["linear"],["zoom"],15,2.2,18,4.2,21,5.5]}});
+  } else map.getSource("mostoles-roundabout-curb-blue").setData(roundaboutCurb.blue);
+  if (!map.getSource("mostoles-roundabout-curb-white")) {
+    map.addSource("mostoles-roundabout-curb-white",{type:"geojson",data:roundaboutCurb.white});
+    map.addLayer({id:"mostoles-roundabout-curb-white",type:"line",source:"mostoles-roundabout-curb-white",
+      layout:{"line-cap":"butt","line-join":"round"},
+      paint:{"line-color":"#f4f2e9","line-width":["interpolate",["linear"],["zoom"],15,2.2,18,4.2,21,5.5]}});
+  } else map.getSource("mostoles-roundabout-curb-white").setData(roundaboutCurb.white);
+
   // Pasos de peatones en los accesos: se colocan como bandas cortas
   // perpendiculares al eje de cada vía que llega a la rotonda.
   const buildRoundaboutCrossings = () => {
