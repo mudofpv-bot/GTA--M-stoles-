@@ -250,10 +250,10 @@ function addRoadDetailLayers() {
       filter: ["in", ["get", "class"], ["literal", ["primary", "secondary", "tertiary", "minor", "street"]]],
       layout: { "line-cap": "butt", "line-join": "round" },
       paint: {
-        "line-color": "#f4f0dc",
-        "line-opacity": 0.88,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.45, 18, 1.05, 21, 1.8],
-        "line-dasharray": [3, 3]
+        "line-color": "#fffdf2",
+        "line-opacity": 1,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.8, 18, 1.6, 21, 2.6],
+        "line-dasharray": [2.2, 2.2]
       }
     });
   }
