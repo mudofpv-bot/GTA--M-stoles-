@@ -426,35 +426,69 @@ function createCarLayer() {
   });
   renderer.autoClear = false;
 
-  const loader = new GLTFLoader();
-  loader.load(MODEL_URL, gltf => {
-    const model = gltf.scene;
-    const bounds = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    bounds.getSize(size);
-    const longest = Math.max(size.x, size.y, size.z) || 1;
-    model.scale.setScalar(4.55 / longest);
-    // Mantener la orientación original del GLB: el giro adicional lo deja
-    // tumbado y altera las proporciones visibles del vehículo.
-    const scaledBounds = new THREE.Box3().setFromObject(model);
-    const center = new THREE.Vector3();
-    scaledBounds.getCenter(center);
-    model.position.sub(center);
-    // Convert the model's upright Y axis to the map's ground plane.
-    // El GLB ya viene con el eje vertical correcto; no aplicar giro que lo deje de canto.
-    root.add(model);
-
-    // Se retiran los accesorios geométricos provisionales: estaban flotando
-    // por la orientación local del GLB. El modelo base queda sin piezas falsas.
-    notice.textContent = "Honda Prelude 3D cargado · M-9419-XY";
-    notice.style.display = "block";
-    setTimeout(() => notice.style.display = "none", 3500);
-    map.triggerRepaint();
-  }, undefined, error => {
-    console.error("No se pudo cargar el Honda 3D", error);
-    notice.textContent = "No se pudo cargar el coche 3D";
-    notice.style.display = "block";
-  });
+  // Honda Prelude 1993 reconstruido con geometría propia y proporciones coherentes.
+  // Eje local: morro hacia -Y, trasera hacia +Y, Z vertical.
+  const paint = new THREE.MeshStandardMaterial({ color: 0x073b70, metalness: 0.62, roughness: 0.28 });
+  const paintLight = new THREE.MeshStandardMaterial({ color: 0x14558c, metalness: 0.58, roughness: 0.3 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x142a3a, metalness: 0.25, roughness: 0.18 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.92 });
+  const alloy = new THREE.MeshStandardMaterial({ color: 0xaeb8c0, metalness: 0.82, roughness: 0.22 });
+  const whiteLamp = new THREE.MeshStandardMaterial({ color: 0xf4f5ee, emissive: 0x252525, roughness: 0.22 });
+  const redLamp = new THREE.MeshStandardMaterial({ color: 0xb51220, emissive: 0x31040a, roughness: 0.25 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.55 });
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xf4f0dc, roughness: 0.5 });
+  const addBox = (w,h,l, material, x,y,z, rz=0) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,l,h), material);
+    mesh.position.set(x,y,z);
+    mesh.rotation.z = rz;
+    root.add(mesh);
+    return mesh;
+  };
+  // Chasis y carrocería baja, capó largo y maletero corto.
+  addBox(1.78,0.52,4.35,paint,0,0,0.58);
+  addBox(1.72,0.20,1.05,paintLight,0,-1.62,0.88);
+  addBox(1.72,0.18,0.72,paint,0,1.73,0.86);
+  addBox(1.82,0.20,0.16,black,0,-2.17,0.42);
+  addBox(1.82,0.20,0.16,black,0,2.17,0.42);
+  // Habitáculo bajo tipo coupé: techo, parabrisas y luneta oscurecidos.
+  addBox(1.48,0.66,1.92,paint,0,0.02,1.13);
+  addBox(1.40,0.035,1.48,glass,0,0.03,1.48);
+  addBox(1.43,0.055,0.10,glass,0,-0.94,1.20,-0.28);
+  addBox(1.43,0.055,0.10,glass,0,0.99,1.20,0.28);
+  // Cristales laterales y pilares oscuros, sin piezas que sobresalgan del techo.
+  for (const side of [-1,1]) {
+    addBox(0.035,0.43,1.18,glass,side*0.755,0.02,1.22);
+    addBox(0.07,0.58,0.09,black,side*0.76,-0.78,1.18);
+    addBox(0.07,0.58,0.09,black,side*0.76,0.83,1.18);
+    // Moldura lateral fina y discreta.
+    addBox(0.035,0.045,2.7,alloy,side*0.895,0.02,0.57);
+  }
+  // Cuatro ruedas simétricas, con llantas visibles.
+  for (const x of [-0.91,0.91]) for (const y of [-1.38,1.38]) {
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.22,16),rubber);
+    tire.rotation.z = Math.PI/2;
+    tire.position.set(x,y,0.36);
+    root.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.235,12),alloy);
+    rim.rotation.z = Math.PI/2;
+    rim.position.set(x*1.012,y,0.36);
+    root.add(rim);
+  }
+  // Faros delanteros en el morro (-Y); pilotos traseros rojos (+Y).
+  for (const x of [-0.59,0.59]) {
+    addBox(0.43,0.13,0.055,whiteLamp,x,-2.19,0.69);
+    addBox(0.42,0.14,0.055,redLamp,x,2.19,0.68);
+  }
+  addBox(0.70,0.09,0.055,black,0,-2.20,0.53);
+  addBox(0.66,0.10,0.055,plateMat,0,2.205,0.50);
+  // Insignia trasera y pequeña franja de identificación de la autoescuela.
+  addBox(0.16,0.045,0.025,alloy,0,2.22,0.77);
+  addBox(0.045,0.055,1.25,plateMat,-0.91,0.10,0.62);
+  addBox(0.045,0.055,1.25,plateMat,0.91,0.10,0.62);
+  notice.textContent = "Honda Prelude 1993 · Autoescuela BuenDia · M-9419-XY";
+  notice.style.display = "block";
+  setTimeout(() => notice.style.display = "none", 3500);
+  map.triggerRepaint();
 
   return {
     id: "honda-prelude-3d",
