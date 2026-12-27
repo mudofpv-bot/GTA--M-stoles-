@@ -55,6 +55,7 @@ function addSatelliteImagery() {
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
       ],
       tileSize: 256,
+      maxzoom: 19,
       attribution: "Imagery Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
     });
   }
