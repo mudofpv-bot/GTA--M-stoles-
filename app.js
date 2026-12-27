@@ -572,10 +572,14 @@ function createCarLayer() {
       for (let i = 0; i < wheelGroups.length; i++) {
         const wheel = wheelGroups[i];
         wheel.rotation.x = wheelSpin;
-        // Las dos ruedas delanteras orientan su dirección con el volante.
-        const isFrontAxle = i % 2 === 0;
+        // El morro del Prelude está en Y negativo: las dos ruedas
+        // delanteras son las que tienen wheel.position.y < 0.
+        // Giramos alrededor del eje vertical del conjunto, sin afectar
+        // al giro de rodadura alrededor del eje del buje.
+        const isFrontAxle = wheel.position.y < 0;
+        wheel.rotation.order = "ZXY";
         wheel.rotation.z = isFrontAxle
-          ? THREE.MathUtils.clamp(-steering * 0.34, -0.34, 0.34) : 0;
+          ? THREE.MathUtils.clamp(-steering * 0.42, -0.42, 0.42) : 0;
       }
       const braking = keys.has("ArrowDown") || keys.has("KeyS") || keys.has("Space");
       redLamp.emissive.setHex(braking && velocity > 0.15 ? 0xff1010 : 0x31040a);
