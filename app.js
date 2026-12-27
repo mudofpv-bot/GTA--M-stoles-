@@ -57,35 +57,12 @@ function addMinimapCollisionLayer() {
 }
 
 function addSatelliteImagery() {
-  if (!map.isStyleLoaded()) return;
-  if (!map.getSource("esri-world-imagery")) {
-    map.addSource("esri-world-imagery", {
-      type: "raster",
-      tiles: [
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-      ],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "Imagery Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
-    });
-  }
-  if (!map.getLayer("esri-satellite-base")) {
-    const layers = map.getStyle().layers || [];
-    // La ortofoto va debajo de las carreteras vectoriales, no encima.
-    // Así la red vial mantiene continuidad aunque los polígonos GeoJSON
-    // auxiliares todavía no se hayan generado para un mosaico recién cargado.
-    const firstRoadLayer = layers.find(layer =>
-      layer.source === "openmaptiles" &&
-      (layer["source-layer"] === "transportation" ||
-       layer["source-layer"] === "transportation_name") &&
-      ["line","fill","fill-extrusion"].includes(layer.type)
-    );
-    map.addLayer({
-      id: "esri-satellite-base",
-      type: "raster",
-      source: "esri-world-imagery",
-      paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
-    }, firstRoadLayer ? firstRoadLayer.id : undefined);
+  // Se desactiva la ortofoto como fondo de conducción.
+  // En esta zona la textura aérea tapa la calzada vectorial y hace que
+  // el coche parezca circular sobre terrenos o parcelas. El estilo Liberty
+  // conserva la red vial continua y sus geometrías cartográficas.
+  if (map.getLayer("esri-satellite-base")) {
+    map.setLayoutProperty("esri-satellite-base", "visibility", "none");
   }
 }
 
@@ -544,6 +521,22 @@ function addRoadDetailLayers() {
     generatedRoadCount = roadFeatures.length;
     source.setData({ type: "FeatureCollection", features: roadFeatures });
     sidewalkSource.setData({ type: "FeatureCollection", features: sidewalkFeatures });
+  }
+  // Durante la reconstrucción vial usamos las calzadas nativas de OpenFreeMap.
+  // Los polígonos generados a partir de ejes centrales se desactivan porque
+  // ensanchaban curvas, invadían carriles y dejaban huecos al cambiar de tesela.
+  for (const id of [
+    "mostoles-road-surfaces",
+    "mostoles-sidewalk-surfaces",
+    "mostoles-curb-edges",
+    "mostoles-roundabout-edges",
+    "mostoles-roundabout-islands",
+    "mostoles-roundabout-curb-blue",
+    "mostoles-roundabout-curb-white",
+    "mostoles-roundabout-three-lanes",
+    "mostoles-priority-street-markings"
+  ]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
   }
   if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-sidewalk-surfaces")) {
     map.moveLayer("mostoles-sidewalk-surfaces", "mostoles-road-surfaces");
