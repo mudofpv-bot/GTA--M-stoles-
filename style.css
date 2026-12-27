@@ -52,3 +52,24 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
 .prelude-roof-sign{position:absolute;top:48px;left:50%;transform:translate(-50%,-50%);width:43px;height:13px;border:1px solid #aab4bb;border-radius:3px;background:#fff;box-shadow:0 2px 3px #0005;display:flex;align-items:center;justify-content:center;gap:2px;color:#111;font-size:4px;line-height:1}
 .prelude-roof-sign strong{font-size:8px;color:#fff;background:#1765bb;border-radius:2px;padding:1px 2px}.prelude-roof-sign span{font-size:4px;color:#174e86}.prelude-roof-sign b{font-size:6px;color:#111}
 @media(max-width:600px){.status{display:none}.brand{margin-left:135px}.help{top:145px;font-size:9px;padding:7px 9px}.controls{bottom:22px;left:14px;right:14px}.steering{gap:8px}.steering button{width:65px;height:65px;font-size:31px}.pedals{gap:8px}.pedal{width:56px}.pedal span{width:34px}.brake{height:72px}.accelerator{height:112px}.speed{bottom:145px;right:14px}.minimap-frame{width:112px;height:112px;top:12px;left:12px}.top-actions{top:12px;right:12px}.round-action{width:43px;height:43px}.notice{bottom:5px}}
+
+/* Mantener la atribución cartográfica visible, pero fuera de la zona de mandos. */
+.maplibregl-ctrl-bottom-left {
+  left: auto !important;
+  right: 8px !important;
+  bottom: auto !important;
+  top: 70px !important;
+}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl {
+  margin: 0 !important;
+}
+.maplibregl-ctrl-attrib {
+  max-width: 190px;
+  padding: 2px 5px !important;
+  border-radius: 6px;
+  background: #101820b8 !important;
+  color: #dce3e7 !important;
+  font-size: 7px !important;
+  line-height: 1.25 !important;
+}
+.maplibregl-ctrl-attrib a { color: #dce3e7 !important; }
