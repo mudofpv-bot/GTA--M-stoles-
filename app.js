@@ -7,7 +7,7 @@ const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
 
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://tiles.openfreemap.org/styles/bright",
+  style: "https://tiles.openfreemap.org/styles/liberty",
   center: [start.lng, start.lat],
   zoom: 15.1,
   pitch: 62,
@@ -17,7 +17,7 @@ const map = new maplibregl.Map({
 });
 const minimap = new maplibregl.Map({
   container: "minimap",
-  style: "https://tiles.openfreemap.org/styles/bright",
+  style: "https://tiles.openfreemap.org/styles/liberty",
   center: [start.lng, start.lat],
   zoom: 16.2,
   interactive: false,
