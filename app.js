@@ -569,10 +569,25 @@ function createCarLayer() {
     onAdd() {},
     update(dt, velocity, steering, throttle) {
       wheelSpin -= velocity * dt / 0.34;
-      for (const wheel of wheelGroups) wheel.rotation.x = wheelSpin;
-      // Balanceo y cabeceo muy sutiles para dar peso sin marear la cámara.
-      body.rotation.y = THREE.MathUtils.clamp(-steering * Math.min(Math.abs(velocity)/13,1) * 0.035,-0.035,0.035);
-      body.rotation.x = THREE.MathUtils.clamp(throttle * 0.012,-0.012,0.012);
+      for (let i = 0; i < wheelGroups.length; i++) {
+        const wheel = wheelGroups[i];
+        wheel.rotation.x = wheelSpin;
+        // Las dos ruedas delanteras orientan su dirección con el volante.
+        const isFrontAxle = i % 2 === 0;
+        wheel.rotation.z = isFrontAxle
+          ? THREE.MathUtils.clamp(-steering * 0.34, -0.34, 0.34) : 0;
+      }
+      const braking = keys.has("ArrowDown") || keys.has("KeyS") || keys.has("Space");
+      redLamp.emissive.setHex(braking && velocity > 0.15 ? 0xff1010 : 0x31040a);
+      redLamp.emissiveIntensity = braking && velocity > 0.15 ? 1.15 : 0.32;
+      whiteLamp.emissiveIntensity = 0.28;
+      // Balanceo y cabeceo sutiles, con una ligera compresión al frenar.
+      const speedBlend = Math.min(Math.abs(velocity) / 13, 1);
+      body.rotation.y = THREE.MathUtils.clamp(-steering * speedBlend * 0.035,-0.035,0.035);
+      body.rotation.x = THREE.MathUtils.clamp(
+        throttle * 0.012 - (braking ? 0.018 : 0), -0.018, 0.012
+      );
+      shadowMaterial.opacity = 0.27 + speedBlend * 0.05;
     },
     render(gl, args) {
       const current = maplibregl.MercatorCoordinate.fromLngLat(
