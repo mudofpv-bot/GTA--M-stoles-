@@ -302,63 +302,46 @@ function addRoadDetailLayers() {
   // Monumento central de la glorieta: plataforma inclinada, pavimento y esculturas radiales.
   // Se construye a partir del anillo cartográfico real de la glorieta.
   const buildRoundaboutLandmark = () => {
-    const mound=[], seams=[], poles=[], rays=[];
-    const toLngLat=(cx,cy,x,y)=>[cx+x/(111320*Math.cos(cy*Math.PI/180)),cy+y/111320];
-    for(const f of roundaboutData.edges.features){
-      const ring=f.geometry.coordinates;
-      if(ring.length<8) continue;
-      const pts=ring.slice(0,-1);
-      const center=pts.reduce((a,p)=>[a[0]+p[0],a[1]+p[1]],[0,0]);
-      center[0]/=pts.length; center[1]/=pts.length;
-      const radii=pts.map(p=>Math.hypot((p[0]-center[0])*111320*Math.cos(center[1]*Math.PI/180),(p[1]-center[1])*111320));
-      const radius=Math.min(...radii)*0.78;
-      if(radius<5) continue;
-      // Plataforma circular en forma de montículo: anillos estrechos para simular la pendiente.
-      const levels=14;
-      for(let k=0;k<levels;k++){
-        const r0=radius*(1-k/levels), r1=radius*(1-(k+1)/levels);
-        const coords=[];
-        for(let n=0;n<=48;n++){
-          const a=2*Math.PI*n/48;
-          coords.push(toLngLat(center[0],center[1],Math.cos(a)*r0,Math.sin(a)*r0));
-        }
-        for(let n=48;n>=0;n--){
-          const a=2*Math.PI*n/48;
-          coords.push(toLngLat(center[0],center[1],Math.cos(a)*r1,Math.sin(a)*r1));
-        }
-        coords.push(coords[0]);
-        const h=0.35+(k+1)/levels*4.1;
-        mound.push({type:"Feature",properties:{height:h,base:0.12,band:k},geometry:{type:"Polygon",coordinates:[coords]}});
-      }
-      // Juntas radiales del revestimiento de la gran superficie inclinada.
-      for(let n=0;n<24;n++){
-        const a=2*Math.PI*n/24;
-        const line=[toLngLat(center[0],center[1],Math.cos(a)*radius*0.18,Math.sin(a)*radius*0.18),
-                    toLngLat(center[0],center[1],Math.cos(a)*radius*0.98,Math.sin(a)*radius*0.98)];
-        seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:line}});
-      }
-      // Cuatro esculturas tipo diente de león, con mástil y varillas metálicas.
-      const positions=[[-radius*.43,-radius*.12],[radius*.38,-radius*.18],[-radius*.12,radius*.42],[radius*.48,radius*.38]];
-      for(const [ox,oy] of positions){
-        const base=toLngLat(center[0],center[1],ox,oy);
-        const poleR=0.16;
-        const circle=[];
-        for(let n=0;n<=16;n++){const a=2*Math.PI*n/16;circle.push(toLngLat(base[0],base[1],Math.cos(a)*poleR,Math.sin(a)*poleR));}
-        poles.push({type:"Feature",properties:{height:6.8},geometry:{type:"Polygon",coordinates:[circle]}});
-        const head=toLngLat(base[0],base[1],0,0);
-        for(let n=0;n<42;n++){
-          const a=2*Math.PI*n/42;
-          const len=2.0+(n%3)*0.18, w=0.045;
-          const x1=ox+Math.cos(a)*0.12, y1=oy+Math.sin(a)*0.12;
-          const x2=ox+Math.cos(a)*len, y2=oy+Math.sin(a)*len;
-          const nx=-Math.sin(a)*w, ny=Math.cos(a)*w;
-          const poly=[toLngLat(center[0],center[1],x1+nx,y1+ny),toLngLat(center[0],center[1],x2+nx,y2+ny),toLngLat(center[0],center[1],x2-nx,y2-ny),toLngLat(center[0],center[1],x1-nx,y1-ny)];
-          poly.push(poly[0]);
-          rays.push({type:"Feature",properties:{height:7.1},geometry:{type:"Polygon",coordinates:[poly]}});
-        }
+    const mound=[], seams=[], poles=[], rays=[], grass=[];
+    // Glorieta Simón Hernández con Av. de la ONU. Centro fijado en coordenadas
+    // del entorno de juego para no depender de líneas de rotonda fragmentadas.
+    const center=[-3.85091,40.31747];
+    const radius=19.5;
+    const toLngLat=(x,y)=>[center[0]+x/(111320*Math.cos(center[1]*Math.PI/180)),center[1]+y/111320];
+    const circle=(r)=>{const pts=[];for(let n=0;n<=96;n++){const a=2*Math.PI*n/96;pts.push(toLngLat(Math.cos(a)*r,Math.sin(a)*r));}return pts;};
+    // Isleta verde anular con un pequeño talud central.
+    const grassOuter=circle(25), grassInner=circle(18.8).reverse();
+    grass.push({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[...grassOuter,...grassInner,grassOuter[0]]]}});
+    // Montículo de base amplia y cima suavemente redondeada.
+    for(let k=0;k<22;k++){
+      const r0=radius*(1-k/22),r1=radius*(1-(k+1)/22);
+      const coords=[...circle(r0),...circle(r1).reverse()];
+      coords.push(coords[0]);
+      const h=0.25+4.0*Math.sin(((k+1)/22)*Math.PI/2);
+      mound.push({type:"Feature",properties:{height:h,base:0.12,band:k},geometry:{type:"Polygon",coordinates:[coords]}});
+    }
+    // Losas radiales y juntas del revestimiento.
+    for(let n=0;n<32;n++){
+      const a=2*Math.PI*n/32;
+      seams.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[toLngLat(Math.cos(a)*2,Math.sin(a)*2),toLngLat(Math.cos(a)*radius*.98,Math.sin(a)*radius*.98)]}});
+    }
+    // Cuatro esculturas metálicas tipo diente de león, con varillas finas.
+    const positions=[[-8,-4],[7,-5],[-3,8],[10,7]];
+    for(const [ox,oy] of positions){
+      const base=toLngLat(ox,oy), pole=[];
+      for(let n=0;n<=20;n++){const a=2*Math.PI*n/20;pole.push(toLngLat(ox+Math.cos(a)*.12,oy+Math.sin(a)*.12));}
+      pole.push(pole[0]);
+      poles.push({type:"Feature",properties:{height:6.7},geometry:{type:"Polygon",coordinates:[pole]}});
+      for(let n=0;n<52;n++){
+        const a=2*Math.PI*n/52,len=2.1+(n%4)*.12,w=.035;
+        const x1=ox+Math.cos(a)*.12,y1=oy+Math.sin(a)*.12,x2=ox+Math.cos(a)*len,y2=oy+Math.sin(a)*len;
+        const nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
+        const poly=[toLngLat(x1+nx,y1+ny),toLngLat(x2+nx,y2+ny),toLngLat(x2-nx,y2-ny),toLngLat(x1-nx,y1-ny)];
+        poly.push(poly[0]);
+        rays.push({type:"Feature",properties:{height:7.0},geometry:{type:"Polygon",coordinates:[poly]}});
       }
     }
-    return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays}};
+    return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
   };
   const landmark=buildRoundaboutLandmark();
   const landmarkLayers=[
