@@ -257,14 +257,13 @@ function addRoadDetailLayers() {
       }
     });
   }
+  // Orden visual: calzada, marcas viales y coche.
+  // La calzada se mueve primero para no tapar las líneas centrales.
+  if (map.getLayer("mostoles-road-surfaces") && map.getLayer("mostoles-lane-markings")) {
+    map.moveLayer("mostoles-road-surfaces", "mostoles-lane-markings");
+  }
   if (map.getLayer("mostoles-lane-markings") && map.getLayer("honda-prelude-3d")) {
     map.moveLayer("mostoles-lane-markings", "honda-prelude-3d");
-  }
-
-  // La calzada debe quedar debajo del coche 3D. Si se crea después
-  // del custom layer, MapLibre la dibuja por encima y lo tapa.
-  if (map.getLayer("honda-prelude-3d")) {
-    map.moveLayer("mostoles-road-surfaces", "honda-prelude-3d");
   }
 }
 
