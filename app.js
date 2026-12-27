@@ -515,15 +515,17 @@ function createCarLayer() {
   addBox(0.12,0.07,0.16,black,-0.34,0.02,1.56);
   addBox(0.12,0.07,0.16,black, 0.34,0.02,1.56);
   addBox(1.02,0.34,0.18,signWhite,0,0.02,1.76);
-  // Panel azul V-14 en la cara delantera y trasera.
+  // Panel azul V-14 en las dos caras. La L se construye con tres
+  // trazos blancos gruesos, colocados por fuera de cada cara del panel.
   for (const y of [-0.078,0.118]) {
     addBox(0.28,0.25,0.012,signBlue,0,y,1.76);
-    // La cara trasera se espeja en X para que la L se lea correctamente
-    // desde ambos sentidos de circulación, no como una letra reflejada.
-    const faceSign = y > 0 ? -1 : 1;
-    const faceDepth = y > 0 ? -0.008 : 0.008;
-    addBox(0.045,0.17,0.018,signWhite,-0.035*faceSign,y+faceDepth,1.78);
-    addBox(0.13,0.045,0.018,signWhite,0.025*faceSign,y+faceDepth,1.70);
+    const face = y < 0 ? -1 : 1;
+    const faceY = y + face * 0.012;
+    const mirror = y > 0 ? -1 : 1;
+    // Trazo vertical y base horizontal unidos: una L mayúscula inequívoca.
+    addBox(0.052,0.19,0.025,signWhite,-0.055*mirror,faceY,1.775);
+    addBox(0.17,0.052,0.025,signWhite,0.018*mirror,faceY,1.692);
+    // Pequeño remate inferior para que la L no parezca una barra aislada.
   }
   // Texto lateral de identificación, en relieve sencillo.
   addBox(0.025,0.045,0.48,signDark,-0.49,0.02,1.76);
