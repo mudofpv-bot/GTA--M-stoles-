@@ -342,7 +342,8 @@ function addRoadDetailLayers() {
     const namedRoads = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" });
     for (const road of namedRoads) {
       const p = road.properties || {};
-      const name = String(p.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const roadName = [p.name, p["name:es"], p.name_es, p.name_en].filter(Boolean).join(" ");
+      const name = String(roadName).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
       if (!name.includes("simon hernandez") && !name.includes("empecinado")) continue;
       const cls = String(p.class || "");
       if (!["primary","secondary","tertiary","minor","street"].includes(cls)) continue;
@@ -354,11 +355,10 @@ function addRoadDetailLayers() {
         const key = name + ":" + line.map(pt => pt[0].toFixed(6)+","+pt[1].toFixed(6)).join("|");
         if (seen.has(key)) continue;
         seen.add(key);
-        // En vías locales de doble sentido, eje discontinuo blanco discreto.
-        // Las vías de sentido único no reciben una línea central inventada.
+        // Las teselas OSM suelen omitir el número de carriles en calles locales.
+        // El nombre de la calle es el filtro; no exigimos el dato lanes.
         const oneWay = p.oneway === true || p.oneway === "yes" || p.oneway === 1;
-        const lanes = Number(p.lanes || 0);
-        if (!oneWay && lanes >= 2) {
+        if (!oneWay) {
           features.push({
             type: "Feature",
             properties: { kind: "center" },
@@ -379,8 +379,8 @@ function addRoadDetailLayers() {
       layout:{ "line-cap":"butt", "line-join":"round" },
       paint:{
         "line-color":"#f4f1e8",
-        "line-width":["interpolate",["linear"],["zoom"],15,0.65,18,1.35,21,2.1],
-        "line-opacity":0.82,
+        "line-width":["interpolate",["linear"],["zoom"],15,1.1,18,2.0,21,3.0],
+        "line-opacity":0.95,
         "line-dasharray":[2.4,2.2]
       }
     });
