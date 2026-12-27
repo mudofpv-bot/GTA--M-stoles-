@@ -16,7 +16,7 @@ const map = new maplibregl.Map({
   fadeDuration: 0,
   crossSourceCollisions: false,
   renderWorldCopies: false,
-  maxTileCacheSize: 48,
+  maxTileCacheSize: 32,
   maxPitch: 85,
 });
 const minimap = new maplibregl.Map({
@@ -389,13 +389,13 @@ function add3DBuildings() {
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
-    type: "fill-extrusion", minzoom: 13,
+    type: "fill-extrusion", minzoom: 14,
     paint: {
       "fill-extrusion-color": "#a9b5bd",
       "fill-extrusion-height": ["coalesce", ["get", "render_height"],
         ["*", ["coalesce", ["get", "building:levels"], 2], 3], 6],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": 0.88
+      "fill-extrusion-opacity": 0.82
     }
   });
 }
@@ -616,7 +616,6 @@ minimap.on("styledata", () => { if (minimap.isStyleLoaded()) addMinimapCollision
 
 map.on("load", () => {
   addSatelliteImagery();
-  addRoadDetailLayers();
   add3DBuildings();
   bringMapDetailsToFront();
   carLayer = createCarLayer();
@@ -630,7 +629,6 @@ map.on("styledata", () => {
     addSatelliteImagery();
     add3DBuildings();
     bringMapDetailsToFront();
-    scheduleRoadDetailBuild();
   }
 });
 // Las geometrías de carreteras se construyen cuando los mosaicos vectoriales
