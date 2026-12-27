@@ -347,18 +347,9 @@ function addRoadDetailLayers() {
     return {mound:{type:"FeatureCollection",features:mound},seams:{type:"FeatureCollection",features:seams},poles:{type:"FeatureCollection",features:poles},rays:{type:"FeatureCollection",features:rays},grass:{type:"FeatureCollection",features:grass}};
   };
   const landmark=buildRoundaboutLandmark();
-  const landmarkLayers=[
-    ["mostoles-roundabout-grass",landmark.grass,"fill",{"fill-color":"#477b35","fill-opacity":1}],
-    ["mostoles-roundabout-mound",landmark.mound,"fill-extrusion",{"fill-extrusion-color":["interpolate",["linear"],["get","band"],0,"#85847f",7,"#aaa79e",13,"#c4c0b5"],"fill-extrusion-height":["get","height"],"fill-extrusion-base":["get","base"],"fill-extrusion-opacity":1}],
-    ["mostoles-roundabout-poles",landmark.poles,"fill-extrusion",{"fill-extrusion-color":"#45494a","fill-extrusion-height":["get","height"],"fill-extrusion-base":0.3}],
-    ["mostoles-roundabout-rays",landmark.rays,"fill-extrusion",{"fill-extrusion-color":"#777b78","fill-extrusion-height":["get","height"],"fill-extrusion-base":6.45}],
-    ["mostoles-roundabout-seams",landmark.seams,"line",{"line-color":"#d4d0c5","line-width":["interpolate",["linear"],["zoom"],15,0.35,19,0.8],"line-opacity":0.7}]
-  ];
-  for(const [id,data,type,paint] of landmarkLayers){
-    if(!map.getSource(id)) map.addSource(id,{type:"geojson",data});
-    else map.getSource(id).setData(data);
-    if(!map.getLayer(id)) map.addLayer({id,type,source:id,paint});
-  }
+  // Monumento desactivado temporalmente: se reactivará con coordenadas verificadas.
+  const landmarkLayers=[];
+
 
   // Pasos de peatones en los accesos: se colocan como bandas cortas
   // perpendiculares al eje de cada vía que llega a la rotonda.
