@@ -1038,6 +1038,20 @@ function move(dt) {
   const boundedLat = Math.max(40.285, Math.min(40.365, nextLat));
   const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
 
+  // La isleta ajardinada de la glorieta es una zona no transitable.
+  // Evitar que el coche atraviese el bordillo y acabe sobre el césped.
+  const islandCenter = { lng: -3.850021, lat: 40.316936 };
+  const islandNorth = (boundedLat - islandCenter.lat) * 111320;
+  const islandEast = (boundedLng - islandCenter.lng) *
+    111320 * Math.cos(islandCenter.lat * Math.PI / 180);
+  const nextIslandDistance = Math.hypot(islandNorth, islandEast);
+  const currentNorth = (position.lat - islandCenter.lat) * 111320;
+  const currentEast = (position.lng - islandCenter.lng) *
+    111320 * Math.cos(islandCenter.lat * Math.PI / 180);
+  const currentIslandDistance = Math.hypot(currentNorth, currentEast);
+  const enteringGrassIsland = nextIslandDistance < 44.5 &&
+    nextIslandDistance < currentIslandDistance;
+
   // Las consultas de colisión al mapa son costosas en móviles.
   // Se realizan a 4 Hz; la física y el movimiento siguen actualizándose
   // en cada paso para evitar tirones durante la aceleración.
@@ -1047,7 +1061,7 @@ function move(dt) {
     collisionTimer = 0;
     blocked = hitsBuilding(boundedLat, boundedLng, heading);
   }
-  if (!blocked) {
+  if (!blocked && !enteringGrassIsland) {
     position.lat = boundedLat;
     position.lng = boundedLng;
   } else {
