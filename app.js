@@ -568,17 +568,14 @@ function addRoadDetailLayers() {
   if (map.getLayer("mostoles-lane-markings")) {
     map.setLayoutProperty("mostoles-lane-markings", "visibility", "none");
   }
-  // Evitar que las líneas de estilo cartográfico (amarillas y con rótulos)
-  // se dibujen encima de la ortofoto: la red de circulación se representa
-  // mediante las superficies GeoJSON generadas arriba y la propia imagen.
-  // Se conservan edificios, aceras cartográficas, nombres de lugares y POI.
+  // Mantener visibles las capas viales nativas de OpenFreeMap.
+  // Son la única base fiable para que las calles y glorietas sigan conectadas
+  // mientras sustituimos gradualmente los detalles generados por geometrías propias.
   for (const layer of (map.getStyle().layers || [])) {
     const sourceLayer = layer["source-layer"] || "";
     if (layer.source === "openmaptiles" &&
-        (sourceLayer === "transportation" || sourceLayer === "transportation_name") &&
-        layer.id !== "mostoles-road-surfaces" &&
-        layer.id !== "mostoles-priority-street-markings") {
-      try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+        (sourceLayer === "transportation" || sourceLayer === "transportation_name")) {
+      try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
     }
   }
 
