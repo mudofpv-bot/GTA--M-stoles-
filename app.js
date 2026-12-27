@@ -47,77 +47,42 @@ function addMinimapCollisionLayer() {
 }
 
 function addRoadDetailLayers() {
-  if (!map.getSource("openmaptiles")) return;
-  const beforeLabel = map.getStyle().layers.find(layer =>
-    layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
-  const beforeId = beforeLabel ? beforeLabel.id : undefined;
+  if (!map.isStyleLoaded()) return;
 
-  const roadFilter = ["in", ["get", "class"], ["literal", [
-    "motorway", "trunk", "primary", "secondary", "tertiary",
-    "minor", "service", "street", "track", "path"
-  ]]];
+  // Modificar las carreteras originales del estilo Liberty en lugar de
+  // superponer líneas nuevas: así conservamos la geometría vial real.
+  const layers = map.getStyle().layers || [];
+  for (const layer of layers) {
+    if (layer["source-layer"] !== "transportation" || layer.type !== "line") continue;
 
-  // Carreteras dibujadas como dos bandas: borde y superficie.
-  // Los anchos aumentan con el zoom y distinguen vías principales y calles locales.
-  const widthByClass = [
-    "match", ["get", "class"],
-    "motorway", 1.65,
-    "trunk", 1.5,
-    "primary", 1.4,
-    "secondary", 1.25,
-    "tertiary", 1.12,
-    "minor", 1.0,
-    "street", 1.0,
-    "service", 0.72,
-    "track", 0.72,
-    "path", 0.48,
-    1.0
-  ];
-  const baseWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 4, 16, 11, 18, 22, 20, 38, 21, 52];
+    const id = layer.id;
+    const isPath = id.includes("path") || id.includes("pedestrian");
+    const isRail = id.includes("rail") || id.includes("transit");
+    if (isRail || isPath) continue;
 
-  if (!map.getLayer("mostoles-road-casing")) {
-    map.addLayer({
-      id: "mostoles-road-casing",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      type: "line",
-      filter: roadFilter,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": "#555d63",
-        "line-opacity": 1,
-        "line-width": ["*", baseWidth, widthByClass]
-      }
-    }, beforeId);
-  }
-  if (!map.getLayer("mostoles-road-surface")) {
-    map.addLayer({
-      id: "mostoles-road-surface",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      type: "line",
-      filter: roadFilter,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": [
-          "match", ["get", "class"],
-          "motorway", "#555e65",
-          "trunk", "#626b72",
-          "primary", "#747c82",
-          "secondary", "#858d92",
-          "tertiary", "#969da1",
-          "minor", "#a4aaad",
-          "street", "#a4aaad",
-          "service", "#b0b4b6",
-          "track", "#b0aa9c",
-          "path", "#b9b2a5",
-          "#a4aaad"
-        ],
-        "line-opacity": 1,
-        "line-width": ["*", ["-", baseWidth, 2], widthByClass]
-      }
-    }, beforeId);
+    const isCasing = id.includes("casing");
+    const isService = id.includes("service") || id.includes("track");
+    const isMajor = id.includes("motorway") || id.includes("trunk") ||
+      id.includes("primary") || id.includes("secondary");
+
+    let width;
+    if (isCasing) {
+      width = isMajor
+        ? ["interpolate", ["linear"], ["zoom"], 13, 5, 16, 13, 19, 29, 21, 46]
+        : ["interpolate", ["linear"], ["zoom"], 13, 4, 16, 10, 19, 23, 21, 38];
+    } else {
+      width = isMajor
+        ? ["interpolate", ["linear"], ["zoom"], 13, 3.5, 16, 10, 19, 24, 21, 39]
+        : ["interpolate", ["linear"], ["zoom"], 13, 2.8, 16, 8, 19, 18, 21, 31];
+    }
+    if (isService) {
+      width = ["interpolate", ["linear"], ["zoom"], 13, 1.8, 16, 4.5, 19, 9, 21, 15];
+    }
+
+    map.setPaintProperty(id, "line-color",
+      isCasing ? "#555b60" : (isService ? "#a5aaad" : "#969da1"));
+    map.setPaintProperty(id, "line-opacity", 1);
+    map.setPaintProperty(id, "line-width", width);
   }
 }
 
