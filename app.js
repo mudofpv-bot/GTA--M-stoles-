@@ -357,7 +357,7 @@ function addRoadDetailLayers() {
     for (const offset of [-2.5, 2.5]) {
       for (let segment = 0; segment < 13; segment++) {
         const r0 = 55 + segment * 5.8;
-        const r1 = r0 + 3.0;
+        const r1 = r0 + 4.0;
         const p0 = metersToLngLat(ux*r0 + px*offset, uy*r0 + py*offset);
         const p1 = metersToLngLat(ux*r1 + px*offset, uy*r1 + py*offset);
         approachMarkFeatures.push({
@@ -498,18 +498,31 @@ function addRoadDetailLayers() {
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#eeeae1", "line-width": 1.8, "line-opacity": 1 }
   });
+  // Capa de contorno oscuro: mantiene las líneas legibles sobre el asfalto
+  // incluso con sombras, etiquetas y el antialiasing del móvil.
+  addOrUpdateGeoJSON("mostoles-roundabout-approach-markings-casing", approachMarkings, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": "#4b5052",
+      "line-width": ["match", ["get", "kind"],
+        "stop", ["interpolate", ["linear"], ["zoom"], 15, 4.2, 18, 6.0, 20, 7.0],
+        ["interpolate", ["linear"], ["zoom"], 15, 4.0, 18, 5.5, 20, 6.5]
+      ],
+      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [4.0,1.8]],
+      "line-opacity": 0.95
+    }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-approach-markings", approachMarkings, {
     type: "line",
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
-      "line-color": ["match", ["get", "kind"], "stop", "#ffffff", "#f7f5ee"],
-      // Anchura en píxeles adaptada al zoom: las marcas anteriores
-      // quedaban demasiado finas y prácticamente desaparecían en móvil.
+      "line-color": "#fffdf5",
       "line-width": ["match", ["get", "kind"],
-        "stop", ["interpolate", ["linear"], ["zoom"], 15, 2.2, 18, 3.8, 20, 4.8],
-        ["interpolate", ["linear"], ["zoom"], 15, 1.6, 18, 2.8, 20, 3.6]
+        "stop", ["interpolate", ["linear"], ["zoom"], 15, 2.8, 18, 4.0, 20, 5.0],
+        ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 3.5, 20, 4.5]
       ],
-      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [3.2,2.2]],
+      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [4.0,1.8]],
       "line-opacity": 1
     }
   });
@@ -525,14 +538,24 @@ function addRoadDetailLayers() {
       "fill-outline-color": "#4c5051"
     }
   });
+  addOrUpdateGeoJSON("mostoles-roundabout-lane-divider-casing", roundaboutLaneDivider, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": "#4b5052",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4.0, 18, 5.5, 20, 6.5],
+      "line-dasharray": [3.2, 1.8],
+      "line-opacity": 0.95
+    }
+  });
   addOrUpdateGeoJSON("mostoles-roundabout-lane-divider", roundaboutLaneDivider, {
     type: "line",
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
-      "line-color": "#f4f1e8",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.9, 18, 1.5, 20, 2.0],
-      "line-dasharray": [2.4, 2.2],
-      "line-opacity": 0.95
+      "line-color": "#fffdf5",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 3.5, 20, 4.5],
+      "line-dasharray": [3.2, 1.8],
+      "line-opacity": 1
     }
   });
   addOrUpdateGeoJSON("mostoles-roundabout-outer-curb", outerRoundaboutCurb, {
@@ -610,6 +633,7 @@ function addRoadDetailLayers() {
     "mostoles-roundabout-crosswalks",
     "mostoles-roundabout-outer-curb"
   ]) if (map.getLayer(id)) map.moveLayer(id);
+  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider","mostoles-roundabout-approach-markings-casing","mostoles-roundabout-approach-markings"]) if (map.getLayer(id)) map.moveLayer(id);
   // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
   for (const id of [
     "mostoles-roundabout-grass",
