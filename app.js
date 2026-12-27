@@ -534,10 +534,10 @@ function updateCamera(dt = 1 / 60) {
   // Limitar las actualizaciones de cámara evita forzar un render completo
   // de MapLibre en cada fotograma en móviles.
   cameraRenderTimer += dt;
-  if (cameraRenderTimer < 1 / 30) return;
+  if (cameraRenderTimer < 1 / 60) return;
   cameraRenderTimer = 0;
   minimapCameraTimer += dt;
-  if (minimapCameraTimer >= 0.2) {
+  if (minimapCameraTimer >= 0.35) {
     minimapCameraTimer = 0;
     if (minimap && minimap.loaded()) minimap.setCenter([position.lng, position.lat]);
   }
@@ -590,14 +590,18 @@ function move(dt) {
   const backward = keys.has("ArrowDown") || keys.has("KeyS");
   const left = keys.has("ArrowLeft") || keys.has("KeyA");
   const right = keys.has("ArrowRight") || keys.has("KeyD");
-  // Acelerador: acelera hacia delante. El mando inferior actúa como
-  // freno y nunca engrana marcha atrás.
+  // Acelerador: avance. El pedal inferior frena primero y,
+  // al llegar a cero, mantiene la pulsación para iniciar la marcha atrás.
   if (forward && !backward) {
     speed += 10.5 * dt;
   } else if (backward || keys.has("Space")) {
-    const brakeRate = 19.0 * dt;
-    if (speed > 0) speed = Math.max(0, speed - brakeRate);
-    else if (speed < 0) speed = Math.min(0, speed + brakeRate);
+    if (speed > 0.05) {
+      speed = Math.max(0, speed - 22.0 * dt);
+    } else if (speed >= 0) {
+      speed = -Math.min(5.5, 5.5 * dt);
+    } else {
+      speed -= 5.5 * dt;
+    }
   } else {
     speed *= Math.exp(-0.75 * dt);
     if (Math.abs(speed) < 0.025) speed = 0;
