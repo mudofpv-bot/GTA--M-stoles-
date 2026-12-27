@@ -152,8 +152,8 @@ function addRoadDetailLayers() {
           geometry: { type: "Polygon", coordinates: [ring] }
         });
         if (!["motorway", "trunk"].includes(cls)) {
-          const sidewalkWidth = ["primary", "secondary"].includes(cls) ? 2.8 :
-            ["tertiary"].includes(cls) ? 2.3 : 1.8;
+          const sidewalkWidth = ["primary", "secondary"].includes(cls) ? 2.2 :
+            ["tertiary"].includes(cls) ? 1.9 : 1.5;
           for (const side of [-1, 1]) {
             const sidewalk = makeSidewalk(line, width, side, sidewalkWidth);
             if (sidewalk) features.push({
@@ -203,9 +203,9 @@ function addRoadDetailLayers() {
       type: "fill",
       source: "mostoles-sidewalk-surfaces",
       paint: {
-        "fill-color": "#b9b8b1",
+        "fill-color": "#b8b7b0",
         "fill-opacity": 1,
-        "fill-outline-color": "#777b7d"
+        "fill-outline-color": "#666b6e"
       }
     });
   }
