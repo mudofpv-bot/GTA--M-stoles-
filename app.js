@@ -7,7 +7,7 @@ const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
 
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://tiles.openfreemap.org/styles/liberty",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [start.lng, start.lat],
   zoom: 15.1,
   pitch: 62,
@@ -17,7 +17,7 @@ const map = new maplibregl.Map({
 });
 const minimap = new maplibregl.Map({
   container: "minimap",
-  style: "https://tiles.openfreemap.org/styles/liberty",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [start.lng, start.lat],
   zoom: 16.2,
   interactive: false,
@@ -47,43 +47,8 @@ function addMinimapCollisionLayer() {
 }
 
 function addRoadDetailLayers() {
-  if (!map.isStyleLoaded()) return;
-
-  // Modificar las carreteras originales del estilo Liberty en lugar de
-  // superponer líneas nuevas: así conservamos la geometría vial real.
-  const layers = map.getStyle().layers || [];
-  for (const layer of layers) {
-    if (layer["source-layer"] !== "transportation" || layer.type !== "line") continue;
-
-    const id = layer.id;
-    const isPath = id.includes("path") || id.includes("pedestrian");
-    const isRail = id.includes("rail") || id.includes("transit");
-    if (isRail || isPath) continue;
-
-    const isCasing = id.includes("casing");
-    const isService = id.includes("service") || id.includes("track");
-    const isMajor = id.includes("motorway") || id.includes("trunk") ||
-      id.includes("primary") || id.includes("secondary");
-
-    let width;
-    if (isCasing) {
-      width = isMajor
-        ? ["interpolate", ["linear"], ["zoom"], 13, 5, 16, 13, 19, 29, 21, 46]
-        : ["interpolate", ["linear"], ["zoom"], 13, 4, 16, 10, 19, 23, 21, 38];
-    } else {
-      width = isMajor
-        ? ["interpolate", ["linear"], ["zoom"], 13, 3.5, 16, 10, 19, 24, 21, 39]
-        : ["interpolate", ["linear"], ["zoom"], 13, 2.8, 16, 8, 19, 18, 21, 31];
-    }
-    if (isService) {
-      width = ["interpolate", ["linear"], ["zoom"], 13, 1.8, 16, 4.5, 19, 9, 21, 15];
-    }
-
-    map.setPaintProperty(id, "line-color",
-      isCasing ? "#555b60" : (isService ? "#a5aaad" : "#969da1"));
-    map.setPaintProperty(id, "line-opacity", 1);
-    map.setPaintProperty(id, "line-width", width);
-  }
+  // El estilo Bright ya representa las calles con sus superficies originales.
+  // No superponer líneas ni sobrescribir sus colores y anchuras.
 }
 
 function add3DBuildings() {
