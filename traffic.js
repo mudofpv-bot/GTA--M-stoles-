@@ -19,7 +19,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   // Radio de cada carril circular: exterior, central e interior.
   const laneRadii = [58.5, 52.5, 46.5];
   const spriteNames = ["gta-traffic-white","gta-traffic-blue","gta-traffic-red","gta-traffic-dark"];
-  const pedestrianSpriteNames = ["gta-pedestrian-0","gta-pedestrian-1","gta-pedestrian-2","gta-pedestrian-3"];
+  const pedestrianSpriteNames = ["gta-pedestrian-0","gta-pedestrian-1","gta-pedestrian-2","gta-pedestrian-3","gta-pedestrian-elder-0","gta-pedestrian-elder-1","gta-pedestrian-elder-2","gta-pedestrian-elder-3"];
   const pedestrianSource = "gta-ambient-pedestrians-source";
   const pedestrianLayer = "gta-ambient-pedestrians";
   let pedestrians = [];
@@ -100,6 +100,62 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     return {width:64,height:96,data:ctx.getImageData(0,0,64,96).data};
   }
 
+  function makeElderlyLadySprite(frame = 0) {
+    // Señora mayor: pelo blanco recogido, abrigo malva, falda y bolso.
+    const canvas = document.createElement("canvas");
+    canvas.width = 64; canvas.height = 96;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(2,2);
+    const swing = [0,1,0,-1][frame % 4];
+
+    ctx.fillStyle = "rgba(0,0,0,.24)";
+    ctx.beginPath(); ctx.ellipse(16,44,10,3,0,0,Math.PI*2); ctx.fill();
+
+    // Zapatos y piernas, con pasos cortos y prudentes.
+    ctx.fillStyle = "#34313a";
+    ctx.beginPath(); ctx.roundRect(8-swing*2,39,8,4,2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(17+swing*2,39,8,4,2); ctx.fill();
+    ctx.strokeStyle = "#56505b"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(14,28); ctx.lineTo(14-swing*1.7,37);
+    ctx.moveTo(18,28); ctx.lineTo(18+swing*1.7,37);
+    ctx.stroke();
+
+    // Falda larga azul violeta y abrigo.
+    ctx.fillStyle = "#555078";
+    ctx.beginPath(); ctx.moveTo(11,25); ctx.lineTo(21,25); ctx.lineTo(25,39); ctx.lineTo(7,39); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#76536f";
+    ctx.beginPath(); ctx.roundRect(9,14,14,15,4); ctx.fill();
+    ctx.fillStyle = "#e7d8c8"; ctx.fillRect(14,14,4,3);
+    ctx.fillStyle = "#d9aa87";
+    ctx.beginPath(); ctx.roundRect(14,11,4,5,1.5); ctx.fill();
+
+    // Brazos y bolso pequeño de mano.
+    ctx.strokeStyle = "#d5a987"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(10,18); ctx.lineTo(7+swing,27);
+    ctx.moveTo(22,18); ctx.lineTo(25-swing,27);
+    ctx.stroke();
+    ctx.strokeStyle = "#704c3e"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(25-swing,25); ctx.lineTo(27-swing,34); ctx.stroke();
+    ctx.fillStyle = "#8b604b";
+    ctx.beginPath(); ctx.roundRect(24-swing,32,6,7,2); ctx.fill();
+
+    // Rostro con cabello plateado recogido en un moño.
+    ctx.fillStyle = "#d2d0cb";
+    ctx.beginPath(); ctx.arc(16,7.5,6.8,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(22,5,3.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#e8bd98";
+    ctx.beginPath(); ctx.arc(16,8.5,4.6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#d2d0cb";
+    ctx.beginPath(); ctx.arc(16,5.2,4.8,Math.PI,Math.PI*2); ctx.fill();
+    ctx.fillRect(11.4,5,2,4);
+    ctx.fillStyle = "#8b7770";
+    ctx.fillRect(12,9,1,1); ctx.fillRect(19,9,1,1);
+
+    return {width:64,height:96,data:ctx.getImageData(0,0,64,96).data};
+  }
+
   function ensureLayers() {
     if (!map.isStyleLoaded()) return false;
     if (!map.getSource(SOURCE)) map.addSource(SOURCE,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
@@ -121,6 +177,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     if (!map.getSource(pedestrianSource)) map.addSource(pedestrianSource,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     for(let frame=0;frame<4;frame++) {
       if(!map.hasImage(pedestrianSpriteNames[frame])) map.addImage(pedestrianSpriteNames[frame],makePedestrianSprite(frame),{pixelRatio:2});
+      if(!map.hasImage(pedestrianSpriteNames[frame+4])) map.addImage(pedestrianSpriteNames[frame+4],makeElderlyLadySprite(frame),{pixelRatio:2});
     }
     if (!map.getLayer(pedestrianLayer)) map.addLayer({
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
@@ -248,6 +305,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
           direction:n===0?1:-1,
           speed:0.65+Math.random()*0.35,
           walkFrame:Math.floor(Math.random()*4),walkElapsed:Math.random()*0.12,
+          kind:Math.random()<0.28?"elderly":"adult",
           u,perp
         });
       }
@@ -261,7 +319,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       const east=person.u[0]*radial+person.perp[0]*person.side*8.5;
       const north=person.u[1]*radial+person.perp[1]*person.side*8.5;
       const bearing=(Math.atan2(person.u[0]*person.direction,person.u[1]*person.direction)*180/Math.PI+360)%360;
-      return {type:"Feature",properties:{bearing,sprite:pedestrianSpriteNames[person.walkFrame]},geometry:{type:"Point",coordinates:toLL(east,north)}};
+      return {type:"Feature",properties:{bearing,sprite:pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)]},geometry:{type:"Point",coordinates:toLL(east,north)}};
     });
     map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
   }
