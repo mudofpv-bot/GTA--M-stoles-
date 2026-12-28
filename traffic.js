@@ -183,7 +183,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],16,1.45,18,1.7,20,1.95,21,2.05],
+        "icon-size":["interpolate",["linear"],["zoom"],16,1.65,18,1.95,20,2.25,21,2.4],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -366,16 +366,18 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       console.warn("No se han encontrado itinerarios peatonales OSM en las teselas cargadas.");
       return;
     }
-    const targetCount=Math.min(24,Math.max(12,routeCount));
+    // Más vida en las aceras y presencia garantizada de varias personas mayores.
+    const targetCount=Math.min(30,Math.max(24,routeCount*2));
+    const elderlySlots=new Set([2,8,14,20,26]);
     for(let i=0;i<targetCount;i++) {
-      const route=pedestrianRoutes[i%pedestrianRoutes.length];
+      const route=pedestrianRoutes[(i*7)%pedestrianRoutes.length];
       const margin=Math.min(4,route.length*.12);
       const progress=margin+Math.random()*Math.max(1,route.length-margin*2);
       pedestrians.push({
         route,progress,direction:Math.random()<.5?1:-1,
-        speed:.75+Math.random()*.55,
+        speed:.65+Math.random()*.5,
         walkFrame:Math.floor(Math.random()*4),walkElapsed:Math.random()*.12,
-        kind:Math.random()<.25?"elderly":"adult"
+        kind:elderlySlots.has(i)?"elderly":"adult"
       });
     }
   }
