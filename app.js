@@ -332,6 +332,7 @@ function addRoadDetailLayers() {
   const approachRoadFeatures = [];
   const approachSidewalkFeatures = [];
   const approachCurbFeatures = [];
+  const approachEdgeFeatures = [];
   const approachMarkFeatures = [];
   const crosswalkFeatures = [];
   // El brazo principal se calcula con las coordenadas reales del punto
@@ -373,6 +374,17 @@ function addRoadDetailLayers() {
         geometry: { type: "LineString", coordinates: [a,b] }
       });
     }
+    // Líneas continuas de borde, separadas del bordillo para que la
+    // calzada se lea claramente incluso en la cámara inclinada del móvil.
+    for (const offset of [-6.8, 6.8]) {
+      const p0 = metersToLngLat(ux*62 + px*offset, uy*62 + py*offset);
+      const p1 = metersToLngLat(ux*154 + px*offset, uy*154 + py*offset);
+      approachEdgeFeatures.push({
+        type: "Feature",
+        properties: { kind: "road-edge" },
+        geometry: { type: "LineString", coordinates: [p0, p1] }
+      });
+    }
     // Dos separadores discontinuos para definir tres carriles iguales.
     for (const offset of [-2.5, 2.5]) {
       for (let segment = 0; segment < 17; segment++) {
@@ -403,6 +415,7 @@ function addRoadDetailLayers() {
   const approachRoads = { type: "FeatureCollection", features: approachRoadFeatures };
   const approachSidewalks = { type: "FeatureCollection", features: approachSidewalkFeatures };
   const approachCurbs = { type: "FeatureCollection", features: approachCurbFeatures };
+  const approachEdges = { type: "FeatureCollection", features: approachEdgeFeatures };
   const approachMarkings = { type: "FeatureCollection", features: approachMarkFeatures };
   const approachCrosswalks = { type: "FeatureCollection", features: crosswalkFeatures };
 
@@ -517,6 +530,16 @@ function addRoadDetailLayers() {
     type: "line",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#eeeae1", "line-width": 1.8, "line-opacity": 1 }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-approach-edges-casing", approachEdges, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: { "line-color": "#4b5052", "line-width": 3.2, "line-opacity": 0.9 }
+  });
+  addOrUpdateGeoJSON("mostoles-roundabout-approach-edges", approachEdges, {
+    type: "line",
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: { "line-color": "#f8f7f1", "line-width": 1.45, "line-opacity": 0.98 }
   });
   // Capa de contorno oscuro: mantiene las líneas legibles sobre el asfalto
   // incluso con sombras, etiquetas y el antialiasing del móvil.
@@ -648,6 +671,8 @@ function addRoadDetailLayers() {
     "mostoles-roundabout-approach-sidewalks",
     "mostoles-roundabout-approaches",
     "mostoles-roundabout-approach-curbs",
+    "mostoles-roundabout-approach-edges-casing",
+    "mostoles-roundabout-approach-edges",
     "mostoles-roundabout-road",
     "mostoles-roundabout-lane-divider",
     "mostoles-roundabout-approach-markings",
