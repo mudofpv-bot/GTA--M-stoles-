@@ -344,7 +344,8 @@ function addRoadDetailLayers() {
   };
   // Tres carriles circulares: dos líneas discontinuas a radios
   // equivalentes a tres bandas de unos seis metros cada una.
-  // Tres carriles circulares de 6 m, conservados solo sobre el anillo real.\n  const roundaboutLaneDivider = {
+  // Tres carriles circulares de 6 m, conservados solo sobre el anillo real.
+  const roundaboutLaneDivider = {
     type: "FeatureCollection",
     features: [49.5, 55.5].map((radius, index) => ({
       type: "Feature",
