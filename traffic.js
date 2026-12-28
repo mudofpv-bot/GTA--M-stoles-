@@ -147,17 +147,51 @@ export function createTrafficSystem(map) {
       route.nearestMeters = nearest.distance;
     }
     found.sort((a, b) => a.nearestMeters - b.nearestMeters);
-    routes = found.filter(route => route.nearestMeters < 450).slice(0, 16);
+    routes = found.filter(route => route.nearestMeters < 95).slice(0, 8);
+
+    // Respaldo para la zona inicial de Calle Simón Hernández.
+    // Si el proveedor vectorial no entrega la capa transportation en los
+    // mosaicos visibles, se mantiene tráfico funcional sobre el eje real
+    // de la calle entre el punto de salida y la glorieta.
+    if (!routes.length) {
+      const center = [-3.850021, 40.316936];
+      const start = [-3.85091, 40.31747];
+      const latRef = (center[1] + start[1]) * 0.5 * Math.PI / 180;
+      const east = (start[0] - center[0]) * 111320 * Math.cos(latRef);
+      const north = (start[1] - center[1]) * 111320;
+      const length = Math.hypot(east, north) || 1;
+      const ux = east / length, uy = north / length;
+      const toLngLat = (e, n) => [
+        center[0] + e / (111320 * Math.cos(center[1] * Math.PI / 180)),
+        center[1] + n / 111320
+      ];
+      const points = [
+        toLngLat(-ux * 210, -uy * 210),
+        toLngLat(ux * 210, uy * 210),
+        toLngLat(ux * 430, uy * 430)
+      ];
+      const cumulative = [0];
+      for (let i = 1; i < points.length; i++) {
+        cumulative.push(cumulative[i - 1] + distanceBetween(points[i - 1], points[i]));
+      }
+      const fallback = { points, cumulative, length: cumulative[cumulative.length - 1], cls: "residential" };
+      const fallbackNearest = nearestOnRoute(fallback);
+      fallback.spawnDistance = fallbackNearest.along;
+      fallback.nearestMeters = fallbackNearest.distance;
+      if (fallback.nearestMeters < 180) routes = [fallback];
+    }
     if (!routes.length) return false;
 
     const sprites = ["gta-traffic-white", "gta-traffic-blue", "gta-traffic-red", "gta-traffic-dark"];
-    cars = routes.slice(0, 12).map((route, i) => {
+    const spawnRoute = routes[0];
+    const spritesToUse = 8;
+    cars = Array.from({ length: spritesToUse }, (_, i) => {
       const direction = i % 2 === 0 ? 1 : -1;
-      const offset = 12 + (i % 4) * 13;
-      const distance = Math.max(2, Math.min(route.length - 2,
-        route.spawnDistance + direction * offset));
+      const offset = 16 + Math.floor(i / 2) * 22;
+      const distance = Math.max(2, Math.min(spawnRoute.length - 2,
+        spawnRoute.spawnDistance + direction * offset));
       return {
-        route,
+        route: spawnRoute,
         distance,
         direction,
         speed: 4.0 + (i % 4) * 0.65,
