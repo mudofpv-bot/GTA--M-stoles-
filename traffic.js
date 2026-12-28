@@ -74,7 +74,7 @@ export function createTrafficSystem(map) {
         minzoom: 14.5,
         layout: {
           "icon-image": ["get", "sprite"],
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.38, 17, 0.68, 20, 0.82],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.66, 17, 1.12, 20, 1.35],
           "icon-rotate": ["get", "bearing"],
           "icon-rotation-alignment": "map",
           "icon-pitch-alignment": "map",
