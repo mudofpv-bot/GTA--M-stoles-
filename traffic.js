@@ -28,6 +28,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   let ready = false;
   let enabled = true;
   let elapsed = 0;
+  let simulationElapsed = 0;
   let retryElapsed = 0;
   let spawnIndex = 0;
 
@@ -55,19 +56,28 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
 
  
   function makePedestrianSprite() {
+    // Sprite de 24x32 píxeles lógicos (48x64 en el canvas):
+    // silueta más ancha, cabeza y extremidades legibles desde la cámara inclinada.
     const canvas = document.createElement("canvas");
-    canvas.width = 32; canvas.height = 48;
+    canvas.width = 48; canvas.height = 64;
     const ctx = canvas.getContext("2d"); ctx.scale(2,2);
-    ctx.fillStyle = "rgba(0,0,0,.24)";
-    ctx.beginPath(); ctx.ellipse(8,21,5,2.5,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#e9c9a7";
-    ctx.beginPath(); ctx.arc(8,5,3.2,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#243746"; ctx.fillRect(5,9,6,9);
-    ctx.fillStyle = "#d9e1e6"; ctx.fillRect(5.5,10,5,2);
-    ctx.strokeStyle = "#18212a"; ctx.lineWidth = 2; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(6.5,18); ctx.lineTo(5.5,23); ctx.moveTo(9.5,18); ctx.lineTo(11,23);
-    ctx.moveTo(5.5,11); ctx.lineTo(3.5,16); ctx.moveTo(10.5,11); ctx.lineTo(12.5,16); ctx.stroke();
-    return {width:32,height:48,data:ctx.getImageData(0,0,32,48).data};
+    ctx.fillStyle = "rgba(0,0,0,.32)";
+    ctx.beginPath(); ctx.ellipse(12,28,8,3.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#202832";
+    ctx.beginPath(); ctx.arc(12,7,5.1,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#e8bd98";
+    ctx.beginPath(); ctx.arc(12,7.2,4.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#263f55";
+    ctx.beginPath(); ctx.roundRect(7,13,10,13,3); ctx.fill();
+    ctx.fillStyle = "#e1e7e9"; ctx.fillRect(7.5,14,9,3);
+    ctx.strokeStyle = "#17232d"; ctx.lineWidth = 2.8; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(9.5,25); ctx.lineTo(7.5,30);
+    ctx.moveTo(14.5,25); ctx.lineTo(16.5,30);
+    ctx.moveTo(7.5,16); ctx.lineTo(4.5,22);
+    ctx.moveTo(16.5,16); ctx.lineTo(19.5,22);
+    ctx.stroke();
+    return {width:48,height:64,data:ctx.getImageData(0,0,48,64).data};
   }
 
   function ensureLayers() {
@@ -94,9 +104,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":pedestrianSprite,
-        "icon-size":["interpolate",["linear"],["zoom"],16,0.85,18,1.15,20,1.35],
+        "icon-size":["interpolate",["linear"],["zoom"],16,1.65,18,2.1,20,2.4,21,2.5],
         "icon-rotate":["get","bearing"],
-        "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
+        "icon-rotation-alignment":"map","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
       },
       paint:{"icon-opacity":0.95}
@@ -318,10 +328,21 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         return;
       }
       if(!enabled)return;
-      updateCars(dt);
-      updatePedestrians(dt);
-      elapsed+=dt;
-      if(elapsed>=0.12){elapsed=0;publish();}
+      // Simulación desacoplada del render: 30 Hz de física y 15 Hz
+      // de publicación GeoJSON. Evita repetir cientos de comprobaciones
+      // de distancia en cada frame del móvil y mantiene movimiento regular.
+      simulationElapsed+=Math.min(dt,0.05);
+      const simulationStep=1/30;
+      let simulationSteps=0;
+      while(simulationElapsed>=simulationStep && simulationSteps<2) {
+        updateCars(simulationStep);
+        updatePedestrians(simulationStep);
+        simulationElapsed-=simulationStep;
+        simulationSteps++;
+      }
+      if(simulationSteps===2 && simulationElapsed>=simulationStep) simulationElapsed=0;
+      elapsed+=Math.min(dt,0.05);
+      if(elapsed>=1/15){elapsed=0;publish();}
     },
     setEnabled(value) {
       enabled=Boolean(value);
