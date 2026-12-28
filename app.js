@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
+import { createTrafficSystem } from "./traffic.js?v=20261228-76";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -40,6 +41,7 @@ const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
 let carLayer;
+const trafficSystem = createTrafficSystem(map);
 
 function addMinimapCollisionLayer() {
   if (!minimap.getSource("openmaptiles") || minimap.getLayer("collision-building-footprints")) return;
@@ -1291,6 +1293,7 @@ function frame(now) {
     let headingDelta = ((heading - previousHeading + 540) % 360) - 180;
     renderHeading = previousHeading + headingDelta * alpha;
     if (carLayer && carLayer.update) carLayer.update(frameDt, speed, steeringInput, throttleInput);
+    trafficSystem.update(frameDt);
     updateCamera(frameDt);
   } else {
     physicsAccumulator = 0;
@@ -1359,6 +1362,19 @@ document.getElementById("cameraBtn").addEventListener("click", () => {
   button.setAttribute("aria-label", button.title);
   updateCamera();
 });
+document.getElementById("trafficBtn")?.addEventListener("click", () => {
+  const button = document.getElementById("trafficBtn");
+  const active = button.dataset.active !== "true";
+  button.dataset.active = String(active);
+  trafficSystem.setEnabled(active);
+  button.setAttribute("aria-label", active ? "Tráfico activado" : "Tráfico desactivado");
+  button.title = active ? "Tráfico activado" : "Tráfico desactivado";
+  button.textContent = active ? "🚗" : "🚫";
+  notice.textContent = active ? "Tráfico urbano activado" : "Tráfico urbano desactivado";
+  notice.style.display = "block";
+  setTimeout(() => { notice.style.display = "none"; }, 1600);
+});
+
 document.getElementById("pauseBtn").addEventListener("click", () => {
   paused = !paused;
   const button = document.getElementById("pauseBtn");
