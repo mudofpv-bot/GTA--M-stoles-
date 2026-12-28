@@ -344,7 +344,7 @@ function addRoadDetailLayers() {
   };
   // Tres carriles circulares: dos líneas discontinuas a radios
   // equivalentes a tres bandas de unos seis metros cada una.
-  const roundaboutLaneDivider = {
+  // Tres carriles circulares de 6 m, conservados solo sobre el anillo real.\n  const roundaboutLaneDivider = {
     type: "FeatureCollection",
     features: [49.5, 55.5].map((radius, index) => ({
       type: "Feature",
@@ -361,113 +361,10 @@ function addRoadDetailLayers() {
       geometry: { type: "LineString", coordinates: circleRing(61.5, false) }
     }]
   };
-  // Accesos de la glorieta: cuatro brazos conectados al anillo.
-  // Se construyen en coordenadas métricas locales para que los bordes
-  // y la señalización mantengan proporciones reales.
-  const localRect = (east, north, width, length, angle, kind = "road") => {
-    // width = transversal al brazo; length = longitudinal hacia la glorieta.
-    // El eje local X apunta a la izquierda/derecha de la vía y el eje Y
-    // sigue el sentido radial del acceso. Antes estaban intercambiados.
-    const ux = Math.cos(angle), uy = Math.sin(angle);
-    const px = -uy, py = ux;
-    const corners = [[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]];
-    const ring = corners.map(([x,y]) => metersToLngLat(
-      east + x*px + y*ux, north + x*py + y*uy
-    ));
-    ring.push(ring[0]);
-    return { type: "Feature", properties: { kind },
-      geometry: { type: "Polygon", coordinates: [ring] } };
-  };
-  const approachRoadFeatures = [];
-  const approachSidewalkFeatures = [];
-  const approachCurbFeatures = [];
-  const approachEdgeFeatures = [];
-  const approachMarkFeatures = [];
-  const crosswalkFeatures = [];
-  // El brazo principal se calcula con las coordenadas reales del punto
-  // de salida y del centro de la glorieta. Así calzada, aceras y carriles
-  // quedan alineados con la calle Simón Hernández, no con un eje cardinal.
-  const startEast = (start.lng - roundaboutCenter[0]) *
-    111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180);
-  const startNorth = (start.lat - roundaboutCenter[1]) * 111320;
-  const mainApproachAngle = Math.atan2(startNorth, startEast);
-  // Los otros brazos conservan la misma geometría girada 90 grados.
-  const approachAngles = [
-    mainApproachAngle,
-    mainApproachAngle + Math.PI,
-    mainApproachAngle + Math.PI / 2,
-    mainApproachAngle - Math.PI / 2
-  ];
-  for (const angle of approachAngles) {
-    const ux = Math.cos(angle), uy = Math.sin(angle);
-    const px = -uy, py = ux;
-    // Acceso de tres carriles: 15 m de calzada, con aceras de 2 m
-    // a ambos lados. Se prolonga hasta más allá del punto de salida para
-    // que las marcas y los bordillos no terminen antes de llegar al coche.
-    const midRadius = 104;
-    const accessLength = 100;
-    const accessWidth = 15;
-    approachRoadFeatures.push(localRect(
-      ux * midRadius, uy * midRadius, accessWidth, accessLength, angle, "approach"
-    ));
-    approachSidewalkFeatures.push(
-      localRect(ux*midRadius + px*8.5, uy*midRadius + py*8.5, 2, accessLength, angle, "sidewalk"),
-      localRect(ux*midRadius - px*8.5, uy*midRadius - py*8.5, 2, accessLength, angle, "sidewalk")
-    );
-    // Bordes de bordillo visibles entre calzada y acera.
-    for (const offset of [-7.5, 7.5]) {
-      const a = metersToLngLat(ux*54 + px*offset, uy*54 + py*offset);
-      const b = metersToLngLat(ux*154 + px*offset, uy*154 + py*offset);
-      approachCurbFeatures.push({
-        type: "Feature", properties: { kind: "curb" },
-        geometry: { type: "LineString", coordinates: [a,b] }
-      });
-    }
-    // Líneas continuas de borde, separadas del bordillo para que la
-    // calzada se lea claramente incluso en la cámara inclinada del móvil.
-    for (const offset of [-6.8, 6.8]) {
-      const p0 = metersToLngLat(ux*62 + px*offset, uy*62 + py*offset);
-      const p1 = metersToLngLat(ux*154 + px*offset, uy*154 + py*offset);
-      approachEdgeFeatures.push({
-        type: "Feature",
-        properties: { kind: "road-edge" },
-        geometry: { type: "LineString", coordinates: [p0, p1] }
-      });
-    }
-    // Dos separadores discontinuos para definir tres carriles iguales.
-    for (const offset of [-2.5, 2.5]) {
-      for (let segment = 0; segment < 17; segment++) {
-        const r0 = 55 + segment * 5.8;
-        const r1 = r0 + 4.0;
-        const p0 = metersToLngLat(ux*r0 + px*offset, uy*r0 + py*offset);
-        const p1 = metersToLngLat(ux*r1 + px*offset, uy*r1 + py*offset);
-        approachMarkFeatures.push({
-          type: "Feature", properties: { kind: "lane" },
-          geometry: { type: "LineString", coordinates: [p0,p1] }
-        });
-      }
-    }
-    // Paso de peatones antes de la línea de entrada al anillo.
-    for (let stripe = -6; stripe <= 6; stripe += 1.5) {
-      crosswalkFeatures.push(localRect(
-        ux*68 + px*stripe, uy*68 + py*stripe, 12.5, 0.72, angle, "zebra"
-      ));
-    }
-    // Línea de detención previa al paso de peatones.
-    const stopA = metersToLngLat(ux*74 + px*(-7.2), uy*74 + py*(-7.2));
-    const stopB = metersToLngLat(ux*74 + px*7.2, uy*74 + py*7.2);
-    approachMarkFeatures.push({
-      type: "Feature", properties: { kind: "stop" },
-      geometry: { type: "LineString", coordinates: [stopA,stopB] }
-    });
-  }
-  const approachRoads = { type: "FeatureCollection", features: approachRoadFeatures };
-  const approachSidewalks = { type: "FeatureCollection", features: approachSidewalkFeatures };
-  const approachCurbs = { type: "FeatureCollection", features: approachCurbFeatures };
-  const approachEdges = { type: "FeatureCollection", features: approachEdgeFeatures };
-  const approachMarkings = { type: "FeatureCollection", features: approachMarkFeatures };
-  const approachCrosswalks = { type: "FeatureCollection", features: crosswalkFeatures };
-
+  // Los accesos NO se reconstruyen con rectángulos artificiales.
+  // Se conservan las calzadas, medianas y alineaciones de los ejes OSM
+  // generados arriba en mostoles-road-surfaces. La geometría personalizada
+  // empieza únicamente en el anillo de la glorieta.
   const grassIsland = { type: "FeatureCollection", features: [circleFeature(43.5, "grass")] };
   const innerPlaza = { type: "FeatureCollection", features: [circleFeature(20.5, "plaza")] };
   // Montículo central de hormigón de la glorieta. Se construye en anillos
@@ -567,61 +464,6 @@ function addRoadDetailLayers() {
       if (!map.getLayer(id)) map.addLayer({ ...layer, id, source: id });
     }
   };
-  addOrUpdateGeoJSON("mostoles-roundabout-approach-sidewalks", approachSidewalks, {
-    type: "fill",
-    paint: { "fill-color": "#c9c6bd", "fill-opacity": 1, "fill-outline-color": "#aaa69c" }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-approaches", approachRoads, {
-    type: "fill",
-    paint: { "fill-color": "#747779", "fill-opacity": 1, "fill-outline-color": "#4c5051" }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-approach-curbs", approachCurbs, {
-    type: "line",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#eeeae1", "line-width": 1.8, "line-opacity": 1 }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-approach-edges-casing", approachEdges, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: { "line-color": "#4b5052", "line-width": 3.2, "line-opacity": 0.9 }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-approach-edges", approachEdges, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: { "line-color": "#f8f7f1", "line-width": 1.45, "line-opacity": 0.98 }
-  });
-  // Capa de contorno oscuro: mantiene las líneas legibles sobre el asfalto
-  // incluso con sombras, etiquetas y el antialiasing del móvil.
-  addOrUpdateGeoJSON("mostoles-roundabout-approach-markings-casing", approachMarkings, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": "#4b5052",
-      "line-width": ["match", ["get", "kind"],
-        "stop", ["interpolate", ["linear"], ["zoom"], 15, 4.2, 18, 6.0, 20, 7.0],
-        ["interpolate", ["linear"], ["zoom"], 15, 4.0, 18, 5.5, 20, 6.5]
-      ],
-      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [4.0,1.8]],
-      "line-opacity": 0.95
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-approach-markings", approachMarkings, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": "#fffdf5",
-      "line-width": ["match", ["get", "kind"],
-        "stop", ["interpolate", ["linear"], ["zoom"], 15, 2.8, 18, 4.0, 20, 5.0],
-        ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 3.5, 20, 4.5]
-      ],
-      "line-dasharray": ["match", ["get", "kind"], "stop", [1,0], [4.0,1.8]],
-      "line-opacity": 1
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-crosswalks", approachCrosswalks, {
-    type: "fill",
-    paint: { "fill-color": "#f8f7f1", "fill-opacity": 0.96 }
-  });
   addOrUpdateGeoJSON("mostoles-roundabout-road", roundaboutRoad, {
     type: "fill",
     paint: {
@@ -717,18 +559,6 @@ function addRoadDetailLayers() {
     if (map.getLayer(id)) map.moveLayer(id);
   }
   // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
-  for (const id of [
-    "mostoles-roundabout-approach-sidewalks",
-    "mostoles-roundabout-approaches",
-    "mostoles-roundabout-approach-curbs",
-    "mostoles-roundabout-approach-edges-casing",
-    "mostoles-roundabout-approach-edges",
-    "mostoles-roundabout-road",
-    "mostoles-roundabout-lane-divider",
-    "mostoles-roundabout-approach-markings",
-    "mostoles-roundabout-crosswalks",
-    "mostoles-roundabout-outer-curb"
-  ]) if (map.getLayer(id)) map.moveLayer(id);
   for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider","mostoles-roundabout-approach-markings-casing","mostoles-roundabout-approach-markings"]) if (map.getLayer(id)) map.moveLayer(id);
   // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
   for (const id of [
