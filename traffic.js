@@ -50,10 +50,11 @@ export function createTrafficSystem(map) {
     ctx.fillRect(7, 7, 5, 2); ctx.fillRect(20, 7, 5, 2);
     ctx.fillStyle = "#ed3942";
     ctx.fillRect(7, 53, 5, 2); ctx.fillRect(20, 53, 5, 2);
-    return { width: 32, height: 56, data: ctx.getImageData(0, 0, 64, 112).data };
+    return { width: 64, height: 112, data: ctx.getImageData(0, 0, 64, 112).data };
   }
 
   function ensureLayers() {
+    if (!map.isStyleLoaded()) return false;
     if (!map.getSource(SOURCE)) {
       map.addSource(SOURCE, {
         type: "geojson",
@@ -84,6 +85,7 @@ export function createTrafficSystem(map) {
       });
     }
     map.setLayoutProperty(LAYER, "visibility", enabled ? "visible" : "none");
+    return true;
   }
 
   function readRoutes() {
@@ -247,9 +249,11 @@ export function createTrafficSystem(map) {
   }
 
   map.on("idle", () => {
-    if (!ready && map.getSource("openmaptiles")) {
-      try { ensureLayers(); if (readRoutes()) publish(); } catch (error) {
-        console.warn("No se pudo iniciar el tráfico ambiental", error);
+    if (!ready) {
+      try {
+        if (ensureLayers() && readRoutes()) publish();
+      } catch (error) {
+        console.error("No se pudo iniciar el tráfico ambiental", error);
       }
     }
   });
@@ -260,7 +264,11 @@ export function createTrafficSystem(map) {
         retryElapsed += dt;
         if (retryElapsed >= 2.5) {
           retryElapsed = 0;
-          try { ensureLayers(); if (readRoutes()) publish(); } catch (_) {}
+          try {
+            if (ensureLayers() && readRoutes()) publish();
+          } catch (error) {
+            console.error("Error al reintentar el tráfico ambiental", error);
+          }
         }
         return;
       }
