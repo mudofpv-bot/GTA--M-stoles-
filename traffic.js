@@ -19,7 +19,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   // Radio de cada carril circular: exterior, central e interior.
   const laneRadii = [58.5, 52.5, 46.5];
   const spriteNames = ["gta-traffic-white","gta-traffic-blue","gta-traffic-red","gta-traffic-dark"];
-  const pedestrianSprite = "gta-pedestrian";
+  const pedestrianSpriteNames = ["gta-pedestrian-0","gta-pedestrian-1","gta-pedestrian-2","gta-pedestrian-3"];
   const pedestrianSource = "gta-ambient-pedestrians-source";
   const pedestrianLayer = "gta-ambient-pedestrians";
   let pedestrians = [];
@@ -55,45 +55,40 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
  
-  function makePedestrianSprite() {
-    // Peatón vertical de cuerpo completo, dibujado en alta resolución.
-    // La orientación se mantiene respecto a la pantalla para evitar que parezca
-    // tumbado o convertido en una bicicleta al girar la cámara.
+  function makePedestrianSprite(frame = 0) {
+    // Cuatro poses alternas para un ciclo de caminata visible desde la cámara.
     const canvas = document.createElement("canvas");
     canvas.width = 64; canvas.height = 96;
     const ctx = canvas.getContext("2d");
     ctx.scale(2,2);
+    const swing = [0, 1, 0, -1][frame % 4];
 
-    // Sombra y zapatos.
     ctx.fillStyle = "rgba(0,0,0,.24)";
     ctx.beginPath(); ctx.ellipse(16,44,9,3,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#18212a";
-    ctx.beginPath(); ctx.roundRect(8,39,7,4,2); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(17,39,7,4,2); ctx.fill();
 
-    // Piernas separadas, pantalón oscuro.
-    ctx.fillStyle = "#263342";
-    ctx.beginPath(); ctx.roundRect(10,27,6,14,2.5); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(17,27,6,14,2.5); ctx.fill();
-
-    // Brazos, con manos visibles y postura natural.
-    ctx.strokeStyle = "#d9aa87";
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = "round";
+    // Piernas articuladas: se alterna el avance de cada pie.
+    ctx.strokeStyle = "#263342"; ctx.lineWidth = 5; ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(10,17); ctx.lineTo(6.5,27);
-    ctx.moveTo(22,17); ctx.lineTo(25.5,27);
+    ctx.moveTo(14,27); ctx.lineTo(14 - swing*3,37); ctx.lineTo(11 - swing*5,41);
+    ctx.moveTo(18,27); ctx.lineTo(18 + swing*3,37); ctx.lineTo(21 + swing*5,41);
+    ctx.stroke();
+    ctx.fillStyle = "#18212a";
+    ctx.beginPath(); ctx.roundRect(7 - swing*5,39,8,4,2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(17 + swing*5,39,8,4,2); ctx.fill();
+
+    // Brazos oscilan en sentido contrario a las piernas.
+    ctx.strokeStyle = "#d9aa87"; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(10,17); ctx.lineTo(6 + swing*2,25 - swing*1.5);
+    ctx.moveTo(22,17); ctx.lineTo(26 - swing*2,25 + swing*1.5);
     ctx.stroke();
 
-    // Chaqueta y cuello.
     ctx.fillStyle = "#263f55";
     ctx.beginPath(); ctx.roundRect(9,14,14,16,4); ctx.fill();
-    ctx.fillStyle = "#e5e9e9";
-    ctx.fillRect(14,14,4,3);
+    ctx.fillStyle = "#e5e9e9"; ctx.fillRect(14,14,4,3);
     ctx.fillStyle = "#d9aa87";
     ctx.beginPath(); ctx.roundRect(14,11,4,5,1.5); ctx.fill();
 
-    // Cabeza y pelo, con rasgos contrastados para reconocer la silueta.
     ctx.fillStyle = "#26303a";
     ctx.beginPath(); ctx.arc(16,7.5,6,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = "#e8bd98";
@@ -124,11 +119,13 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       paint:{"icon-opacity":0.97}
     });
     if (!map.getSource(pedestrianSource)) map.addSource(pedestrianSource,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-    if (!map.hasImage(pedestrianSprite)) map.addImage(pedestrianSprite,makePedestrianSprite(),{pixelRatio:2});
+    for(let frame=0;frame<4;frame++) {
+      if(!map.hasImage(pedestrianSpriteNames[frame])) map.addImage(pedestrianSpriteNames[frame],makePedestrianSprite(frame),{pixelRatio:2});
+    }
     if (!map.getLayer(pedestrianLayer)) map.addLayer({
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
-        "icon-image":pedestrianSprite,
+        "icon-image":["get","sprite"],
         "icon-size":["interpolate",["linear"],["zoom"],16,1.45,18,1.7,20,1.95,21,2.05],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
@@ -250,6 +247,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
           progress:18+n*48+Math.random()*12,
           direction:n===0?1:-1,
           speed:0.65+Math.random()*0.35,
+          walkFrame:Math.floor(Math.random()*4),walkElapsed:Math.random()*0.12,
           u,perp
         });
       }
@@ -263,7 +261,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       const east=person.u[0]*radial+person.perp[0]*person.side*8.5;
       const north=person.u[1]*radial+person.perp[1]*person.side*8.5;
       const bearing=(Math.atan2(person.u[0]*person.direction,person.u[1]*person.direction)*180/Math.PI+360)%360;
-      return {type:"Feature",properties:{bearing},geometry:{type:"Point",coordinates:toLL(east,north)}};
+      return {type:"Feature",properties:{bearing,sprite:pedestrianSpriteNames[person.walkFrame]},geometry:{type:"Point",coordinates:toLL(east,north)}};
     });
     map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
   }
@@ -271,11 +269,13 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   function updatePedestrians(dt) {
     for(const person of pedestrians) {
       person.progress+=person.speed*dt*person.direction;
+      person.walkElapsed+=dt;
+      if(person.walkElapsed>=0.14){person.walkElapsed-=0.14;person.walkFrame=(person.walkFrame+1)%4;}
       if(person.progress>100){person.progress=100;person.direction=-1;}
       if(person.progress<0){person.progress=0;person.direction=1;}
     }
     pedestrianElapsed+=dt;
-    if(pedestrianElapsed>=0.1){pedestrianElapsed=0;publishPedestrians();}
+    if(pedestrianElapsed>=0.08){pedestrianElapsed=0;publishPedestrians();}
   }
 
   function publish() {
