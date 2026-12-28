@@ -1,10 +1,11 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261228-89";
+import { createTrafficSystem } from "./traffic.js?v=20261228-93";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
 const start = { lng: -3.85091, lat: 40.31747 };
 const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
+const ROUNDABOUT_BUILDING_CLEARANCE = 76;
 
 const map = new maplibregl.Map({
   container: "map",
@@ -53,7 +54,7 @@ function addMinimapCollisionLayer() {
     minzoom: 13,
     // La misma exclusión que la capa visual: la isla central no contiene
     // edificios y tampoco debe generar colisiones invisibles.
-    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: [-3.850021, 40.316936] }]], 60],
+    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: [-3.850021, 40.316936] } ]], ROUNDABOUT_BUILDING_CLEARANCE],
     paint: {
       "fill-color": "#000000",
       "fill-opacity": 0.01
@@ -189,6 +190,25 @@ function addRoadDetailLayers() {
     }));
   });
   const markingData = { type: "FeatureCollection", features: markingFeatures };
+  const roadEdgeFeatures = sourceFeatures.flatMap(feature => {
+    const props = feature.properties || {};
+    const cls = String(props.class || props.subclass || "").toLowerCase();
+    const halfWidth = roadWidths[cls] ? roadWidths[cls] / 2 - 0.28 : 0;
+    if (halfWidth < 1.7 || !feature.geometry) return [];
+    const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
+      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
+    return lines.flatMap(line => {
+      if (!Array.isArray(line) || line.length < 2) return [];
+      const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      if (clean.length < 2) return [];
+      const edge = offsetLine(clean, halfWidth);
+      return [edge.left, edge.right].map(coordinates => ({
+        type: "Feature", properties: { roadClass: cls },
+        geometry: { type: "LineString", coordinates }
+      }));
+    });
+  });
+  const roadEdgeData = { type: "FeatureCollection", features: roadEdgeFeatures };
 
   if (!map.getSource("mostoles-sidewalk-surfaces")) {
     map.addSource("mostoles-sidewalk-surfaces", { type: "geojson", data: sidewalkData });
@@ -259,6 +279,30 @@ function addRoadDetailLayers() {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
     }
   }
+
+  if (!map.getSource("mostoles-road-edges")) {
+    map.addSource("mostoles-road-edges", { type: "geojson", data: roadEdgeData });
+  } else {
+    map.getSource("mostoles-road-edges").setData(roadEdgeData);
+  }
+  if (!map.getLayer("mostoles-road-edges-casing")) map.addLayer({
+    id: "mostoles-road-edges-casing", type: "line", source: "mostoles-road-edges",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#4b5052",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.5, 18, 2.5, 21, 3.2],
+      "line-opacity": 0.62
+    }
+  });
+  if (!map.getLayer("mostoles-road-edges")) map.addLayer({
+    id: "mostoles-road-edges", type: "line", source: "mostoles-road-edges",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#f8f7f1",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.75, 18, 1.25, 21, 1.65],
+      "line-opacity": 0.88
+    }
+  });
 
   // Glorieta real de referencia en C. Simón Hernández.
   // El punto de salida permanece al norte de la glorieta; el centro se ha
@@ -669,8 +713,9 @@ function addRoadDetailLayers() {
   // de los edificios 3D. Las etiquetas se recuperan al final.
   if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
   if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
-  if (map.getLayer("mostoles-road-markings-casing")) map.moveLayer("mostoles-road-markings-casing");
-  if (map.getLayer("mostoles-road-markings")) map.moveLayer("mostoles-road-markings");
+  for (const id of ["mostoles-road-edges-casing","mostoles-road-edges","mostoles-road-markings-casing","mostoles-road-markings"]) {
+    if (map.getLayer(id)) map.moveLayer(id);
+  }
   // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
   for (const id of [
     "mostoles-roundabout-approach-sidewalks",
@@ -718,7 +763,7 @@ function add3DBuildings() {
   // Evitar que las extrusiones de edificios invadan la glorieta:
   // el círculo central está reservado para la isleta ajardinada y la fuente.
   const islandCenter = [-3.850021, 40.316936];
-  const islandRadius = 60;
+  const islandRadius = ROUNDABOUT_BUILDING_CLEARANCE;
   const islandRing = [];
   for (let i = 0; i <= 64; i++) {
     const angle = (i / 64) * Math.PI * 2;
@@ -1190,7 +1235,7 @@ function hitsBuilding(lat, lng, direction) {
   const roundaboutNorth = (lat - 40.316936) * 111320;
   const roundaboutEast = (lng + 3.850021) * 111320 *
     Math.cos(40.316936 * Math.PI / 180);
-  if (Math.hypot(roundaboutNorth, roundaboutEast) < 60) return false;
+  if (Math.hypot(roundaboutNorth, roundaboutEast) < ROUNDABOUT_BUILDING_CLEARANCE) return false;
 
   // Consultar las huellas en el minimapa cenital evita falsos positivos
   // causados por las fachadas 3D y la perspectiva de la cámara principal.
