@@ -121,3 +121,19 @@ html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter
 }
 .traffic-toggle:active{background:#b9e34b;transform:scale(.95)}
 @media(max-width:600px){.traffic-toggle{right:14px;bottom:213px;width:39px;height:39px;font-size:18px}}
+
+
+/* Evitar que Android seleccione los símbolos de los mandos al mantener pulsado. */
+html, body, #map, #map *, .hud, .hud *, .controls, .controls *, .top-actions, .top-actions *,
+.traffic-toggle, .help-toggle, .help, .help *, .map-picker, .map-picker * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+button, .controls button {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  touch-action: none;
+}
