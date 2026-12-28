@@ -190,13 +190,14 @@ function addRoadDetailLayers() {
   // Pasos peatonales: las vías OSM etiquetadas como footway/crossing
   // se convierten en bandas blancas transversales, no en líneas de acera.
   const crosswalkFeatures = [];
+  const markingOrigin = [-3.850021,40.316936];
   const toLocal = ([lng,lat]) => [
-    (lng - roundaboutCenter[0]) * 111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180),
-    (lat - roundaboutCenter[1]) * 111320
+    (lng - markingOrigin[0]) * 111320 * Math.cos(markingOrigin[1] * Math.PI / 180),
+    (lat - markingOrigin[1]) * 111320
   ];
   const fromLocal = ([east,north]) => [
-    roundaboutCenter[0] + east / (111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180)),
-    roundaboutCenter[1] + north / 111320
+    markingOrigin[0] + east / (111320 * Math.cos(markingOrigin[1] * Math.PI / 180)),
+    markingOrigin[1] + north / 111320
   ];
   for (const feature of sourceFeatures) {
     const props = feature.properties || {};
