@@ -74,7 +74,7 @@ export function createTrafficSystem(map) {
         minzoom: 14.5,
         layout: {
           "icon-image": ["get", "sprite"],
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.66, 17, 1.12, 20, 1.35],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 1.05, 17, 1.65, 20, 1.95],
           "icon-rotate": ["get", "bearing"],
           "icon-rotation-alignment": "map",
           "icon-pitch-alignment": "map",
@@ -117,7 +117,11 @@ export function createTrafficSystem(map) {
         for (let i = 1; i < points.length; i++) cumulative.push(cumulative[i - 1] + distanceBetween(points[i - 1], points[i]));
         const length = cumulative[cumulative.length - 1];
         if (length < 38) continue;
-        found.push({ points, cumulative, length, cls });
+        const oneWayValue = feature.properties?.oneway;
+        const oneWay = oneWayValue === true || oneWayValue === 1 ||
+          ["yes", "true", "1"].includes(String(oneWayValue).toLowerCase());
+        const laneCount = Math.max(1, Math.min(4, Number(feature.properties?.lanes) || (oneWay ? 3 : 2)));
+        found.push({ points, cumulative, length, cls, oneWay, laneCount });
       }
     }
 
@@ -190,17 +194,22 @@ export function createTrafficSystem(map) {
 
     const sprites = ["gta-traffic-white", "gta-traffic-blue", "gta-traffic-red", "gta-traffic-dark"];
     const spawnRoute = routes[0];
-    const spritesToUse = 8;
+    const laneOffsets = spawnRoute.oneWay
+      ? (spawnRoute.laneCount >= 3 ? [3.35, 0, -3.35] : [2.25, -2.25])
+      : [2.15, -2.15];
+    const spritesToUse = spawnRoute.oneWay ? Math.min(9, laneOffsets.length * 3) : 8;
     cars = Array.from({ length: spritesToUse }, (_, i) => {
-      const direction = i % 2 === 0 ? 1 : -1;
-      const offset = 16 + Math.floor(i / 2) * 22;
+      const laneIndex = i % laneOffsets.length;
+      const direction = spawnRoute.oneWay ? 1 : (i % 2 === 0 ? 1 : -1);
+      const offset = 20 + Math.floor(i / laneOffsets.length) * 34;
       const distance = Math.max(2, Math.min(spawnRoute.length - 2,
         spawnRoute.spawnDistance + direction * offset));
       return {
         route: spawnRoute,
         distance,
         direction,
-        speed: 4.0 + (i % 4) * 0.65,
+        laneOffset: spawnRoute.oneWay ? laneOffsets[laneIndex] : (direction > 0 ? 2.15 : -2.15),
+        speed: 5.2 + (i % 4) * 0.7,
         sprite: sprites[i % sprites.length]
       };
     });
@@ -226,7 +235,8 @@ export function createTrafficSystem(map) {
 
     // Mantener cada sentido en su carril: el desplazamiento lateral
     // se calcula respecto al rumbo final del vehículo, no al eje del tile.
-    const laneOffset = direction > 0 ? 2.15 : -2.15;
+    const laneOffset = arguments.length > 3 && Number.isFinite(arguments[3])
+      ? arguments[3] : (direction > 0 ? 2.15 : -2.15);
     const headingRad = bearing * Math.PI / 180;
     const eastOffset = Math.cos(headingRad) * laneOffset;
     const northOffset = -Math.sin(headingRad) * laneOffset;
@@ -238,7 +248,12 @@ export function createTrafficSystem(map) {
   function publish() {
     if (!ready || !map.getSource(SOURCE)) return;
     const features = cars.map(car => {
-      const p = pointAt(car.route, car.distance, car.direction);
+      const p = pointAt(car.route, car.distance, car.direction, car.laneOffset);
+      const [lng, lat] = p.coordinates;
+      const islandNorth = (lat - 40.316936) * 111320;
+      const islandEast = (lng + 3.850021) * 111320 * Math.cos(40.316936 * Math.PI / 180);
+      // Nunca dibujar tráfico sobre la isleta ajardinada ni la fuente.
+      if (Math.hypot(islandNorth, islandEast) < 47) return null;
       return {
         type: "Feature",
         properties: { sprite: car.sprite, bearing: p.bearing },
