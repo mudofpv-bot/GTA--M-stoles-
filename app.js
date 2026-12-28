@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261228-85";
+import { createTrafficSystem } from "./traffic.js?v=20261228-86";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -41,7 +41,7 @@ const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
 let carLayer;
-const trafficSystem = createTrafficSystem(map);
+const trafficSystem = createTrafficSystem(map, () => ({ ...position, heading }));
 
 function addMinimapCollisionLayer() {
   if (!minimap.getSource("openmaptiles") || minimap.getLayer("collision-building-footprints")) return;
