@@ -1,6 +1,6 @@
 // Tráfico ambiental ligero para dar vida a las calles sin cargar el móvil.
 // Los vehículos siguen tramos reales del vector tile de OpenStreetMap.
-export function createTrafficSystem(map) {
+export function createTrafficSystem(map, getPlayerState = () => null) {
   const SOURCE = "gta-ambient-traffic-source";
   const LAYER = "gta-ambient-traffic";
   let routes = [];
@@ -129,15 +129,21 @@ export function createTrafficSystem(map) {
     // Los mosaicos contienen líneas que pueden medir cientos de metros:
     // repartir vehículos por porcentajes de toda la línea los dejaba fuera
     // de la cámara aunque el sistema estuviera activo.
-    const center = map.getCenter();
+    // La cámara mira por delante del Honda. Para el tráfico NO usamos
+    // map.getCenter(): eso seleccionaba calles de la glorieta u otras vías
+    // que aparecen en pantalla, pero no la calzada donde circula el jugador.
+    const player = getPlayerState?.() || {};
+    const target = { lng: Number.isFinite(player.lng) ? player.lng : -3.85091,
+      lat: Number.isFinite(player.lat) ? player.lat : 40.31747 };
+    const playerHeading = Number.isFinite(player.heading) ? player.heading : 135;
     const nearestOnRoute = route => {
-      let best = { distance: Infinity, along: 0 };
+      let best = { distance: Infinity, along: 0, bearing: 0, headingDiff: 180 };
       for (let i = 1; i < route.points.length; i++) {
         const a = route.points[i - 1], b = route.points[i];
-        const latRef = (a[1] + b[1] + center.lat) / 3 * Math.PI / 180;
+        const latRef = (a[1] + b[1] + target.lat) / 2 * Math.PI / 180;
         const toMeters = p => [
-          (p[0] - center.lng) * 111320 * Math.cos(latRef),
-          (p[1] - center.lat) * 111320
+          (p[0] - target.lng) * 111320 * Math.cos(latRef),
+          (p[1] - target.lat) * 111320
         ];
         const pa = toMeters(a), pb = toMeters(b);
         const vx = pb[0] - pa[0], vy = pb[1] - pa[1];
@@ -147,7 +153,10 @@ export function createTrafficSystem(map) {
         const lateral = Math.hypot(dx, dy);
         const segmentLength = route.cumulative[i] - route.cumulative[i - 1];
         const along = route.cumulative[i - 1] + segmentLength * t;
-        if (lateral < best.distance) best = { distance: lateral, along };
+        const bearing = (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360;
+        const rawDiff = Math.abs(((bearing - playerHeading + 540) % 360) - 180);
+        const headingDiff = Math.min(rawDiff, 180 - rawDiff);
+        if (lateral < best.distance) best = { distance: lateral, along, bearing, headingDiff };
       }
       return best;
     };
@@ -155,9 +164,15 @@ export function createTrafficSystem(map) {
       const nearest = nearestOnRoute(route);
       route.spawnDistance = nearest.along;
       route.nearestMeters = nearest.distance;
+      route.headingDiff = nearest.headingDiff;
     }
-    found.sort((a, b) => a.nearestMeters - b.nearestMeters);
-    routes = found.filter(route => route.nearestMeters < 95).slice(0, 8);
+    // Primero la calzada más cercana al Honda y con orientación compatible.
+    found.sort((a, b) =>
+      (a.nearestMeters + a.headingDiff * 0.45) -
+      (b.nearestMeters + b.headingDiff * 0.45));
+    routes = found.filter(route =>
+      route.nearestMeters < 42 && route.headingDiff < 58
+    ).slice(0, 1);
 
     // Respaldo para la zona inicial de Calle Simón Hernández.
     // Si el proveedor vectorial no entrega la capa transportation en los
@@ -194,22 +209,22 @@ export function createTrafficSystem(map) {
 
     const sprites = ["gta-traffic-white", "gta-traffic-blue", "gta-traffic-red", "gta-traffic-dark"];
     const spawnRoute = routes[0];
-    const laneOffsets = spawnRoute.oneWay
-      ? (spawnRoute.laneCount >= 3 ? [3.35, 0, -3.35] : [2.25, -2.25])
-      : [2.15, -2.15];
-    const spritesToUse = spawnRoute.oneWay ? Math.min(9, laneOffsets.length * 3) : 8;
-    cars = Array.from({ length: spritesToUse }, (_, i) => {
-      const laneIndex = i % laneOffsets.length;
+    // En doble sentido, ambos sentidos usan el lado derecho de SU marcha.
+    // El signo anterior invertía también el desplazamiento y colocaba ambos
+    // sentidos en el mismo carril físico.
+    const laneOffset = 1.65;
+    const carsToSpawn = spawnRoute.oneWay ? 6 : 8;
+    cars = Array.from({ length: carsToSpawn }, (_, i) => {
       const direction = spawnRoute.oneWay ? 1 : (i % 2 === 0 ? 1 : -1);
-      const offset = 20 + Math.floor(i / laneOffsets.length) * 34;
-      const distance = Math.max(2, Math.min(spawnRoute.length - 2,
+      const offset = 38 + Math.floor(i / 2) * 43;
+      const distance = Math.max(5, Math.min(spawnRoute.length - 5,
         spawnRoute.spawnDistance + direction * offset));
       return {
         route: spawnRoute,
         distance,
         direction,
-        laneOffset: spawnRoute.oneWay ? laneOffsets[laneIndex] : (direction > 0 ? 2.15 : -2.15),
-        speed: 5.2 + (i % 4) * 0.7,
+        laneOffset: spawnRoute.oneWay ? (i % 3 - 1) * 2.25 : laneOffset,
+        speed: 5.5 + (i % 4) * 0.65,
         sprite: sprites[i % sprites.length]
       };
     });
@@ -236,7 +251,7 @@ export function createTrafficSystem(map) {
     // Mantener cada sentido en su carril: el desplazamiento lateral
     // se calcula respecto al rumbo final del vehículo, no al eje del tile.
     const laneOffset = arguments.length > 3 && Number.isFinite(arguments[3])
-      ? arguments[3] : (direction > 0 ? 2.15 : -2.15);
+      ? arguments[3] : 1.65;
     const headingRad = bearing * Math.PI / 180;
     const eastOffset = Math.cos(headingRad) * laneOffset;
     const northOffset = -Math.sin(headingRad) * laneOffset;
@@ -247,8 +262,12 @@ export function createTrafficSystem(map) {
 
   function publish() {
     if (!ready || !map.getSource(SOURCE)) return;
+    const player = getPlayerState?.();
     const features = cars.map(car => {
       const p = pointAt(car.route, car.distance, car.direction, car.laneOffset);
+      const tooClose = player && Number.isFinite(player.lng) && Number.isFinite(player.lat) &&
+        distanceBetween(p.coordinates, [player.lng, player.lat]) < 7.5;
+      if (tooClose) return null;
       return {
         type: "Feature",
         properties: { sprite: car.sprite, bearing: p.bearing },
@@ -283,14 +302,22 @@ export function createTrafficSystem(map) {
         return;
       }
       if (!enabled) return;
+      const player = getPlayerState?.();
       for (const car of cars) {
-        car.distance += car.speed * dt * car.direction;
-        if (car.distance > car.route.length) {
-          car.distance = car.route.length;
-          car.direction = -1;
-        } else if (car.distance < 0) {
-          car.distance = 0;
-          car.direction = 1;
+        const current = pointAt(car.route, car.distance, car.direction, car.laneOffset);
+        const playerDistance = player && Number.isFinite(player.lng) && Number.isFinite(player.lat)
+          ? distanceBetween(current.coordinates, [player.lng, player.lat]) : Infinity;
+        // No permitir que el tráfico atraviese el Honda: mantiene distancia
+        // de seguridad y reanuda la marcha cuando el jugador se aleja.
+        if (playerDistance > 8.5) {
+          car.distance += car.speed * dt * car.direction;
+        }
+        if (car.distance > car.route.length - 5) {
+          car.distance = car.route.length - 5;
+          car.direction = car.route.oneWay ? 1 : -1;
+        } else if (car.distance < 5) {
+          car.distance = 5;
+          car.direction = car.route.oneWay ? 1 : 1;
         }
       }
       elapsed += dt;
