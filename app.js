@@ -712,9 +712,24 @@ function add3DBuildings() {
   if (!map.getSource("openmaptiles") || map.getLayer("mostoles-3d-buildings")) return;
   const label = map.getStyle().layers.find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+  // Evitar que las extrusiones de edificios invadan la glorieta:
+  // el círculo central está reservado para la isleta ajardinada y la fuente.
+  const islandCenter = [-3.850021, 40.316936];
+  const islandRadius = 46;
+  const islandRing = [];
+  for (let i = 0; i <= 64; i++) {
+    const angle = (i / 64) * Math.PI * 2;
+    const east = Math.cos(angle) * islandRadius;
+    const north = Math.sin(angle) * islandRadius;
+    islandRing.push([
+      islandCenter[0] + east / (111320 * Math.cos(islandCenter[1] * Math.PI / 180)),
+      islandCenter[1] + north / 111320
+    ]);
+  }
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
     type: "fill-extrusion", minzoom: 14,
+    filter: ["!", ["within", { type: "Polygon", coordinates: [islandRing] }]],
     paint: {
       "fill-extrusion-color": "#a9b5bd",
       "fill-extrusion-height": ["coalesce", ["get", "render_height"],
