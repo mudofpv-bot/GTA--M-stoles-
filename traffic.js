@@ -147,7 +147,16 @@ export function createTrafficSystem(map) {
     const north = end[1] - start[1];
     let bearing = (Math.atan2(east, north) * 180 / Math.PI + 360) % 360;
     if (direction < 0) bearing = (bearing + 180) % 360;
-    return { coordinates: [lng, lat], bearing };
+
+    // Mantener cada sentido en su carril: el desplazamiento lateral
+    // se calcula respecto al rumbo final del vehículo, no al eje del tile.
+    const laneOffset = direction > 0 ? 2.15 : -2.15;
+    const headingRad = bearing * Math.PI / 180;
+    const eastOffset = Math.cos(headingRad) * laneOffset;
+    const northOffset = -Math.sin(headingRad) * laneOffset;
+    const adjustedLng = lng + eastOffset / (111320 * Math.cos(lat * Math.PI / 180));
+    const adjustedLat = lat + northOffset / 111320;
+    return { coordinates: [adjustedLng, adjustedLat], bearing };
   }
 
   function publish() {
