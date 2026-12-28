@@ -19,6 +19,11 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   // Radio de cada carril circular: exterior, central e interior.
   const laneRadii = [58.5, 52.5, 46.5];
   const spriteNames = ["gta-traffic-white","gta-traffic-blue","gta-traffic-red","gta-traffic-dark"];
+  const pedestrianSprite = "gta-pedestrian";
+  const pedestrianSource = "gta-ambient-pedestrians-source";
+  const pedestrianLayer = "gta-ambient-pedestrians";
+  let pedestrians = [];
+  let pedestrianElapsed = 0;
   let cars = [];
   let ready = false;
   let enabled = true;
@@ -48,6 +53,23 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     return {width:64,height:112,data:ctx.getImageData(0,0,64,112).data};
   }
 
+ 
+  function makePedestrianSprite() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 32; canvas.height = 48;
+    const ctx = canvas.getContext("2d"); ctx.scale(2,2);
+    ctx.fillStyle = "rgba(0,0,0,.24)";
+    ctx.beginPath(); ctx.ellipse(8,21,5,2.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#e9c9a7";
+    ctx.beginPath(); ctx.arc(8,5,3.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#243746"; ctx.fillRect(5,9,6,9);
+    ctx.fillStyle = "#d9e1e6"; ctx.fillRect(5.5,10,5,2);
+    ctx.strokeStyle = "#18212a"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(6.5,18); ctx.lineTo(5.5,23); ctx.moveTo(9.5,18); ctx.lineTo(11,23);
+    ctx.moveTo(5.5,11); ctx.lineTo(3.5,16); ctx.moveTo(10.5,11); ctx.lineTo(12.5,16); ctx.stroke();
+    return {width:32,height:48,data:ctx.getImageData(0,0,32,48).data};
+  }
+
   function ensureLayers() {
     if (!map.isStyleLoaded()) return false;
     if (!map.getSource(SOURCE)) map.addSource(SOURCE,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
@@ -59,14 +81,28 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.1,17,1.7,20,2.0],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.35,17,2.15,20,2.65,21,2.85],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
       },
       paint:{"icon-opacity":0.97}
     });
+    if (!map.getSource(pedestrianSource)) map.addSource(pedestrianSource,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    if (!map.hasImage(pedestrianSprite)) map.addImage(pedestrianSprite,makePedestrianSprite(),{pixelRatio:2});
+    if (!map.getLayer(pedestrianLayer)) map.addLayer({
+      id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
+      layout:{
+        "icon-image":pedestrianSprite,
+        "icon-size":["interpolate",["linear"],["zoom"],16,0.85,18,1.15,20,1.35],
+        "icon-rotate":["get","bearing"],
+        "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
+        "icon-allow-overlap":true,"icon-ignore-placement":true
+      },
+      paint:{"icon-opacity":0.95}
+    });
     map.setLayoutProperty(LAYER,"visibility",enabled?"visible":"none");
+    map.setLayoutProperty(pedestrianLayer,"visibility",enabled?"visible":"none");
     return true;
   }
 
@@ -146,19 +182,65 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
   function initialiseTraffic() {
     cars=[];
-    // Seis vehículos en la aproximación principal, distribuidos por carriles.
-    for(let lane=0;lane<3;lane++) {
-      const route=buildRoute(mainAngle,lane,1+(lane%3));
-      cars.push(makeCar(route,60+lane*3,spriteNames[(lane+1)%4],7.2+lane*.45));
-      cars.push(makeCar(buildRoute(mainAngle,lane,2+(lane%2)),88+lane*2,spriteNames[(lane+2)%4],7.8+lane*.35));
+    // Un vehículo por combinación de acceso, carril y salida prevista.
+    // Se reparten por toda la ruta y se evita colocar dos coches casi encima.
+    for(let i=0;i<allRoutes.length;i++) {
+      const route=allRoutes[i];
+      let placed=false;
+      for(let attempt=0;attempt<48 && !placed;attempt++) {
+        const progress=28+Math.random()*Math.max(1,route.length-56);
+        const point=pointAt(route,progress);
+        const close=cars.some(other=>{
+          if(other.route.laneIndex!==route.laneIndex) return false;
+          const q=pointAt(other.route,other.progress);
+          return distance([point.east,point.north],[q.east,q.north])<15.5;
+        });
+        if(!close) {
+          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%4],7.2+(i%6)*0.55));
+          placed=true;
+        }
+      }
     }
-    // Más tráfico entrando y circulando desde los otros accesos.
-    for(let i=0;i<18;i++) {
-      const route=chooseRoute();
-      const progress=100+Math.random()*Math.max(1,route.length-130);
-      cars.push(makeCar(route,Math.min(progress,route.length-8),spriteNames[i%4],6.8+(i%5)*.55));
-    }
+    initialisePedestrians();
     ready=true;
+  }
+
+  function initialisePedestrians() {
+    pedestrians=[];
+    for(let arm=0;arm<4;arm++) {
+      const angle=armAngles[arm], u=[Math.cos(angle),Math.sin(angle)], perp=[-u[1],u[0]];
+      for(const side of [-1,1]) for(let n=0;n<2;n++) {
+        pedestrians.push({
+          arm,side,
+          progress:18+n*48+Math.random()*12,
+          direction:n===0?1:-1,
+          speed:0.65+Math.random()*0.35,
+          u,perp
+        });
+      }
+    }
+  }
+
+  function publishPedestrians() {
+    if(!ready||!map.getSource(pedestrianSource)) return;
+    const features=pedestrians.map(person=>{
+      const radial=54+person.progress;
+      const east=person.u[0]*radial+person.perp[0]*person.side*8.5;
+      const north=person.u[1]*radial+person.perp[1]*person.side*8.5;
+      const bearing=(Math.atan2(person.u[0]*person.direction,person.u[1]*person.direction)*180/Math.PI+360)%360;
+      return {type:"Feature",properties:{bearing},geometry:{type:"Point",coordinates:toLL(east,north)}};
+    });
+    map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
+  }
+
+  function updatePedestrians(dt) {
+    for(const person of pedestrians) {
+      person.progress+=person.speed*dt*person.direction;
+      if(person.progress>100){person.progress=100;person.direction=-1;}
+      if(person.progress<0){person.progress=0;person.direction=1;}
+    }
+    pedestrianElapsed+=dt;
+    if(pedestrianElapsed>=0.35){pedestrianElapsed=0;publishPedestrians();}
   }
 
   function publish() {
@@ -180,7 +262,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     const forward=dx*Math.sin(rad)+dy*Math.cos(rad);
     const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
     const headingDiff=Math.abs(((carPoint.bearing-player.heading+540)%360)-180);
-    return forward>0 && forward<13 && Math.abs(lateral)<2.8 && headingDiff<48;
+    const separation=Math.hypot(dx,dy);
+    if(separation<5.2) return true;
+    return forward>0 && forward<16 && Math.abs(lateral)<3.35 && headingDiff<58;
   }
 
   function resetCar(car) {
@@ -192,11 +276,25 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function updateCars(dt) {
-    for(const car of cars) {
-      const p=pointAt(car.route,car.progress);
-      const blocked=playerConflict(car,p);
-      const speed=blocked?0:car.speed;
-      car.progress+=speed*dt;
+    const positions=cars.map(car=>pointAt(car.route,car.progress));
+    for(let i=0;i<cars.length;i++) {
+      const car=cars[i], p=positions[i];
+      let blocked=playerConflict(car,p);
+      if(!blocked) {
+        for(let j=0;j<cars.length;j++) {
+          if(i===j || cars[j].route.laneIndex!==car.route.laneIndex) continue;
+          const q=positions[j];
+          const dx=q.east-p.east,dy=q.north-p.north;
+          const separation=Math.hypot(dx,dy);
+          const rad=p.bearing*Math.PI/180;
+          const forward=dx*Math.sin(rad)+dy*Math.cos(rad);
+          const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
+          if(forward>0 && forward<11 && Math.abs(lateral)<3.1 && separation<12) {
+            blocked=true; break;
+          }
+        }
+      }
+      car.progress+=(blocked?0:car.speed)*dt;
       if(car.progress>=car.route.length-1) resetCar(car);
     }
   }
@@ -221,14 +319,17 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       }
       if(!enabled)return;
       updateCars(dt);
+      updatePedestrians(dt);
       elapsed+=dt;
       if(elapsed>=0.12){elapsed=0;publish();}
     },
     setEnabled(value) {
       enabled=Boolean(value);
       if(map.getLayer(LAYER))map.setLayoutProperty(LAYER,"visibility",enabled?"visible":"none");
+      if(map.getLayer(pedestrianLayer))map.setLayoutProperty(pedestrianLayer,"visibility",enabled?"visible":"none");
     },
     get count(){return cars.length;},
+    get pedestrianCount(){return pedestrians.length;},
     get ready(){return ready;}
   };
 }
