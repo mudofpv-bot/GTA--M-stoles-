@@ -559,7 +559,7 @@ function addRoadDetailLayers() {
     if (map.getLayer(id)) map.moveLayer(id);
   }
   // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
-  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider","mostoles-roundabout-approach-markings-casing","mostoles-roundabout-approach-markings"]) if (map.getLayer(id)) map.moveLayer(id);
+  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider"]) if (map.getLayer(id)) map.moveLayer(id);
   // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
   for (const id of [
     "mostoles-roundabout-grass",
