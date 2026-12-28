@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-104";
+import { createTrafficSystem } from "./traffic.js?v=20261229-105";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -634,41 +634,37 @@ function addRoadDetailLayers() {
     }
   });
 
-  // Retirar la reconstrucción artificial anterior de la glorieta.
-  // La calzada y sus accesos proceden de OSM; solo se conserva una isleta
-  // central compacta para no invadir los carriles ni dejar bordillos falsos.
+  // Recuperar la glorieta completa: calzada anular de tres carriles,
+  // isleta central y elemento escultórico. Se elimina el bordillo artificial
+  // segmentado que provocaba el aro azul/blanco visible en pantalla.
   for (const id of [
     "mostoles-roundabout-road",
     "mostoles-roundabout-lane-divider-casing",
     "mostoles-roundabout-lane-divider",
-    "mostoles-roundabout-outer-curb",
+    "mostoles-roundabout-grass",
     "mostoles-roundabout-inner-plaza",
     "mostoles-roundabout-fountain-hill",
     "mostoles-roundabout-central-feature",
-    "mostoles-roundabout-sculptures",
-    "mostoles-roundabout-curb"
-  ]) if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","none");
-  const compactIsland = {type:"FeatureCollection",features:[circleFeature(39,"grass")]};
-  if (map.getSource("mostoles-roundabout-grass")) {
-    map.getSource("mostoles-roundabout-grass").setData(compactIsland);
-    if (map.getLayer("mostoles-roundabout-grass")) map.setLayoutProperty("mostoles-roundabout-grass","visibility","visible");
+    "mostoles-roundabout-sculptures"
+  ]) if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","visible");
+  for (const id of ["mostoles-roundabout-outer-curb","mostoles-roundabout-curb"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","none");
   }
-  // La isleta y la fuente se dibujan primero. Después se recuperan
-  // las superficies viales OSM por encima: así los accesos reales cortan
-  // la isleta donde corresponde y nunca quedan tapados por el círculo.
-  for (const id of [
-    "mostoles-roundabout-grass"
-  ]) if (map.getLayer(id)) map.moveLayer(id);
+  // Sin contorno duro alrededor del césped: evita que parezca un bordillo elevado.
+  if (map.getLayer("mostoles-roundabout-grass")) {
+    map.setPaintProperty("mostoles-roundabout-grass","fill-outline-color","#557b3d");
+    map.moveLayer("mostoles-roundabout-grass");
+  }
 
-  // Aceras debajo del asfalto; calzadas, bordes y marcas sobre la isleta
-  // para mantener abiertos los accesos y la geometría real de cada entrada.
+  // Aceras debajo de las calzadas. La corona circular se dibuja después
+  // de las superficies OSM para cerrar los huecos de la glorieta; sus
+  // accesos OSM se conservan y las marcas quedan encima.
   if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
   if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
-  for (const id of ["mostoles-road-edges-casing","mostoles-road-edges","mostoles-road-markings-casing","mostoles-road-markings"]) {
+  if (map.getLayer("mostoles-roundabout-road")) map.moveLayer("mostoles-roundabout-road");
+  for (const id of ["mostoles-road-edges-casing","mostoles-road-edges","mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider","mostoles-road-markings-casing","mostoles-road-markings"]) {
     if (map.getLayer(id)) map.moveLayer(id);
   }
-  // Las dos divisiones discontinuas de los tres carriles quedan arriba.
-  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider"]) if (map.getLayer(id)) map.moveLayer(id);
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
@@ -735,9 +731,10 @@ function bringMapDetailsToFront() {
     } else {
       map.moveLayer(layer.id);
     }
-    // Las líneas nativas amarillas del estilo no representan carriles reales.
-    // Las superficies propias ya sustituyen la calzada; conservar solo etiquetas.
-    try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+    // Mantener visibles las carreteras nativas como respaldo continuo.
+    // Las geometrías GeoJSON personalizadas pueden estar incompletas cuando
+    // cambia la tesela visible; ocultar esta capa deja grandes zonas sin calles.
+    try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
   }
 
   // Los nombres de las calles y demás etiquetas permanecen por encima
