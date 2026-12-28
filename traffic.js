@@ -87,8 +87,12 @@ export function createTrafficSystem(map) {
   }
 
   function readRoutes() {
-    if (!map.isStyleLoaded() || !map.getSource("openmaptiles")) return false;
-    const features = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" }) || [];
+    if (!map.isStyleLoaded()) return false;
+    // La ruta alternativa también debe arrancar si el estilo no expone
+    // el source vectorial openmaptiles o tarda en registrarlo.
+    const features = map.getSource("openmaptiles")
+      ? (map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" }) || [])
+      : [];
     const seen = new Set();
     const found = [];
 
