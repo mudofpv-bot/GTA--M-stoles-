@@ -5,19 +5,13 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   const SOURCE = "gta-ambient-traffic-source";
   const LAYER = "gta-ambient-traffic";
   const CENTER = [-3.850021, 40.316936];
-  const START = [-3.85091, 40.31747];
   const M = 111320;
   const LAT = CENTER[1] * Math.PI / 180;
   const COS = Math.cos(LAT);
   const toLL = (e, n) => [CENTER[0] + e / (M * COS), CENTER[1] + n / M];
   const toEN = ([lng, lat]) => [(lng - CENTER[0]) * M * COS, (lat - CENTER[1]) * M];
   const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const startEN = toEN(START);
-  const mainAngle = Math.atan2(startEN[1], startEN[0]);
-  const armAngles = [mainAngle, mainAngle + Math.PI, mainAngle + Math.PI/2, mainAngle - Math.PI/2];
-  const laneOffsets = [-5, 0, 5];
-  // Radio de cada carril circular: exterior, central e interior.
-  const laneRadii = [58.5, 52.5, 46.5];
+  const laneWidth = 1.65;
   const spriteNames = ["gta-traffic-white","gta-traffic-blue","gta-traffic-red","gta-traffic-dark"];
   const pedestrianSpriteNames = ["gta-pedestrian-0","gta-pedestrian-1","gta-pedestrian-2","gta-pedestrian-3","gta-pedestrian-elder-0","gta-pedestrian-elder-1","gta-pedestrian-elder-2","gta-pedestrian-elder-3"];
   const pedestrianSource = "gta-ambient-pedestrians-source";
@@ -195,52 +189,63 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     return true;
   }
 
-  const add = (arr,p) => arr.push(p);
-  function cubic(p0,p1,p2,p3,steps=18) {
-    const out=[];
-    for(let i=1;i<=steps;i++){
-      const t=i/steps, q=1-t;
-      out.push([
-        q*q*q*p0[0]+3*q*q*t*p1[0]+3*q*t*t*p2[0]+t*t*t*p3[0],
-        q*q*q*p0[1]+3*q*q*t*p1[1]+3*q*t*t*p2[1]+t*t*t*p3[1]
-      ]);
-    }
-    return out;
-  }
-  function buildRoute(entryAngle,laneIndex,exitSteps) {
-    const u=[Math.cos(entryAngle),Math.sin(entryAngle)];
-    const perp=[-u[1],u[0]];
-    const off=laneOffsets[laneIndex], radius=laneRadii[laneIndex];
-    const p0=[u[0]*160+perp[0]*off,u[1]*160+perp[1]*off];
-    const p1=[u[0]*76+perp[0]*off,u[1]*76+perp[1]*off];
-    const points=[p0,p1];
-    // Entrada curvada desde el brazo radial al carril circular.
-    const tangent=[-Math.sin(entryAngle),Math.cos(entryAngle)];
-    const ringStart=[u[0]*radius,u[1]*radius];
-    const enter=cubic(p1,[p1[0]-u[0]*12,p1[1]-u[1]*12],
-      [ringStart[0]-tangent[0]*12,ringStart[1]-tangent[1]*12],ringStart);
-    points.push(...enter);
+  // El tráfico usa exclusivamente las líneas reales del layer transportation
+  // de OpenFreeMap/OpenMapTiles. Cada coche se coloca dentro de su carril,
+  // desplazado desde el eje OSM hacia la derecha según su sentido de marcha.
+  let allRoutes = [];
 
-    // La circulación española es antihoraria vista desde arriba.
-    const exitAngle=entryAngle+exitSteps*Math.PI/2;
-    const arcSteps=Math.max(24,Math.round(exitSteps*32));
-    for(let i=1;i<=arcSteps;i++){
-      const angle=entryAngle+(exitAngle-entryAngle)*i/arcSteps;
-      add(points,[Math.cos(angle)*radius,Math.sin(angle)*radius]);
-    }
-    const exitU=[Math.cos(exitAngle),Math.sin(exitAngle)];
-    const exitT=[-Math.sin(exitAngle),Math.cos(exitAngle)];
-    const ringEnd=points[points.length-1];
-    const out=[exitU[0]*76+(-exitU[1])*off,exitU[1]*76+exitU[0]*off];
-    const leave=cubic(ringEnd,
-      [ringEnd[0]+exitT[0]*12,ringEnd[1]+exitT[1]*12],
-      [out[0]-exitU[0]*12,out[1]-exitU[1]*12],out);
-    points.push(...leave);
-    points.push([exitU[0]*160+(-exitU[1])*off,exitU[1]*160+exitU[0]*off]);
+  function buildRoadRoutes() {
+    const features = map.querySourceFeatures("openmaptiles", {sourceLayer:"transportation"}) || [];
+    const routes = [];
+    const seen = new Set();
+    const allowed = new Set(["motorway","trunk","primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"]);
+    for (const feature of features) {
+      const props = feature.properties || {};
+      const cls = String(props.class || props.subclass || "").toLowerCase();
+      if (!allowed.has(cls) || !feature.geometry) continue;
+      if (props.brunnel === "bridge" || props.brunnel === "tunnel") continue;
+      const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
+        feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
+      const onewayValue = String(props.oneway ?? props.one_way ?? "").toLowerCase();
+      const oneWay = ["yes","true","1","-1"].includes(onewayValue);
+      const reverseOnly = onewayValue === "-1";
+      for (const raw of lines) {
+        if (!Array.isArray(raw) || raw.length < 2) continue;
+        let coords = raw.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (coords.length < 2) continue;
+        let points = coords.map(toEN);
+        const length = points.slice(1).reduce((sum,p,i)=>sum+distance(points[i],p),0);
+        if (length < 38) continue;
+        const mid = points[Math.floor(points.length/2)];
+        if (Math.hypot(mid[0],mid[1]) > 650) continue;
 
-    let cumulative=[0];
-    for(let i=1;i<points.length;i++) cumulative.push(cumulative[i-1]+distance(points[i-1],points[i]));
-    return {points,cumulative,length:cumulative[cumulative.length-1],laneIndex};
+        // OSM tiles can repeat the same segment at tile boundaries.
+        const key = cls + ":" + points.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const makeLane = (sourcePoints, side, laneIndex) => {
+          const lane = sourcePoints.map((p,i) => {
+            const prev = sourcePoints[Math.max(0,i-1)];
+            const next = sourcePoints[Math.min(sourcePoints.length-1,i+1)];
+            const dx=next[0]-prev[0], dy=next[1]-prev[1], len=Math.hypot(dx,dy)||1;
+            // Right-hand traffic: right normal of the direction of travel.
+            return [p[0]+(dy/len)*laneWidth*side,p[1]-(dx/len)*laneWidth*side];
+          });
+          let cumulative=[0];
+          for(let i=1;i<lane.length;i++) cumulative.push(cumulative[i-1]+distance(lane[i-1],lane[i]));
+          const laneLength=cumulative[cumulative.length-1];
+          if(laneLength>=34) routes.push({points:lane,cumulative,length:laneLength,laneIndex,roadClass:cls});
+        };
+
+        if (reverseOnly) makeLane(points.slice().reverse(),1,1);
+        else {
+          makeLane(points,1,1);
+          if (!oneWay) makeLane(points.slice().reverse(),1,-1);
+        }
+      }
+    }
+    return routes;
   }
 
   function pointAt(route,progress) {
@@ -255,13 +260,6 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     return {coordinates:toLL(east,north),east,north,bearing};
   }
 
-  const allRoutes=[];
-  for(let arm=0;arm<4;arm++) for(let lane=0;lane<3;lane++) {
-    // Cada vehículo recorre entre una y tres cuartas partes de la glorieta
-    // antes de salir por otro brazo; nunca se teletransporta al final de la recta.
-    for(let exit=1;exit<=3;exit++) allRoutes.push(buildRoute(armAngles[arm],lane,exit));
-  }
-
   function makeCar(route,progress,sprite,speed) {
     return {route,progress,sprite,speed,wait:0};
   }
@@ -271,27 +269,34 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
   function initialiseTraffic() {
     cars=[];
-    // Un vehículo por combinación de acceso, carril y salida prevista.
-    // Se reparten por toda la ruta y se evita colocar dos coches casi encima.
-    for(let i=0;i<allRoutes.length;i++) {
-      const route=allRoutes[i];
+    allRoutes=buildRoadRoutes();
+    if(!allRoutes.length) {
+      console.warn("Tráfico: aún no hay ejes viales OSM cargados.");
+      ready=false;
+      return;
+    }
+    // Densidad distribuida por calles reales, evitando acumulaciones.
+    const target=Math.min(28,Math.max(12,Math.round(allRoutes.length*0.16)));
+    for(let i=0;i<target;i++) {
       let placed=false;
-      for(let attempt=0;attempt<48 && !placed;attempt++) {
-        const progress=28+Math.random()*Math.max(1,route.length-56);
+      for(let attempt=0;attempt<60&&!placed;attempt++) {
+        const route=allRoutes[(i*7+attempt*13)%allRoutes.length];
+        if(route.length<28) continue;
+        const progress=8+Math.random()*Math.max(1,route.length-16);
         const point=pointAt(route,progress);
         const close=cars.some(other=>{
-          if(other.route.laneIndex!==route.laneIndex) return false;
           const q=pointAt(other.route,other.progress);
-          return distance([point.east,point.north],[q.east,q.north])<15.5;
+          return distance([point.east,point.north],[q.east,q.north])<19;
         });
         if(!close) {
-          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%4],7.2+(i%6)*0.55));
+          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%4],6.5+(i%7)*0.55));
           placed=true;
         }
       }
     }
     initialisePedestrians();
-    ready=true;
+    ready=cars.length>0;
+    console.info("Tráfico OSM iniciado:",cars.length,"vehículos en",allRoutes.length,"rutas de carril reales.");
   }
 
   // Los peatones se desplazan por los itinerarios peatonales reales:
@@ -440,9 +445,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function resetCar(car) {
-    const route=chooseRoute();
+    const route=allRoutes[Math.floor(Math.random()*allRoutes.length)];
     car.route=route;
-    car.progress=2+Math.random()*22;
+    car.progress=2+Math.random()*Math.max(1,Math.min(18,route.length-3));
     car.speed=6.8+Math.random()*2.8;
     car.wait=0;
   }
@@ -454,7 +459,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       let blocked=playerConflict(car,p);
       if(!blocked) {
         for(let j=0;j<cars.length;j++) {
-          if(i===j || cars[j].route.laneIndex!==car.route.laneIndex) continue;
+          if(i===j) continue;
           const q=positions[j];
           const dx=q.east-p.east,dy=q.north-p.north;
           const separation=Math.hypot(dx,dy);
