@@ -53,7 +53,7 @@ function addMinimapCollisionLayer() {
     minzoom: 13,
     // La misma exclusión que la capa visual: la isla central no contiene
     // edificios y tampoco debe generar colisiones invisibles.
-    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: [-3.850021, 40.316936] }]], 46],
+    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: [-3.850021, 40.316936] }]], 60],
     paint: {
       "fill-color": "#000000",
       "fill-opacity": 0.01
@@ -718,7 +718,7 @@ function add3DBuildings() {
   // Evitar que las extrusiones de edificios invadan la glorieta:
   // el círculo central está reservado para la isleta ajardinada y la fuente.
   const islandCenter = [-3.850021, 40.316936];
-  const islandRadius = 46;
+  const islandRadius = 60;
   const islandRing = [];
   for (let i = 0; i <= 64; i++) {
     const angle = (i / 64) * Math.PI * 2;
@@ -1185,6 +1185,13 @@ function updateCamera(dt = 1 / 60) {
 }
 
 function hitsBuilding(lat, lng, direction) {
+  // Zona de la glorieta: el antiguo edificio fue retirado del escenario.
+  // Ignorar huellas vectoriales antiguas que el proveedor aún pueda devolver.
+  const roundaboutNorth = (lat - 40.316936) * 111320;
+  const roundaboutEast = (lng + 3.850021) * 111320 *
+    Math.cos(40.316936 * Math.PI / 180);
+  if (Math.hypot(roundaboutNorth, roundaboutEast) < 60) return false;
+
   // Consultar las huellas en el minimapa cenital evita falsos positivos
   // causados por las fachadas 3D y la perspectiva de la cámara principal.
   if (!minimap.loaded() || !minimap.getLayer("collision-building-footprints")) return false;
