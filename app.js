@@ -180,15 +180,57 @@ function addRoadDetailLayers() {
   const markingFeatures = sourceFeatures.flatMap(feature => {
     const props = feature.properties || {};
     const cls = String(props.class || props.subclass || "").toLowerCase();
-    // Incluir también calles residenciales y vías urbanas secundarias:
-    // antes solo se pintaban ejes de vías principales y muchas calles quedaban lisas.
-    if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street"].includes(cls) || !feature.geometry) return [];
+    if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"].includes(cls) || !feature.geometry) return [];
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.filter(line => Array.isArray(line) && line.length > 1).map(line => ({
       type: "Feature", properties: { roadClass: cls }, geometry: { type: "LineString", coordinates: line }
     }));
   });
+  // Pasos peatonales: las vías OSM etiquetadas como footway/crossing
+  // se convierten en bandas blancas transversales, no en líneas de acera.
+  const crosswalkFeatures = [];
+  const toLocal = ([lng,lat]) => [
+    (lng - roundaboutCenter[0]) * 111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180),
+    (lat - roundaboutCenter[1]) * 111320
+  ];
+  const fromLocal = ([east,north]) => [
+    roundaboutCenter[0] + east / (111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180)),
+    roundaboutCenter[1] + north / 111320
+  ];
+  for (const feature of sourceFeatures) {
+    const props = feature.properties || {};
+    const cls = String(props.class || "").toLowerCase();
+    const sub = String(props.subclass || "").toLowerCase();
+    if (cls !== "footway" || !sub.includes("crossing") || !feature.geometry) continue;
+    const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
+      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
+    for (const line of lines) {
+      if (!Array.isArray(line) || line.length < 2) continue;
+      const pts = line.map(toLocal);
+      let total = 0;
+      const lengths = [0];
+      for (let i=1;i<pts.length;i++) { total += Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); lengths.push(total); }
+      if (total < 2 || total > 30) continue;
+      const dx=pts[pts.length-1][0]-pts[0][0], dy=pts[pts.length-1][1]-pts[0][1];
+      const len=Math.hypot(dx,dy)||1, px=-dy/len, py=dx/len;
+      const count=Math.max(4,Math.min(9,Math.floor(total/1.05)));
+      for(let stripe=0;stripe<count;stripe++) {
+        const d=(stripe+.5)*total/count;
+        let seg=1; while(seg<lengths.length-1&&lengths[seg]<d) seg++;
+        const span=lengths[seg]-lengths[seg-1]||1, f=(d-lengths[seg-1])/span;
+        const x=pts[seg-1][0]+(pts[seg][0]-pts[seg-1][0])*f;
+        const y=pts[seg-1][1]+(pts[seg][1]-pts[seg-1][1])*f;
+        const half=2.1;
+        crosswalkFeatures.push({
+          type:"Feature",properties:{kind:"crosswalk"},
+          geometry:{type:"LineString",coordinates:[
+            fromLocal([x-px*half,y-py*half]),fromLocal([x+px*half,y+py*half])
+          ]}
+        });
+      }
+    }
+  }
   const markingData = { type: "FeatureCollection", features: markingFeatures };
   const roadEdgeFeatures = sourceFeatures.flatMap(feature => {
     const props = feature.properties || {};
@@ -275,11 +317,30 @@ function addRoadDetailLayers() {
     });
   } else {
     map.getSource("mostoles-road-markings").setData(markingData);
-    for (const id of ["mostoles-road-markings-casing","mostoles-road-markings"]) {
-      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
-    }
   }
-
+  // Recuperar las capas aunque una actualización de estilo haya conservado
+  // la fuente GeoJSON pero eliminado alguna de sus capas de dibujo.
+  if (!map.getLayer("mostoles-road-markings-casing")) map.addLayer({
+    id:"mostoles-road-markings-casing",type:"line",source:"mostoles-road-markings",
+    layout:{"line-cap":"butt","line-join":"round"},
+    paint:{"line-color":"#45494b","line-width":["interpolate",["linear"],["zoom"],15,2.4,18,3.8,21,5.0],"line-opacity":0.92,"line-dasharray":[3.2,2.0]}
+  });
+  if (!map.getLayer("mostoles-road-markings")) map.addLayer({
+    id:"mostoles-road-markings",type:"line",source:"mostoles-road-markings",
+    layout:{"line-cap":"butt","line-join":"round"},
+    paint:{"line-color":"#fffdf5","line-width":["interpolate",["linear"],["zoom"],15,1.3,18,2.2,21,3.0],"line-opacity":1,"line-dasharray":[3.2,2.0]}
+  });
+  for (const id of ["mostoles-road-markings-casing","mostoles-road-markings"]) {
+    map.setLayoutProperty(id,"visibility","visible");
+  }
+  if (!map.getSource("mostoles-crosswalk-markings")) {
+    map.addSource("mostoles-crosswalk-markings",{type:"geojson",data:{type:"FeatureCollection",features:crosswalkFeatures}});
+  } else map.getSource("mostoles-crosswalk-markings").setData({type:"FeatureCollection",features:crosswalkFeatures});
+  if (!map.getLayer("mostoles-crosswalk-markings")) map.addLayer({
+    id:"mostoles-crosswalk-markings",type:"line",source:"mostoles-crosswalk-markings",
+    layout:{"line-cap":"butt","line-join":"round"},
+    paint:{"line-color":"#fffdf5","line-width":["interpolate",["linear"],["zoom"],15,2.0,18,3.0,21,4.0],"line-opacity":0.98}
+  });
   if (!map.getSource("mostoles-road-edges")) {
     map.addSource("mostoles-road-edges", { type: "geojson", data: roadEdgeData });
   } else {
