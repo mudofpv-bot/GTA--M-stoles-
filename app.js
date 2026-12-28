@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-108";
+import { createTrafficSystem } from "./traffic.js?v=20261229-109";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -23,6 +23,10 @@ const map = new maplibregl.Map({
   renderWorldCopies: false,
   maxTileCacheSize: 24,
   maxPitch: 85,
+  // La cámara principal la controla exclusivamente el juego.
+  // Evita que los gestos de dos dedos conviertan la vista de conducción
+  // en un mapa libre que se puede ampliar/reducir como el minimapa.
+  interactive: false,
 });
 const minimap = new maplibregl.Map({
   container: "minimap",
