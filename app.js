@@ -51,6 +51,9 @@ function addMinimapCollisionLayer() {
     "source-layer": "building",
     type: "fill",
     minzoom: 13,
+    // La misma exclusión que la capa visual: la isla central no contiene
+    // edificios y tampoco debe generar colisiones invisibles.
+    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: [-3.850021, 40.316936] }]], 46],
     paint: {
       "fill-color": "#000000",
       "fill-opacity": 0.01
