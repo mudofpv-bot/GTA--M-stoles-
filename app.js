@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-106";
+import { createTrafficSystem } from "./traffic.js?v=20261229-107";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -133,6 +133,12 @@ function addRoadDetailLayers() {
 
     for (const line of lines) {
       if (!Array.isArray(line) || line.length < 2) continue;
+      const middle = line[Math.floor(line.length/2)];
+      const middleNorth = (middle[1]-40.316936)*111320;
+      const middleEast = (middle[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
+      // En la segunda glorieta no se dibujan superficies, aceras ni bordes
+      // personalizados: allí debe verse exclusivamente el mapa vial original.
+      if (Math.hypot(middleNorth,middleEast)<88) continue;
       const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
       if (clean.length < 2) continue;
       const key = roadClass + ":" + clean.map(p => p[0].toFixed(6) + "," + p[1].toFixed(6)).join("|");
