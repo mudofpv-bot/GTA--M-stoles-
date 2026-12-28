@@ -249,18 +249,13 @@ export function createTrafficSystem(map) {
     if (!ready || !map.getSource(SOURCE)) return;
     const features = cars.map(car => {
       const p = pointAt(car.route, car.distance, car.direction, car.laneOffset);
-      const [lng, lat] = p.coordinates;
-      const islandNorth = (lat - 40.316936) * 111320;
-      const islandEast = (lng + 3.850021) * 111320 * Math.cos(40.316936 * Math.PI / 180);
-      // Nunca dibujar tráfico sobre la isleta ajardinada ni la fuente.
-      if (Math.hypot(islandNorth, islandEast) < 47) return null;
       return {
         type: "Feature",
         properties: { sprite: car.sprite, bearing: p.bearing },
         geometry: { type: "Point", coordinates: p.coordinates }
       };
     });
-    map.getSource(SOURCE).setData({ type: "FeatureCollection", features });
+    map.getSource(SOURCE).setData({ type: "FeatureCollection", features: features.filter(Boolean) });
   }
 
   map.on("idle", () => {
