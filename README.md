@@ -7,6 +7,7 @@ Prototipo web 3D de conducción libre ambientado en Móstoles.
 - Edificios 3D extruidos cuando están disponibles en los datos cartográficos.
 - Vehículo de prueba con movimiento mediante WASD y flechas.
 - Controles táctiles para Android.
+- Tráfico ambiental animado sobre tramos reales de la red vial, activable desde el botón de coche.
 - Cámara en primera y tercera persona.
 - Límite aproximado de movimiento alrededor del municipio.
 
@@ -25,7 +26,7 @@ También puede publicarse como sitio estático en GitHub Pages, Netlify o Cloudf
 Conexión a Internet para cargar MapLibre GL JS y los mapas vectoriales de OpenFreeMap. No se necesita API key para el estilo público usado en este prototipo.
 
 ## Estado y limitaciones
-Esta es una primera prueba técnica, no una recreación completa de GTA Alcorcón. La geometría depende de la cobertura de OpenStreetMap y del proveedor de teselas. El vehículo es un marcador de prueba, no un modelo 3D animado. No incluye peatones, misiones, interiores ni tráfico simulado todavía.
+Esta es una primera prueba técnica, no una recreación completa de GTA Alcorcón. La geometría depende de la cobertura de OpenStreetMap y del proveedor de teselas. El vehículo es un marcador de prueba, no un modelo 3D animado. No incluye peatones, misiones ni interiores todavía. El tráfico ambiental es una simulación visual ligera y no representa circulación real en tiempo real.
 
 Los datos de OpenStreetMap están sujetos a ODbL y requieren atribución. El mapa muestra atribución del proveedor en pantalla.
 
