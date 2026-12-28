@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>GTA Móstoles</title>
   <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261227-46">
+  <link rel="stylesheet" href="style.css?v=20261228-76">
 </head>
 <body>
   <div id="map"></div>
@@ -23,6 +23,7 @@
     <button id="cameraBtn" class="round-action camera-action" aria-label="Vista tercera persona; tocar para cambiar a primera" title="Cambiar cámara"><span class="camera-icon">📷</span><span class="camera-mode-label">3ª</span></button>
     <button id="pauseBtn" class="round-action" aria-label="Pausar" title="Pausar">Ⅱ</button>
   </div>
+  <button id="trafficBtn" class="traffic-toggle" data-active="true" aria-label="Tráfico activado" title="Tráfico activado">🚗</button>
   <header class="hud">
     <div class="brand"><span class="brand-mark">M</span><div><strong>GTA MÓSTOLES</strong><small>PROTOTIPO EXPLORABLE</small></div></div>
     <div class="status"><span class="dot"></span> MÓSTOLES · MADRID</div>
@@ -89,6 +90,6 @@
   <div class="notice" id="notice">Cargando el mapa 3D…</div>
   <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=20261228-75"></script>
+  <script type="module" src="app.js?v=20261228-76"></script>
 </body>
 </html>
