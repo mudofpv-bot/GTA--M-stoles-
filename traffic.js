@@ -73,7 +73,7 @@ export function createTrafficSystem(map) {
         minzoom: 14.5,
         layout: {
           "icon-image": ["get", "sprite"],
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.28, 17, 0.48, 20, 0.62],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.38, 17, 0.68, 20, 0.82],
           "icon-rotate": ["get", "bearing"],
           "icon-rotation-alignment": "map",
           "icon-pitch-alignment": "map",
@@ -115,19 +115,55 @@ export function createTrafficSystem(map) {
       }
     }
 
-    // Priorizar tramos largos para evitar que los coches inviertan cada pocos metros.
-    found.sort((a, b) => b.length - a.length);
-    routes = found.slice(0, 16);
+    // Elegir primero los tramos más próximos al coche del jugador.
+    // Los mosaicos contienen líneas que pueden medir cientos de metros:
+    // repartir vehículos por porcentajes de toda la línea los dejaba fuera
+    // de la cámara aunque el sistema estuviera activo.
+    const center = map.getCenter();
+    const nearestOnRoute = route => {
+      let best = { distance: Infinity, along: 0 };
+      for (let i = 1; i < route.points.length; i++) {
+        const a = route.points[i - 1], b = route.points[i];
+        const latRef = (a[1] + b[1] + center.lat) / 3 * Math.PI / 180;
+        const toMeters = p => [
+          (p[0] - center.lng) * 111320 * Math.cos(latRef),
+          (p[1] - center.lat) * 111320
+        ];
+        const pa = toMeters(a), pb = toMeters(b);
+        const vx = pb[0] - pa[0], vy = pb[1] - pa[1];
+        const denom = vx * vx + vy * vy || 1;
+        const t = Math.max(0, Math.min(1, -(pa[0] * vx + pa[1] * vy) / denom));
+        const dx = pa[0] + vx * t, dy = pa[1] + vy * t;
+        const lateral = Math.hypot(dx, dy);
+        const segmentLength = route.cumulative[i] - route.cumulative[i - 1];
+        const along = route.cumulative[i - 1] + segmentLength * t;
+        if (lateral < best.distance) best = { distance: lateral, along };
+      }
+      return best;
+    };
+    for (const route of found) {
+      const nearest = nearestOnRoute(route);
+      route.spawnDistance = nearest.along;
+      route.nearestMeters = nearest.distance;
+    }
+    found.sort((a, b) => a.nearestMeters - b.nearestMeters);
+    routes = found.filter(route => route.nearestMeters < 450).slice(0, 16);
     if (!routes.length) return false;
 
     const sprites = ["gta-traffic-white", "gta-traffic-blue", "gta-traffic-red", "gta-traffic-dark"];
-    cars = routes.slice(0, 14).map((route, i) => ({
-      route,
-      distance: route.length * (0.18 + (i % 5) * 0.14),
-      direction: i % 3 === 0 ? -1 : 1,
-      speed: 2.8 + (i % 4) * 0.48,
-      sprite: sprites[i % sprites.length]
-    }));
+    cars = routes.slice(0, 12).map((route, i) => {
+      const direction = i % 2 === 0 ? 1 : -1;
+      const offset = 12 + (i % 4) * 13;
+      const distance = Math.max(2, Math.min(route.length - 2,
+        route.spawnDistance + direction * offset));
+      return {
+        route,
+        distance,
+        direction,
+        speed: 4.0 + (i % 4) * 0.65,
+        sprite: sprites[i % sprites.length]
+      };
+    });
     ready = true;
     return true;
   }
