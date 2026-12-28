@@ -136,6 +136,10 @@ function addRoadDetailLayers() {
 
     for (const line of lines) {
       if (!Array.isArray(line) || line.length < 2) continue;
+      const middle = line[Math.floor(line.length/2)];
+      const middleNorth = (middle[1]-40.316936)*111320;
+      const middleEast = (middle[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
+      const nearRoundabout = Math.hypot(middleNorth,middleEast)<88;
       const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
       if (clean.length < 2) continue;
       const key = roadClass + ":" + clean.map(p => p[0].toFixed(6) + "," + p[1].toFixed(6)).join("|");
@@ -151,7 +155,7 @@ function addRoadDetailLayers() {
 
       // Aceras en calles urbanas. No se generan en caminos, carriles bici
       // ni vías peatonales para evitar duplicar su propia superficie.
-      if (["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
+      if (nearRoundabout || ["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
       const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 2.2 :
         ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.8 : 1.4;
       const offsets = offsetLine(clean, width / 2 + sidewalkWidth / 2);
@@ -181,6 +185,14 @@ function addRoadDetailLayers() {
     const props = feature.properties || {};
     const cls = String(props.class || props.subclass || "").toLowerCase();
     if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"].includes(cls) || !feature.geometry) return [];
+    const sampleLine = feature.geometry.type === "LineString" ? feature.geometry.coordinates :
+      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates[0] : [];
+    if (sampleLine?.length) {
+      const mid = sampleLine[Math.floor(sampleLine.length/2)];
+      const north = (mid[1]-40.316936)*111320;
+      const east = (mid[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
+      if (Math.hypot(north,east)<88) return [];
+    }
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.filter(line => Array.isArray(line) && line.length > 1).map(line => ({
@@ -238,6 +250,14 @@ function addRoadDetailLayers() {
     const cls = String(props.class || props.subclass || "").toLowerCase();
     const halfWidth = roadWidths[cls] ? roadWidths[cls] / 2 - 0.28 : 0;
     if (halfWidth < 1.7 || !feature.geometry) return [];
+    const sampleLine = feature.geometry.type === "LineString" ? feature.geometry.coordinates :
+      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates[0] : [];
+    if (sampleLine?.length) {
+      const mid = sampleLine[Math.floor(sampleLine.length/2)];
+      const north = (mid[1]-40.316936)*111320;
+      const east = (mid[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
+      if (Math.hypot(north,east)<88) return [];
+    }
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.flatMap(line => {
@@ -614,16 +634,30 @@ function addRoadDetailLayers() {
     }
   });
 
-  // La isleta y la fuente se dibujan primero. Después se recuperan
-  // las superficies viales OSM por encima: así los accesos reales cortan
-  // la isleta donde corresponde y nunca quedan tapados por el círculo.
+  // Retirar la reconstrucción artificial anterior de la glorieta.
+  // La calzada y sus accesos proceden de OSM; solo se conserva una isleta
+  // central compacta para no invadir los carriles ni dejar bordillos falsos.
   for (const id of [
-    "mostoles-roundabout-grass",
+    "mostoles-roundabout-road",
+    "mostoles-roundabout-lane-divider-casing",
+    "mostoles-roundabout-lane-divider",
+    "mostoles-roundabout-outer-curb",
     "mostoles-roundabout-inner-plaza",
     "mostoles-roundabout-fountain-hill",
     "mostoles-roundabout-central-feature",
     "mostoles-roundabout-sculptures",
     "mostoles-roundabout-curb"
+  ]) if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","none");
+  const compactIsland = {type:"FeatureCollection",features:[circleFeature(39,"grass")]};
+  if (map.getSource("mostoles-roundabout-grass")) {
+    map.getSource("mostoles-roundabout-grass").setData(compactIsland);
+    if (map.getLayer("mostoles-roundabout-grass")) map.setLayoutProperty("mostoles-roundabout-grass","visibility","visible");
+  }
+  // La isleta y la fuente se dibujan primero. Después se recuperan
+  // las superficies viales OSM por encima: así los accesos reales cortan
+  // la isleta donde corresponde y nunca quedan tapados por el círculo.
+  for (const id of [
+    "mostoles-roundabout-grass"
   ]) if (map.getLayer(id)) map.moveLayer(id);
 
   // Aceras debajo del asfalto; calzadas, bordes y marcas sobre la isleta
@@ -1212,7 +1246,7 @@ function move(dt) {
   const currentEast = (position.lng - islandCenter.lng) *
     111320 * Math.cos(islandCenter.lat * Math.PI / 180);
   const currentIslandDistance = Math.hypot(currentNorth, currentEast);
-  const enteringGrassIsland = nextIslandDistance < 44.5 &&
+  const enteringGrassIsland = nextIslandDistance < 39.5 &&
     nextIslandDistance < currentIslandDistance;
 
   // Las consultas de colisión al mapa son costosas en móviles.
