@@ -729,7 +729,7 @@ function add3DBuildings() {
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
     type: "fill-extrusion", minzoom: 14,
-    filter: ["!", ["within", { type: "Polygon", coordinates: [islandRing] }]],
+    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: islandCenter }]], islandRadius],
     paint: {
       "fill-extrusion-color": "#a9b5bd",
       "fill-extrusion-height": ["coalesce", ["get", "render_height"],
