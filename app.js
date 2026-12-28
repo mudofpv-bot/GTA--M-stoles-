@@ -552,16 +552,9 @@ function addRoadDetailLayers() {
     }
   });
 
-  // Colocar aceras debajo del asfalto y ambas superficies por encima
-  // de los edificios 3D. Las etiquetas se recuperan al final.
-  if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
-  if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
-  for (const id of ["mostoles-road-edges-casing","mostoles-road-edges","mostoles-road-markings-casing","mostoles-road-markings"]) {
-    if (map.getLayer(id)) map.moveLayer(id);
-  }
-  // Primero el anillo de asfalto y sus marcas; después la isleta y bordillos.
-  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider"]) if (map.getLayer(id)) map.moveLayer(id);
-  // Isleta, plaza y bordillo se dibujan encima de la calzada circular.
+  // La isleta y la fuente se dibujan primero. Después se recuperan
+  // las superficies viales OSM por encima: así los accesos reales cortan
+  // la isleta donde corresponde y nunca quedan tapados por el círculo.
   for (const id of [
     "mostoles-roundabout-grass",
     "mostoles-roundabout-inner-plaza",
@@ -570,6 +563,16 @@ function addRoadDetailLayers() {
     "mostoles-roundabout-sculptures",
     "mostoles-roundabout-curb"
   ]) if (map.getLayer(id)) map.moveLayer(id);
+
+  // Aceras debajo del asfalto; calzadas, bordes y marcas sobre la isleta
+  // para mantener abiertos los accesos y la geometría real de cada entrada.
+  if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
+  if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
+  for (const id of ["mostoles-road-edges-casing","mostoles-road-edges","mostoles-road-markings-casing","mostoles-road-markings"]) {
+    if (map.getLayer(id)) map.moveLayer(id);
+  }
+  // Las dos divisiones discontinuas de los tres carriles quedan arriba.
+  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider"]) if (map.getLayer(id)) map.moveLayer(id);
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
