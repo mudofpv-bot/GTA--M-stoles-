@@ -1427,3 +1427,13 @@ if(helpToggle&&helpPanel){
   document.getElementById("helpClose")?.addEventListener("click",closeHelp);
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closeHelp();});
 }
+
+
+// Los controles del juego no deben abrir el menú nativo de selección/copia de Android.
+const gameControlSelector = ".controls, .controls *, .top-actions, .top-actions *, .traffic-toggle, .help-toggle, .help, .help *, .map-picker, .map-picker *";
+document.addEventListener("contextmenu", (event) => {
+  if (event.target instanceof Element && event.target.closest(gameControlSelector)) event.preventDefault();
+}, { capture: true });
+document.addEventListener("selectstart", (event) => {
+  if (event.target instanceof Element && event.target.closest(gameControlSelector)) event.preventDefault();
+}, { capture: true });
