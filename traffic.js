@@ -294,32 +294,108 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     ready=true;
   }
 
+  // Los peatones se desplazan por los itinerarios peatonales reales:
+  // aceras paralelas a los ejes OSM y pasos peatonales etiquetados.
+  let pedestrianRoutes = [];
+  function buildPedestrianRoutes() {
+    const features = map.querySourceFeatures("openmaptiles", {sourceLayer:"transportation"}) || [];
+    const routes = [];
+    const seen = new Set();
+    const roadWidths = {
+      primary:9.5, secondary:8.5, tertiary:7.5, minor:6.5,
+      street:6.5, residential:6.2, unclassified:6, living_street:5.2, service:4.2
+    };
+    function offsetPath(line, offset) {
+      const left=[], right=[];
+      for(let i=0;i<line.length;i++) {
+        const p=line[i], prev=line[Math.max(0,i-1)], next=line[Math.min(line.length-1,i+1)];
+        const lat=p[1]*Math.PI/180, cos=Math.max(.1,Math.cos(lat));
+        const dx=(next[0]-prev[0])*M*cos, dy=(next[1]-prev[1])*M;
+        const len=Math.hypot(dx,dy)||1, ox=-(dy/len)*offset, oy=(dx/len)*offset;
+        left.push([p[0]+ox/(M*cos),p[1]+oy/M]);
+        right.push([p[0]-ox/(M*cos),p[1]-oy/M]);
+      }
+      return [left,right];
+    }
+    function addRoute(line,key) {
+      if(!Array.isArray(line)||line.length<2) return;
+      const clean=line.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+      if(clean.length<2) return;
+      const signature=key+":"+clean.map(p=>p[0].toFixed(6)+","+p[1].toFixed(6)).join("|");
+      if(seen.has(signature)) return;
+      seen.add(signature);
+      const points=clean.map(toEN);
+      let cumulative=[0];
+      for(let i=1;i<points.length;i++) cumulative.push(cumulative[i-1]+distance(points[i-1],points[i]));
+      const length=cumulative[cumulative.length-1];
+      if(length<9) return;
+      const midpoint=points[Math.floor(points.length/2)];
+      if(Math.hypot(midpoint[0],midpoint[1])>330) return;
+      routes.push({points,cumulative,length});
+    }
+    for(const feature of features) {
+      const props=feature.properties||{};
+      const cls=String(props.class||props.subclass||"").toLowerCase();
+      const lines=feature.geometry?.type==="LineString"?[feature.geometry.coordinates]:
+        feature.geometry?.type==="MultiLineString"?feature.geometry.coordinates:[];
+      if(!lines.length) continue;
+      // Footways/crossings are already pedestrian geometry in OSM.
+      if(cls==="footway"||cls==="path"||cls==="pedestrian"||String(props.subclass||"").includes("crossing")) {
+        for(const line of lines) addRoute(line,"foot:"+cls+":"+String(props.subclass||""));
+        continue;
+      }
+      const width=roadWidths[cls];
+      if(!width) continue;
+      const sidewalkWidth=["primary","secondary"].includes(cls)?2.2:
+        ["tertiary","minor","street","residential","unclassified"].includes(cls)?1.8:1.4;
+      for(const line of lines) {
+        if(!Array.isArray(line)||line.length<2) continue;
+        const [left,right]=offsetPath(line,width/2+sidewalkWidth/2);
+        addRoute(left,"sidewalk:L:"+cls);
+        addRoute(right,"sidewalk:R:"+cls);
+      }
+    }
+    pedestrianRoutes=routes;
+    return routes.length;
+  }
+
   function initialisePedestrians() {
     pedestrians=[];
-    for(let arm=0;arm<4;arm++) {
-      const angle=armAngles[arm], u=[Math.cos(angle),Math.sin(angle)], perp=[-u[1],u[0]];
-      for(const side of [-1,1]) for(let n=0;n<2;n++) {
-        pedestrians.push({
-          arm,side,
-          progress:18+n*48+Math.random()*12,
-          direction:n===0?1:-1,
-          speed:0.65+Math.random()*0.35,
-          walkFrame:Math.floor(Math.random()*4),walkElapsed:Math.random()*0.12,
-          kind:Math.random()<0.28?"elderly":"adult",
-          u,perp
-        });
-      }
+    const routeCount=buildPedestrianRoutes();
+    if(!routeCount) {
+      console.warn("No se han encontrado itinerarios peatonales OSM en las teselas cargadas.");
+      return;
+    }
+    const targetCount=Math.min(24,Math.max(12,routeCount));
+    for(let i=0;i<targetCount;i++) {
+      const route=pedestrianRoutes[i%pedestrianRoutes.length];
+      const margin=Math.min(4,route.length*.12);
+      const progress=margin+Math.random()*Math.max(1,route.length-margin*2);
+      pedestrians.push({
+        route,progress,direction:Math.random()<.5?1:-1,
+        speed:.75+Math.random()*.55,
+        walkFrame:Math.floor(Math.random()*4),walkElapsed:Math.random()*.12,
+        kind:Math.random()<.25?"elderly":"adult"
+      });
     }
   }
 
+  function pedestrianPoint(person) {
+    const route=person.route, d=Math.max(0,Math.min(route.length,person.progress));
+    let lo=0,hi=route.cumulative.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(route.cumulative[mid]<d)lo=mid+1;else hi=mid;}
+    const i=Math.max(1,lo), a=route.points[i-1], b=route.points[i];
+    const seg=route.cumulative[i]-route.cumulative[i-1]||1;
+    const f=(d-route.cumulative[i-1])/seg;
+    const east=a[0]+(b[0]-a[0])*f, north=a[1]+(b[1]-a[1])*f;
+    const bearing=(Math.atan2((b[0]-a[0])*person.direction,(b[1]-a[1])*person.direction)*180/Math.PI+360)%360;
+    return {coordinates:toLL(east,north),bearing};
+  }
   function publishPedestrians() {
     if(!ready||!map.getSource(pedestrianSource)) return;
     const features=pedestrians.map(person=>{
-      const radial=54+person.progress;
-      const east=person.u[0]*radial+person.perp[0]*person.side*8.5;
-      const north=person.u[1]*radial+person.perp[1]*person.side*8.5;
-      const bearing=(Math.atan2(person.u[0]*person.direction,person.u[1]*person.direction)*180/Math.PI+360)%360;
-      return {type:"Feature",properties:{bearing,sprite:pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)]},geometry:{type:"Point",coordinates:toLL(east,north)}};
+      const p=pedestrianPoint(person);
+      return {type:"Feature",properties:{bearing:p.bearing,sprite:pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)]},geometry:{type:"Point",coordinates:p.coordinates}};
     });
     map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
   }
@@ -329,8 +405,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       person.progress+=person.speed*dt*person.direction;
       person.walkElapsed+=dt;
       if(person.walkElapsed>=0.14){person.walkElapsed-=0.14;person.walkFrame=(person.walkFrame+1)%4;}
-      if(person.progress>100){person.progress=100;person.direction=-1;}
-      if(person.progress<0){person.progress=0;person.direction=1;}
+      const end=person.route.length-2.5;
+      if(person.progress>end){person.progress=end;person.direction=-1;}
+      if(person.progress<2.5){person.progress=2.5;person.direction=1;}
     }
     pedestrianElapsed+=dt;
     if(pedestrianElapsed>=0.08){pedestrianElapsed=0;publishPedestrians();}
