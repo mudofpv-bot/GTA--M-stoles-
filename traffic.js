@@ -313,11 +313,11 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
           car.distance += car.speed * dt * car.direction;
         }
         if (car.distance > car.route.length - 5) {
-          car.distance = car.route.length - 5;
-          car.direction = car.route.oneWay ? 1 : -1;
+          if (car.route.oneWay) car.distance = 5;
+          else { car.distance = car.route.length - 5; car.direction = -1; }
         } else if (car.distance < 5) {
-          car.distance = 5;
-          car.direction = car.route.oneWay ? 1 : 1;
+          if (car.route.oneWay) car.distance = 5;
+          else { car.distance = 5; car.direction = 1; }
         }
       }
       elapsed += dt;
