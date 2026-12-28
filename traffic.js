@@ -1,0 +1,208 @@
+// Tráfico ambiental ligero para dar vida a las calles sin cargar el móvil.
+// Los vehículos siguen tramos reales del vector tile de OpenStreetMap.
+export function createTrafficSystem(map) {
+  const SOURCE = "gta-ambient-traffic-source";
+  const LAYER = "gta-ambient-traffic";
+  let routes = [];
+  let cars = [];
+  let ready = false;
+  let enabled = true;
+  let elapsed = 0;
+  let retryElapsed = 0;
+
+  const distanceBetween = (a, b) => {
+    const lat = (a[1] + b[1]) * 0.5 * Math.PI / 180;
+    const dx = (b[0] - a[0]) * 111320 * Math.cos(lat);
+    const dy = (b[1] - a[1]) * 111320;
+    return Math.hypot(dx, dy);
+  };
+
+  function makeCarSprite(bodyColor, glassColor = "#b9d8e8") {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 112;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(2, 2);
+    ctx.fillStyle = "rgba(0,0,0,.32)";
+    ctx.beginPath();
+    ctx.ellipse(16, 55, 11, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ruedas y carrocería superior vista desde arriba.
+    ctx.fillStyle = "#15191d";
+    for (const x of [4, 25]) {
+      ctx.beginPath(); ctx.roundRect(x, 17, 4, 13, 2); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x, 43, 4, 13, 2); ctx.fill();
+    }
+    ctx.fillStyle = bodyColor;
+    ctx.strokeStyle = "rgba(255,255,255,.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(5, 5, 22, 52, 7);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = glassColor;
+    ctx.beginPath(); ctx.roundRect(8, 13, 16, 14, 4); ctx.fill();
+    ctx.fillStyle = "#182b38";
+    ctx.beginPath(); ctx.roundRect(8, 31, 16, 13, 3); ctx.fill();
+
+    ctx.fillStyle = "#f4f1d8";
+    ctx.fillRect(7, 7, 5, 2); ctx.fillRect(20, 7, 5, 2);
+    ctx.fillStyle = "#ed3942";
+    ctx.fillRect(7, 53, 5, 2); ctx.fillRect(20, 53, 5, 2);
+    return { width: 32, height: 56, data: ctx.getImageData(0, 0, 64, 112).data };
+  }
+
+  function ensureLayers() {
+    if (!map.getSource(SOURCE)) {
+      map.addSource(SOURCE, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+    }
+    if (!map.hasImage("gta-traffic-blue")) map.addImage("gta-traffic-blue", makeCarSprite("#1766a5"), { pixelRatio: 2 });
+    if (!map.hasImage("gta-traffic-red")) map.addImage("gta-traffic-red", makeCarSprite("#bd3038"), { pixelRatio: 2 });
+    if (!map.hasImage("gta-traffic-white")) map.addImage("gta-traffic-white", makeCarSprite("#d8dadd", "#7893a2"), { pixelRatio: 2 });
+    if (!map.hasImage("gta-traffic-dark")) map.addImage("gta-traffic-dark", makeCarSprite("#4a535b", "#9eb6c4"), { pixelRatio: 2 });
+
+    if (!map.getLayer(LAYER)) {
+      map.addLayer({
+        id: LAYER,
+        type: "symbol",
+        source: SOURCE,
+        minzoom: 14.5,
+        layout: {
+          "icon-image": ["get", "sprite"],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.28, 17, 0.48, 20, 0.62],
+          "icon-rotate": ["get", "bearing"],
+          "icon-rotation-alignment": "map",
+          "icon-pitch-alignment": "map",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true
+        },
+        paint: { "icon-opacity": 0.94 }
+      });
+    }
+    map.setLayoutProperty(LAYER, "visibility", enabled ? "visible" : "none");
+  }
+
+  function readRoutes() {
+    if (!map.isStyleLoaded() || !map.getSource("openmaptiles")) return false;
+    const features = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" }) || [];
+    const seen = new Set();
+    const found = [];
+
+    for (const feature of features) {
+      const cls = String(feature.properties?.class || feature.properties?.subclass || "").toLowerCase();
+      if (!["primary", "secondary", "tertiary", "minor", "street", "residential", "unclassified", "service"].includes(cls)) continue;
+      const geometry = feature.geometry;
+      if (!geometry) continue;
+      const lines = geometry.type === "LineString" ? [geometry.coordinates] :
+        geometry.type === "MultiLineString" ? geometry.coordinates : [];
+
+      for (const raw of lines) {
+        const points = raw.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (points.length < 2) continue;
+        const key = points.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const cumulative = [0];
+        for (let i = 1; i < points.length; i++) cumulative.push(cumulative[i - 1] + distanceBetween(points[i - 1], points[i]));
+        const length = cumulative[cumulative.length - 1];
+        if (length < 38) continue;
+        found.push({ points, cumulative, length, cls });
+      }
+    }
+
+    // Priorizar tramos largos para evitar que los coches inviertan cada pocos metros.
+    found.sort((a, b) => b.length - a.length);
+    routes = found.slice(0, 16);
+    if (!routes.length) return false;
+
+    const sprites = ["gta-traffic-white", "gta-traffic-blue", "gta-traffic-red", "gta-traffic-dark"];
+    cars = routes.slice(0, 14).map((route, i) => ({
+      route,
+      distance: route.length * (0.18 + (i % 5) * 0.14),
+      direction: i % 3 === 0 ? -1 : 1,
+      speed: 2.8 + (i % 4) * 0.48,
+      sprite: sprites[i % sprites.length]
+    }));
+    ready = true;
+    return true;
+  }
+
+  function pointAt(route, distance, direction) {
+    const d = Math.max(0, Math.min(route.length, distance));
+    let i = 1;
+    while (i < route.cumulative.length - 1 && route.cumulative[i] < d) i++;
+    const start = route.points[i - 1];
+    const end = route.points[i];
+    const span = Math.max(0.001, route.cumulative[i] - route.cumulative[i - 1]);
+    const t = (d - route.cumulative[i - 1]) / span;
+    const lng = start[0] + (end[0] - start[0]) * t;
+    const lat = start[1] + (end[1] - start[1]) * t;
+    const latMean = (start[1] + end[1]) * 0.5 * Math.PI / 180;
+    const east = (end[0] - start[0]) * Math.cos(latMean);
+    const north = end[1] - start[1];
+    let bearing = (Math.atan2(east, north) * 180 / Math.PI + 360) % 360;
+    if (direction < 0) bearing = (bearing + 180) % 360;
+    return { coordinates: [lng, lat], bearing };
+  }
+
+  function publish() {
+    if (!ready || !map.getSource(SOURCE)) return;
+    const features = cars.map(car => {
+      const p = pointAt(car.route, car.distance, car.direction);
+      return {
+        type: "Feature",
+        properties: { sprite: car.sprite, bearing: p.bearing },
+        geometry: { type: "Point", coordinates: p.coordinates }
+      };
+    });
+    map.getSource(SOURCE).setData({ type: "FeatureCollection", features });
+  }
+
+  map.on("idle", () => {
+    if (!ready && map.getSource("openmaptiles")) {
+      try { ensureLayers(); if (readRoutes()) publish(); } catch (error) {
+        console.warn("No se pudo iniciar el tráfico ambiental", error);
+      }
+    }
+  });
+
+  return {
+    update(dt) {
+      if (!ready) {
+        retryElapsed += dt;
+        if (retryElapsed >= 2.5) {
+          retryElapsed = 0;
+          try { ensureLayers(); if (readRoutes()) publish(); } catch (_) {}
+        }
+        return;
+      }
+      if (!enabled) return;
+      for (const car of cars) {
+        car.distance += car.speed * dt * car.direction;
+        if (car.distance > car.route.length) {
+          car.distance = car.route.length;
+          car.direction = -1;
+        } else if (car.distance < 0) {
+          car.distance = 0;
+          car.direction = 1;
+        }
+      }
+      elapsed += dt;
+      if (elapsed >= 0.16) {
+        elapsed = 0;
+        publish();
+      }
+    },
+    setEnabled(value) {
+      enabled = Boolean(value);
+      if (map.getLayer(LAYER)) map.setLayoutProperty(LAYER, "visibility", enabled ? "visible" : "none");
+    },
+    get count() { return cars.length; },
+    get ready() { return ready; }
+  };
+}
