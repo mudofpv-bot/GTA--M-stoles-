@@ -1,11 +1,11 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-105";
+import { createTrafficSystem } from "./traffic.js?v=20261229-106";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
 const start = { lng: -3.85091, lat: 40.31747 };
 const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
-const ROUNDABOUT_BUILDING_CLEARANCE = 76;
+
 
 const map = new maplibregl.Map({
   container: "map",
@@ -52,9 +52,6 @@ function addMinimapCollisionLayer() {
     "source-layer": "building",
     type: "fill",
     minzoom: 13,
-    // La misma exclusión que la capa visual: la isla central no contiene
-    // edificios y tampoco debe generar colisiones invisibles.
-    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: [-3.850021, 40.316936] } ]], ROUNDABOUT_BUILDING_CLEARANCE],
     paint: {
       "fill-color": "#000000",
       "fill-opacity": 0.01
@@ -136,10 +133,6 @@ function addRoadDetailLayers() {
 
     for (const line of lines) {
       if (!Array.isArray(line) || line.length < 2) continue;
-      const middle = line[Math.floor(line.length/2)];
-      const middleNorth = (middle[1]-40.316936)*111320;
-      const middleEast = (middle[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
-      const nearRoundabout = Math.hypot(middleNorth,middleEast)<88;
       const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
       if (clean.length < 2) continue;
       const key = roadClass + ":" + clean.map(p => p[0].toFixed(6) + "," + p[1].toFixed(6)).join("|");
@@ -155,7 +148,7 @@ function addRoadDetailLayers() {
 
       // Aceras en calles urbanas. No se generan en caminos, carriles bici
       // ni vías peatonales para evitar duplicar su propia superficie.
-      if (nearRoundabout || ["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
+      if (["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
       const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 2.2 :
         ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.8 : 1.4;
       const offsets = offsetLine(clean, width / 2 + sidewalkWidth / 2);
@@ -185,14 +178,6 @@ function addRoadDetailLayers() {
     const props = feature.properties || {};
     const cls = String(props.class || props.subclass || "").toLowerCase();
     if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"].includes(cls) || !feature.geometry) return [];
-    const sampleLine = feature.geometry.type === "LineString" ? feature.geometry.coordinates :
-      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates[0] : [];
-    if (sampleLine?.length) {
-      const mid = sampleLine[Math.floor(sampleLine.length/2)];
-      const north = (mid[1]-40.316936)*111320;
-      const east = (mid[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
-      if (Math.hypot(north,east)<88) return [];
-    }
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.filter(line => Array.isArray(line) && line.length > 1).map(line => ({
@@ -250,14 +235,6 @@ function addRoadDetailLayers() {
     const cls = String(props.class || props.subclass || "").toLowerCase();
     const halfWidth = roadWidths[cls] ? roadWidths[cls] / 2 - 0.28 : 0;
     if (halfWidth < 1.7 || !feature.geometry) return [];
-    const sampleLine = feature.geometry.type === "LineString" ? feature.geometry.coordinates :
-      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates[0] : [];
-    if (sampleLine?.length) {
-      const mid = sampleLine[Math.floor(sampleLine.length/2)];
-      const north = (mid[1]-40.316936)*111320;
-      const east = (mid[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
-      if (Math.hypot(north,east)<88) return [];
-    }
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.flatMap(line => {
@@ -386,290 +363,8 @@ function addRoadDetailLayers() {
     }
   });
 
-  // Glorieta real de referencia en C. Simón Hernández.
-  // El punto de salida permanece al norte de la glorieta; el centro se ha
-  // fijado con las coordenadas del lugar mostrado en las imágenes aéreas.
-  const roundaboutCenter = [-3.850021, 40.316936];
-  const metersToLngLat = (east, north) => [
-    roundaboutCenter[0] + east / (111320 * Math.cos(roundaboutCenter[1] * Math.PI / 180)),
-    roundaboutCenter[1] + north / 111320
-  ];
-  const circleRing = (radius, clockwise = false) => {
-    const coords = [];
-    for (let n = 0; n < 128; n++) {
-      const angle = (clockwise ? -1 : 1) * 2 * Math.PI * n / 128;
-      coords.push(metersToLngLat(Math.cos(angle) * radius, Math.sin(angle) * radius));
-    }
-    coords.push(coords[0]);
-    return coords;
-  };
-  const circleFeature = (radius, kind) => ({
-    type: "Feature",
-    properties: { kind },
-    geometry: { type: "Polygon", coordinates: [circleRing(radius)] }
-  });
-  // Calzada circular de la glorieta: anillo asfaltado de dos carriles.
-  // El anillo tiene un hueco interior para que la isleta verde quede visible.
-  const roundaboutRoad = {
-    type: "FeatureCollection",
-    features: [{
-      type: "Feature",
-      properties: { kind: "roundabout-road" },
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          circleRing(61.5, false),
-          circleRing(43.5, true)
-        ]
-      }
-    }]
-  };
-  // Tres carriles circulares: dos líneas discontinuas a radios
-  // equivalentes a tres bandas de unos seis metros cada una.
-  // Tres carriles circulares de 6 m, conservados solo sobre el anillo real.
-  const roundaboutLaneDivider = {
-    type: "FeatureCollection",
-    features: [49.5, 55.5].map((radius, index) => ({
-      type: "Feature",
-      properties: { kind: "lane-divider", laneBoundary: index + 1 },
-      geometry: { type: "LineString", coordinates: circleRing(radius, false) }
-    }))
-  };
-  // Bordillo exterior de la calzada, más discreto que el interior.
-  const outerRoundaboutCurb = {
-    type: "FeatureCollection",
-    features: [{
-      type: "Feature",
-      properties: { kind: "outer-curb" },
-      geometry: { type: "LineString", coordinates: circleRing(61.5, false) }
-    }]
-  };
-  // Los accesos NO se reconstruyen con rectángulos artificiales.
-  // Se conservan las calzadas, medianas y alineaciones de los ejes OSM
-  // generados arriba en mostoles-road-surfaces. La geometría personalizada
-  // empieza únicamente en el anillo de la glorieta.
-  const grassIsland = { type: "FeatureCollection", features: [circleFeature(43.5, "grass")] };
-  const innerPlaza = { type: "FeatureCollection", features: [circleFeature(20.5, "plaza")] };
-  // Montículo central de hormigón de la glorieta. Se construye en anillos
-  // escalonados para aproximar la ladera inclinada visible en Street View.
-  const fountainHill = {
-    type: "FeatureCollection",
-    features: [
-      { type: "Feature", properties: { height: 1.0, base: 0.0, tone: "slope" },
-        geometry: { type: "Polygon", coordinates: [circleRing(20.5), circleRing(16.0, true)] } },
-      { type: "Feature", properties: { height: 2.2, base: 1.0, tone: "slope" },
-        geometry: { type: "Polygon", coordinates: [circleRing(16.0), circleRing(12.0, true)] } },
-      { type: "Feature", properties: { height: 3.5, base: 2.2, tone: "slope" },
-        geometry: { type: "Polygon", coordinates: [circleRing(12.0), circleRing(8.0, true)] } },
-      { type: "Feature", properties: { height: 4.4, base: 3.5, tone: "summit" },
-        geometry: { type: "Polygon", coordinates: [circleRing(8.0)] } }
-    ]
-  };
-  const centralFeature = { type: "FeatureCollection", features: [
-    circleFeature(7.0, "central-art"),
-    circleFeature(5.8, "central-ring"),
-    circleFeature(2.6, "fountain")
-  ] };
-  // Esculturas de la glorieta: palmeras metálicas y torre alta.
-  const rectangleFeature = (east, north, width, depth, angle, base, height, color) => {
-    const ca = Math.cos(angle), sa = Math.sin(angle);
-    const corners = [[-width/2,-depth/2],[width/2,-depth/2],[width/2,depth/2],[-width/2,depth/2]];
-    const ring = corners.map(([x,y]) => metersToLngLat(
-      east + x*ca - y*sa, north + x*sa + y*ca
-    ));
-    ring.push(ring[0]);
-    return {
-      type: "Feature",
-      properties: { base, height, color },
-      geometry: { type: "Polygon", coordinates: [ring] }
-    };
-  };
-  const sculptureFeatures = [];
-  // Cinco palmeras metálicas tipo diente de león, repartidas por la ladera.
-  const palmPositions = [
-    [-12.5, 2.0], [-6.0, 10.5], [2.0, 12.5], [10.5, 7.0], [12.0, -5.0]
-  ];
-  for (let p = 0; p < palmPositions.length; p++) {
-    const [east, north] = palmPositions[p];
-    const base = p === 2 ? 3.0 : 2.2;
-    const top = p === 2 ? 13.5 : 10.5;
-    sculptureFeatures.push(rectangleFeature(east, north, 0.22, 0.22, 0, base, top, "#666b69"));
-    // Radios finos que forman la copa esférica metálica.
-    for (let ray = 0; ray < 24; ray++) {
-      const angle = 2 * Math.PI * ray / 24;
-      const r0 = 0.12, r1 = 2.0;
-      const points = [
-        [east + Math.cos(angle)*r0, north + Math.sin(angle)*r0],
-        [east + Math.cos(angle+0.035)*r1, north + Math.sin(angle+0.035)*r1],
-        [east + Math.cos(angle-0.035)*r1, north + Math.sin(angle-0.035)*r1]
-      ].map(([x,y]) => metersToLngLat(x,y));
-      points.push(points[0]);
-      sculptureFeatures.push({
-        type: "Feature",
-        properties: { base: top - 0.5, height: top + 0.35, color: "#777d7a" },
-        geometry: { type: "Polygon", coordinates: [points] }
-      });
-    }
-  }
-  // Torre metálica alta con cuatro montantes, travesaños y remate superior.
-  const towerEast = 1.5, towerNorth = -1.5, towerBase = 4.4, towerHeight = 25.0;
-  for (const [dx,dy] of [[-0.65,-0.65],[0.65,-0.65],[0.65,0.65],[-0.65,0.65]]) {
-    sculptureFeatures.push(rectangleFeature(towerEast+dx,towerNorth+dy,0.16,0.16,0,towerBase,towerHeight,"#555c5b"));
-  }
-  for (let level = 1; level < 9; level++) {
-    const z = towerBase + level * 2.25;
-    for (const side of [-1,1]) {
-      sculptureFeatures.push(rectangleFeature(towerEast,towerNorth+side*0.65,1.35,0.10,0,z,z+0.12,"#626967"));
-      sculptureFeatures.push(rectangleFeature(towerEast+side*0.65,towerNorth,0.10,1.35,0,z,z+0.12,"#626967"));
-    }
-  }
-  sculptureFeatures.push(rectangleFeature(towerEast,towerNorth,1.8,1.8,0,towerBase+towerHeight,towerBase+towerHeight+2.2,"#b8b8b2"));
-  const roundaboutSculptures = { type: "FeatureCollection", features: sculptureFeatures };
-
-  const curbSegments = { type: "FeatureCollection", features: [] };
-  for (let n = 0; n < 96; n++) {
-    const a0 = 2 * Math.PI * n / 96;
-    const a1 = 2 * Math.PI * (n + 1) / 96;
-    const p0 = metersToLngLat(Math.cos(a0) * 43.9, Math.sin(a0) * 43.9);
-    const p1 = metersToLngLat(Math.cos(a1) * 43.9, Math.sin(a1) * 43.9);
-    curbSegments.features.push({
-      type: "Feature",
-      properties: { curb: n % 2 === 0 ? "blue" : "white" },
-      geometry: { type: "LineString", coordinates: [p0, p1] }
-    });
-  }
-  const addOrUpdateGeoJSON = (id, data, layer) => {
-    if (!map.getSource(id)) {
-      map.addSource(id, { type: "geojson", data });
-      map.addLayer({ ...layer, id, source: id });
-    } else {
-      map.getSource(id).setData(data);
-      if (!map.getLayer(id)) map.addLayer({ ...layer, id, source: id });
-    }
-  };
-  addOrUpdateGeoJSON("mostoles-roundabout-road", roundaboutRoad, {
-    type: "fill",
-    paint: {
-      "fill-color": "#747779",
-      "fill-opacity": 1,
-      "fill-outline-color": "#4c5051"
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-lane-divider-casing", roundaboutLaneDivider, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": "#4b5052",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4.0, 18, 5.5, 20, 6.5],
-      "line-dasharray": [3.2, 1.8],
-      "line-opacity": 0.95
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-lane-divider", roundaboutLaneDivider, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": "#fffdf5",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 3.5, 20, 4.5],
-      "line-dasharray": [3.2, 1.8],
-      "line-opacity": 1
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-outer-curb", outerRoundaboutCurb, {
-    type: "line",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#eeeae1",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.8, 18, 3.2, 20, 4.0],
-      "line-opacity": 1
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-grass", grassIsland, {
-    type: "fill",
-    paint: { "fill-color": "#557b3d", "fill-opacity": 1, "fill-outline-color": "#3e5f30" }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-inner-plaza", innerPlaza, {
-    type: "fill",
-    paint: { "fill-color": "#a9a397", "fill-opacity": 1, "fill-outline-color": "#777268" }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-fountain-hill", fountainHill, {
-    type: "fill-extrusion",
-    paint: {
-      "fill-extrusion-color": [
-        "match", ["get", "tone"],
-        "summit", "#b8b2a5",
-        "#a9a397"
-      ],
-      "fill-extrusion-base": ["get", "base"],
-      "fill-extrusion-height": ["get", "height"],
-      "fill-extrusion-opacity": 1
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-sculptures", roundaboutSculptures, {
-    type: "fill-extrusion",
-    paint: {
-      "fill-extrusion-color": ["get", "color"],
-      "fill-extrusion-base": ["get", "base"],
-      "fill-extrusion-height": ["get", "height"],
-      "fill-extrusion-opacity": 1
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-central-feature", centralFeature, {
-    type: "fill",
-    paint: {
-      "fill-color": ["match", ["get", "kind"],
-        "central-art", "#8d8171", "central-ring", "#c5bca9",
-        "fountain", "#b8c5c6", "#a9a397"],
-      "fill-opacity": 1,
-      "fill-outline-color": "#6d665d"
-    }
-  });
-  addOrUpdateGeoJSON("mostoles-roundabout-curb", curbSegments, {
-    type: "line",
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": ["match", ["get", "curb"], "blue", "#176fc2", "#f4f1e8"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.2, 18, 4.0, 20, 5.2],
-      "line-opacity": 1
-    }
-  });
-
-  // Recuperar la glorieta completa: calzada anular de tres carriles,
-  // isleta central y elemento escultórico. Se elimina el bordillo artificial
-  // segmentado que provocaba el aro azul/blanco visible en pantalla.
-  for (const id of [
-    "mostoles-roundabout-road",
-    "mostoles-roundabout-lane-divider-casing",
-    "mostoles-roundabout-lane-divider",
-    "mostoles-roundabout-grass",
-    "mostoles-roundabout-inner-plaza",
-    "mostoles-roundabout-fountain-hill",
-    "mostoles-roundabout-central-feature",
-    "mostoles-roundabout-sculptures"
-  ]) if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","visible");
-  for (const id of ["mostoles-roundabout-outer-curb","mostoles-roundabout-curb"]) {
-    if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","none");
-  }
-  // Sin contorno duro alrededor del césped: evita que parezca un bordillo elevado.
-  if (map.getLayer("mostoles-roundabout-grass")) {
-    map.setPaintProperty("mostoles-roundabout-grass","fill-outline-color","#557b3d");
-    map.moveLayer("mostoles-roundabout-grass");
-  }
-
-  // Aceras debajo de las calzadas. La corona circular se dibuja después
-  // de las superficies OSM para cerrar los huecos de la glorieta; sus
-  // accesos OSM se conservan y las marcas quedan encima.
-  if (map.getLayer("mostoles-sidewalk-surfaces")) map.moveLayer("mostoles-sidewalk-surfaces");
-  if (map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
-  if (map.getLayer("mostoles-roundabout-road")) map.moveLayer("mostoles-roundabout-road");
-  for (const id of ["mostoles-road-edges-casing","mostoles-road-edges","mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider","mostoles-road-markings-casing","mostoles-road-markings"]) {
-    if (map.getLayer(id)) map.moveLayer(id);
-  }
-  const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
-  for (let i = symbols.length - 1; i >= 0; i--) {
-    if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
-  }
-
+  // No se reconstruye ninguna glorieta con geometría inventada.
+  // Se conservan únicamente las carreteras, aceras y marcas del mapa OSM.
   // Diagnóstico visible temporal: confirma si el vector tile entrega ejes.
   if (roadFeatures.length === 0) {
     notice.textContent = "Mapa vial: esperando datos de calles…";
@@ -686,24 +381,9 @@ function add3DBuildings() {
   if (!map.getSource("openmaptiles") || map.getLayer("mostoles-3d-buildings")) return;
   const label = map.getStyle().layers.find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
-  // Evitar que las extrusiones de edificios invadan la glorieta:
-  // el círculo central está reservado para la isleta ajardinada y la fuente.
-  const islandCenter = [-3.850021, 40.316936];
-  const islandRadius = ROUNDABOUT_BUILDING_CLEARANCE;
-  const islandRing = [];
-  for (let i = 0; i <= 64; i++) {
-    const angle = (i / 64) * Math.PI * 2;
-    const east = Math.cos(angle) * islandRadius;
-    const north = Math.sin(angle) * islandRadius;
-    islandRing.push([
-      islandCenter[0] + east / (111320 * Math.cos(islandCenter[1] * Math.PI / 180)),
-      islandCenter[1] + north / 111320
-    ]);
-  }
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
     type: "fill-extrusion", minzoom: 14,
-    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: islandCenter }]], islandRadius],
     paint: {
       "fill-extrusion-color": "#a9b5bd",
       "fill-extrusion-height": ["coalesce", ["get", "render_height"],
@@ -1157,13 +837,6 @@ function updateCamera(dt = 1 / 60) {
 }
 
 function hitsBuilding(lat, lng, direction) {
-  // Zona de la glorieta: el antiguo edificio fue retirado del escenario.
-  // Ignorar huellas vectoriales antiguas que el proveedor aún pueda devolver.
-  const roundaboutNorth = (lat - 40.316936) * 111320;
-  const roundaboutEast = (lng + 3.850021) * 111320 *
-    Math.cos(40.316936 * Math.PI / 180);
-  if (Math.hypot(roundaboutNorth, roundaboutEast) < ROUNDABOUT_BUILDING_CLEARANCE) return false;
-
   // Consultar las huellas en el minimapa cenital evita falsos positivos
   // causados por las fachadas 3D y la perspectiva de la cámara principal.
   if (!minimap.loaded() || !minimap.getLayer("collision-building-footprints")) return false;
@@ -1231,20 +904,6 @@ function move(dt) {
     (111320 * Math.cos(position.lat * Math.PI / 180));
   const boundedLat = Math.max(40.285, Math.min(40.365, nextLat));
   const boundedLng = Math.max(-3.96, Math.min(-3.79, nextLng));
-
-  // La isleta ajardinada de la glorieta es una zona no transitable.
-  // Evitar que el coche atraviese el bordillo y acabe sobre el césped.
-  const islandCenter = { lng: -3.850021, lat: 40.316936 };
-  const islandNorth = (boundedLat - islandCenter.lat) * 111320;
-  const islandEast = (boundedLng - islandCenter.lng) *
-    111320 * Math.cos(islandCenter.lat * Math.PI / 180);
-  const nextIslandDistance = Math.hypot(islandNorth, islandEast);
-  const currentNorth = (position.lat - islandCenter.lat) * 111320;
-  const currentEast = (position.lng - islandCenter.lng) *
-    111320 * Math.cos(islandCenter.lat * Math.PI / 180);
-  const currentIslandDistance = Math.hypot(currentNorth, currentEast);
-  const enteringGrassIsland = nextIslandDistance < 39.5 &&
-    nextIslandDistance < currentIslandDistance;
 
   // Las consultas de colisión al mapa son costosas en móviles.
   // Se realizan a 4 Hz; la física y el movimiento siguen actualizándose
