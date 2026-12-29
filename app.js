@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-136";
+import { createTrafficSystem } from "./traffic.js?v=20261230-137";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -84,6 +84,7 @@ function addRoadDetailLayers() {
   }) || [];
 
   const roadFeatures = [];
+  const roadLineFeatures = [];
   const sidewalkFeatures = [];
   const seen = new Set();
 
@@ -168,6 +169,14 @@ function addRoadDetailLayers() {
       seen.add(key);
 
       const roadProps = { roadClass, name: props.name || "" };
+      // V137: guardar el eje vial como línea continua. Los polígonos buffer
+      // independientes de cada tesela crean cintas separadas y huecos blancos
+      // en cruces; una línea ancha con joins redondeados conecta las uniones.
+      roadLineFeatures.push({
+        type: "Feature",
+        properties: { roadClass, widthMeters: width, name: props.name || "" },
+        geometry: { type: "LineString", coordinates: clean }
+      });
       const ring = polygonForLine(clean, width / 2);
       if (ring) roadFeatures.push({
         type: "Feature",
@@ -208,6 +217,7 @@ function addRoadDetailLayers() {
   }
 
   const roadData = { type: "FeatureCollection", features: roadFeatures };
+  const roadLineData = { type: "FeatureCollection", features: roadLineFeatures };
   const sidewalkData = { type: "FeatureCollection", features: sidewalkFeatures };
   // Ejes discontinuos blancos para las vías principales, como en la señalización real.
   const markingFeatures = sourceFeatures.flatMap(feature => {
@@ -317,6 +327,45 @@ function addRoadDetailLayers() {
     map.setLayoutProperty("mostoles-sidewalk-surfaces", "visibility", "visible");
   }
 
+  // Calzada principal V137: una sola red de líneas gruesas con uniones
+  // redondeadas. Se dibuja debajo de las marcas y evita huecos entre buffers.
+  if (!map.getSource("mostoles-road-centerlines")) {
+    map.addSource("mostoles-road-centerlines", { type: "geojson", data: roadLineData });
+  } else {
+    map.getSource("mostoles-road-centerlines").setData(roadLineData);
+  }
+  if (!map.getLayer("mostoles-road-centerlines-casing")) map.addLayer({
+    id: "mostoles-road-centerlines-casing", type: "line", source: "mostoles-road-centerlines",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#4d5355",
+      "line-width": ["*", ["get", "widthMeters"], ["interpolate", ["linear"], ["zoom"], 14.5, 1.25, 17, 2.55, 20, 4.55, 21, 5.1]],
+      "line-opacity": 1
+    }
+  });
+  if (!map.getLayer("mostoles-road-centerlines")) map.addLayer({
+    id: "mostoles-road-centerlines", type: "line", source: "mostoles-road-centerlines",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": [
+        "match", ["get", "roadClass"],
+        "motorway", "#66696b", "trunk", "#696c6e",
+        "primary", "#707477", "secondary", "#74787a",
+        "tertiary", "#777b7d", "minor", "#7b7f81",
+        "street", "#7b7f81", "residential", "#7b7f81",
+        "unclassified", "#7d8183", "living_street", "#85898b",
+        "service", "#85898b", "pedestrian", "#92928d",
+        "track", "#918d7e", "cycleway", "#858e83",
+        "footway", "#c9c6bd", "path", "#c9c6bd", "steps", "#c9c6bd",
+        "#7b7f81"
+      ],
+      "line-width": ["*", ["get", "widthMeters"], ["interpolate", ["linear"], ["zoom"], 14.5, 1.05, 17, 2.35, 20, 4.25, 21, 4.8]],
+      "line-opacity": 1
+    }
+  });
+  map.setLayoutProperty("mostoles-road-centerlines-casing", "visibility", "visible");
+  map.setLayoutProperty("mostoles-road-centerlines", "visibility", "visible");
+
   if (!map.getSource("mostoles-road-surfaces")) {
     map.addSource("mostoles-road-surfaces", { type: "geojson", data: roadData });
     map.addLayer({
@@ -416,6 +465,13 @@ function addRoadDetailLayers() {
       "line-opacity": 0.48
     }
   });
+
+  // Las cintas poligonales antiguas y las aceras offset se ocultan:
+  // la nueva red de ejes continuos dibuja el asfalto sin huecos ni parches.
+  for (const id of ["mostoles-road-surfaces", "mostoles-sidewalk-surfaces",
+    "mostoles-road-edges-casing", "mostoles-road-edges"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+  }
 
   // Glorieta real de referencia en C. Simón Hernández.
   // El punto de salida permanece al norte de la glorieta; el centro se ha
