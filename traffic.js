@@ -4,8 +4,8 @@
 export function createTrafficSystem(map, getPlayerState = () => null) {
   const SOURCE = "gta-ambient-traffic-source";
   const LAYER = "gta-ambient-traffic";
-  const CENTER = [-3.850021, 40.316936];
-  const START = [-3.85091, 40.31747];
+  const CENTER = [-3.85372, 40.31807];
+  const START = [-3.85372, 40.31807];
   const M = 111320;
   const LAT = CENTER[1] * Math.PI / 180;
   const COS = Math.cos(LAT);
@@ -13,11 +13,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   const toEN = ([lng, lat]) => [(lng - CENTER[0]) * M * COS, (lat - CENTER[1]) * M];
   const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
   const startEN = toEN(START);
-  const mainAngle = Math.atan2(startEN[1], startEN[0]);
-  const armAngles = [mainAngle, mainAngle + Math.PI, mainAngle + Math.PI/2, mainAngle - Math.PI/2];
-  const laneOffsets = [-5, 0, 5];
-  // Radio de cada carril circular: exterior, central e interior.
-  const laneRadii = [58.5, 52.5, 46.5];
+  const laneOffsets = [-1.7, 1.7];
   const spriteNames = ["gta-traffic-white","gta-traffic-blue","gta-traffic-red","gta-traffic-dark"];
   const pedestrianSpriteNames = ["gta-pedestrian-0","gta-pedestrian-1","gta-pedestrian-2","gta-pedestrian-3","gta-pedestrian-elder-0","gta-pedestrian-elder-1","gta-pedestrian-elder-2","gta-pedestrian-elder-3"];
   const pedestrianSource = "gta-ambient-pedestrians-source";
@@ -167,7 +163,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.35,17,2.15,20,2.65,21,2.85],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.28,17,0.42,20,0.58,21,0.66],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -183,7 +179,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],16,1.65,18,1.95,20,2.25,21,2.4],
+        "icon-size":["interpolate",["linear"],["zoom"],16,0.42,18,0.56,20,0.72,21,0.82],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -255,12 +251,44 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     return {coordinates:toLL(east,north),east,north,bearing};
   }
 
-  const allRoutes=[];
-  for(let arm=0;arm<4;arm++) for(let lane=0;lane<3;lane++) {
-    // Cada vehículo recorre entre una y tres cuartas partes de la glorieta
-    // antes de salir por otro brazo; nunca se teletransporta al final de la recta.
-    for(let exit=1;exit<=3;exit++) allRoutes.push(buildRoute(armAngles[arm],lane,exit));
+  function buildRoadRoutes() {
+    const features=map.querySourceFeatures("openmaptiles",{sourceLayer:"transportation"})||[];
+    const routes=[],seen=new Set();
+    const allowed=new Set(["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"]);
+    function offset(line,meters) {
+      const out=[];
+      for(let i=0;i<line.length;i++){
+        const p=line[i],a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)];
+        const lat=p[1]*Math.PI/180,cos=Math.cos(lat);
+        const dx=(b[0]-a[0])*M*cos,dy=(b[1]-a[1])*M,len=Math.hypot(dx,dy)||1;
+        out.push([p[0]-(dy/len)*meters/(M*cos),p[1]+(dx/len)*meters/M]);
+      }
+      return out;
+    }
+    for(const f of features){
+      const props=f.properties||{},cls=String(props.class||props.subclass||"").toLowerCase();
+      if(!allowed.has(cls)||props.brunnel==="tunnel"||props.brunnel==="bridge")continue;
+      const lines=f.geometry?.type==="LineString"?[f.geometry.coordinates]:f.geometry?.type==="MultiLineString"?f.geometry.coordinates:[];
+      for(const raw of lines){
+        const clean=raw.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+        if(clean.length<2)continue;
+        const pts=clean.map(toEN),mid=pts[Math.floor(pts.length/2)];
+        if(Math.hypot(mid[0]-startEN[0],mid[1]-startEN[1])>430)continue;
+        const sig=cls+":"+clean.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
+        if(seen.has(sig))continue;seen.add(sig);
+        const lane=offset(clean,1.65).map(toEN);
+        for(const sequence of [lane,lane.slice().reverse()]){
+          let cumulative=[0];
+          for(let i=1;i<sequence.length;i++)cumulative.push(cumulative[i-1]+distance(sequence[i-1],sequence[i]));
+          const length=cumulative[cumulative.length-1];
+          if(length<28)continue;
+          routes.push({points:sequence,cumulative,length,laneIndex:routes.length%2});
+        }
+      }
+    }
+    return routes;
   }
+  let allRoutes=[];
 
   function makeCar(route,progress,sprite,speed) {
     return {route,progress,sprite,speed,wait:0};
@@ -271,9 +299,10 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
   function initialiseTraffic() {
     cars=[];
-    // Un vehículo por combinación de acceso, carril y salida prevista.
-    // Se reparten por toda la ruta y se evita colocar dos coches casi encima.
-    for(let i=0;i<allRoutes.length;i++) {
+    allRoutes=buildRoadRoutes();
+    if(!allRoutes.length){ready=false;return;}
+    const desired=Math.min(18,Math.max(8,Math.floor(allRoutes.length*0.55)));
+    for(let i=0;i<desired;i++) {
       const route=allRoutes[i];
       let placed=false;
       for(let attempt=0;attempt<48 && !placed;attempt++) {
@@ -330,7 +359,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       const length=cumulative[cumulative.length-1];
       if(length<9) return;
       const midpoint=points[Math.floor(points.length/2)];
-      if(Math.hypot(midpoint[0],midpoint[1])>330) return;
+      if(Math.hypot(midpoint[0]-startEN[0],midpoint[1]-startEN[1])>430) return;
       routes.push({points,cumulative,length});
     }
     for(const feature of features) {
@@ -367,7 +396,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       return;
     }
     // Más vida en las aceras y presencia garantizada de varias personas mayores.
-    const targetCount=Math.min(30,Math.max(24,routeCount*2));
+    const targetCount=Math.min(24,Math.max(14,routeCount));
     const elderlySlots=new Set([2,8,14,20,26]);
     for(let i=0;i<targetCount;i++) {
       const route=pedestrianRoutes[(i*7)%pedestrianRoutes.length];
