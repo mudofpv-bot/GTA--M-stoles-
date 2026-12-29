@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-127";
+import { createTrafficSystem } from "./traffic.js?v=20261229-128";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -37,7 +37,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.7, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.7, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -1232,7 +1232,7 @@ function move(dt) {
   }
   throttleInput = forward && !backward ? 1 : 0;
   // Dirección con transición: el volante no pasa instantáneamente de centro a tope.
-  const steeringTarget = left === right ? 0 : (left ? -1 : 1);
+  const steeringTarget = Math.abs(joystickAxis) > 0.12 ? joystickAxis : (left === right ? 0 : (left ? -1 : 1));
   const steeringResponse = steeringTarget === 0 ? 2.8 : 3.8;
   steeringInput += (steeringTarget - steeringInput) *
     Math.min(1, steeringResponse * dt);
@@ -1328,6 +1328,43 @@ window.addEventListener("keydown", event => {
 window.addEventListener("keyup", event => keys.delete(event.code));
 window.addEventListener("blur", () => keys.clear());
 
+const driveJoystick = document.getElementById("driveJoystick");
+const joystickKnob = document.getElementById("joystickKnob");
+let joystickPointer = null;
+function resetDriveJoystick() {
+  joystickAxis = 0;
+  joystickPointer = null;
+  if (joystickKnob) joystickKnob.style.transform = "translate(0px, 0px)";
+  driveJoystick?.classList.remove("active");
+}
+function updateDriveJoystick(event) {
+  if (!driveJoystick || !joystickKnob) return;
+  const rect = driveJoystick.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const max = rect.width * 0.34;
+  let dx = event.clientX - cx, dy = event.clientY - cy;
+  const length = Math.hypot(dx, dy);
+  if (length > max) { dx = dx / length * max; dy = dy / length * max; }
+  joystickAxis = Math.max(-1, Math.min(1, dx / max));
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+driveJoystick?.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  joystickPointer = event.pointerId;
+  driveJoystick.setPointerCapture?.(event.pointerId);
+  driveJoystick.classList.add("active");
+  updateDriveJoystick(event);
+});
+driveJoystick?.addEventListener("pointermove", event => {
+  if (event.pointerId !== joystickPointer) return;
+  event.preventDefault();
+  updateDriveJoystick(event);
+});
+for (const type of ["pointerup","pointercancel","lostpointercapture"]) {
+  driveJoystick?.addEventListener(type, event => {
+    if (type === "lostpointercapture" || event.pointerId === joystickPointer) resetDriveJoystick();
+  });
+}
 document.querySelectorAll("[data-key]").forEach(button => {
   const key = button.dataset.key;
   button.addEventListener("pointerdown", event => {
