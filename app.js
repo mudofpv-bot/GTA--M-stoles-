@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-112";
+import { createTrafficSystem } from "./traffic.js?v=20261229-113";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -140,6 +140,8 @@ function addRoadDetailLayers() {
       const middleNorth = (middle[1]-40.316936)*111320;
       const middleEast = (middle[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
       const nearRoundabout = Math.hypot(middleNorth,middleEast)<88;
+      // Retirar en esta zona las superficies propias que tapan la calzada OSM.
+      if (nearRoundabout) continue;
       const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
       if (clean.length < 2) continue;
       const key = roadClass + ":" + clean.map(p => p[0].toFixed(6) + "," + p[1].toFixed(6)).join("|");
@@ -650,8 +652,9 @@ function addRoadDetailLayers() {
   ]) if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","none");
   const compactIsland = {type:"FeatureCollection",features:[circleFeature(39,"grass")]};
   if (map.getSource("mostoles-roundabout-grass")) {
-    map.getSource("mostoles-roundabout-grass").setData(compactIsland);
-    if (map.getLayer("mostoles-roundabout-grass")) map.setLayoutProperty("mostoles-roundabout-grass","visibility","visible");
+    // Eliminar la mancha verde artificial: se conserva el mapa base inferior.
+    map.getSource("mostoles-roundabout-grass").setData({type:"FeatureCollection",features:[]});
+    if (map.getLayer("mostoles-roundabout-grass")) map.setLayoutProperty("mostoles-roundabout-grass","visibility","none");
   }
   // La isleta y la fuente se dibujan primero. Después se recuperan
   // las superficies viales OSM por encima: así los accesos reales cortan
