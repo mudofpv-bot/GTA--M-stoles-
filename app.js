@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-131";
+import { createTrafficSystem } from "./traffic.js?v=20261229-132";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -146,12 +146,36 @@ function addRoadDetailLayers() {
       if (seen.has(key)) continue;
       seen.add(key);
 
+      const roadProps = { roadClass, name: props.name || "" };
       const ring = polygonForLine(clean, width / 2);
       if (ring) roadFeatures.push({
         type: "Feature",
-        properties: { roadClass, name: props.name || "" },
+        properties: roadProps,
         geometry: { type: "Polygon", coordinates: [ring] }
       });
+
+      // V132: tapones circulares de unión en cada vértice y extremo del eje.
+      // Las teselas OSM fragmentan las calles en muchos segmentos; los
+      // polígonos desplazados dejaban huecos blancos entre segmentos y cruces.
+      // Estos discos, del mismo color que la calzada, cosen las uniones.
+      const radius = width / 2 + 0.48;
+      const cosLat = Math.max(0.1, Math.cos(clean[0][1] * Math.PI / 180));
+      for (const point of clean) {
+        const circle = [];
+        for (let k = 0; k < 16; k++) {
+          const angle = (Math.PI * 2 * k) / 16;
+          circle.push([
+            point[0] + (Math.cos(angle) * radius) / (111320 * cosLat),
+            point[1] + (Math.sin(angle) * radius) / 111320
+          ]);
+        }
+        circle.push(circle[0]);
+        roadFeatures.push({
+          type: "Feature",
+          properties: roadProps,
+          geometry: { type: "Polygon", coordinates: [circle] }
+        });
+      }
 
       // En la zona intervenida se conserva la misma calzada gris de las calles
       // buenas, pero se suprimen las aceras paralelas artificiales que forman
