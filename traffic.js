@@ -276,7 +276,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const clean=raw.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
         if(clean.length<2)continue;
         const pts=clean.map(toEN),mid=pts[Math.floor(pts.length/2)];
-        if(Math.hypot(mid[0]-startEN[0],mid[1]-startEN[1])>260)continue;
+        if(Math.hypot(mid[0]-startEN[0],mid[1]-startEN[1])>360)continue;
         const sig=cls+":"+clean.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
         if(seen.has(sig))continue;seen.add(sig);
         const oneWay=props.oneway===true||props.oneway===1||props.oneway==="yes"||props.oneway==="1";
@@ -321,10 +321,10 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     // Colocar el tráfico alrededor del punto de partida, no disperso por
     // todo el radio de 260 m. Así se ve desde el primer momento al conducir.
     const nearby=allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
-      .filter(x=>x.near.distance<145 && x.route.length>12);
+      .filter(x=>x.near.distance<210 && x.route.length>9);
     const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
-      .filter(x=>x.near.distance<240 && x.route.length>12);
-    const desired=Math.min(20,Math.max(14,pool.length?Math.min(20,pool.length*3):0));
+      .filter(x=>x.near.distance<340 && x.route.length>9);
+    const desired=Math.min(26,Math.max(18,pool.length?Math.min(26,pool.length*3):0));
     for(let i=0;i<desired && pool.length;i++) {
       let placed=false;
       for(let attempt=0;attempt<90 && !placed;attempt++) {
