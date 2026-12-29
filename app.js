@@ -945,9 +945,19 @@ function bringMapDetailsToFront() {
       if (firstLabel) map.moveLayer(id, firstLabel.id);
     }
   }
+  // V144: aceras debajo del asfalto, nunca por encima de la calzada.
+  const firstNativeRoad = (map.getStyle().layers || []).find(layer =>
+    layer.source === "openmaptiles" && layer["source-layer"] === "transportation"
+  );
   if (map.getLayer("mostoles-sidewalk-surfaces")) {
     map.setLayoutProperty("mostoles-sidewalk-surfaces", "visibility", "visible");
-    if (firstLabel) map.moveLayer("mostoles-sidewalk-surfaces", firstLabel.id);
+    if (firstNativeRoad) map.moveLayer("mostoles-sidewalk-surfaces", firstNativeRoad.id);
+    else if (firstLabel) map.moveLayer("mostoles-sidewalk-surfaces", firstLabel.id);
+    try {
+      map.setPaintProperty("mostoles-sidewalk-surfaces", "fill-color", "#c5c1b7");
+      map.setPaintProperty("mostoles-sidewalk-surfaces", "fill-opacity", 0.96);
+      map.setPaintProperty("mostoles-sidewalk-surfaces", "fill-outline-color", "#a9a59b");
+    } catch (_) {}
   }
 
   // Evitar que los nombres de calles se impriman encima del asfalto:
