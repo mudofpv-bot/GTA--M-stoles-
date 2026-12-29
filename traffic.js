@@ -254,7 +254,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   function buildRoadRoutes() {
     const features=map.querySourceFeatures("openmaptiles",{sourceLayer:"transportation"})||[];
     const routes=[],seen=new Set();
-    const allowed=new Set(["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"]);
+    const excluded=new Set(["motorway","motorway_link","trunk","trunk_link","rail","railway","transit","platform","footway","path","pedestrian","steps","cycleway","track","bridleway"]);
     function offset(line,meters) {
       const out=[];
       for(let i=0;i<line.length;i++){
@@ -267,7 +267,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     }
     for(const f of features){
       const props=f.properties||{},cls=String(props.class||props.subclass||"").toLowerCase();
-      if(!allowed.has(cls)||props.brunnel==="tunnel"||props.brunnel==="bridge")continue;
+      if(!cls||excluded.has(cls)||props.brunnel==="tunnel"||props.brunnel==="bridge")continue;
       const lines=f.geometry?.type==="LineString"?[f.geometry.coordinates]:f.geometry?.type==="MultiLineString"?f.geometry.coordinates:[];
       for(const raw of lines){
         const clean=raw.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
@@ -287,7 +287,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
           let cumulative=[0];
           for(let i=1;i<sequence.length;i++)cumulative.push(cumulative[i-1]+distance(sequence[i-1],sequence[i]));
           const length=cumulative[cumulative.length-1];
-          if(length<28)continue;
+          if(length<10)continue;
           routes.push({points:sequence,cumulative,length,laneIndex:routes.length%2});
         }
       }
