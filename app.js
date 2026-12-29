@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-113";
+import { createTrafficSystem } from "./traffic.js?v=20261229-114";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -140,8 +140,6 @@ function addRoadDetailLayers() {
       const middleNorth = (middle[1]-40.316936)*111320;
       const middleEast = (middle[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
       const nearRoundabout = Math.hypot(middleNorth,middleEast)<88;
-      // Retirar en esta zona las superficies propias que tapan la calzada OSM.
-      if (nearRoundabout) continue;
       const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
       if (clean.length < 2) continue;
       const key = roadClass + ":" + clean.map(p => p[0].toFixed(6) + "," + p[1].toFixed(6)).join("|");
@@ -157,7 +155,7 @@ function addRoadDetailLayers() {
 
       // Aceras en calles urbanas. No se generan en caminos, carriles bici
       // ni vías peatonales para evitar duplicar su propia superficie.
-      if (nearRoundabout || ["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
+      if (["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
       const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 2.2 :
         ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.8 : 1.4;
       const offsets = offsetLine(clean, width / 2 + sidewalkWidth / 2);
@@ -671,7 +669,19 @@ function addRoadDetailLayers() {
     if (map.getLayer(id)) map.moveLayer(id);
   }
   // Las dos divisiones discontinuas de los tres carriles quedan arriba.
-  for (const id of ["mostoles-roundabout-lane-divider-casing","mostoles-roundabout-lane-divider"]) if (map.getLayer(id)) map.moveLayer(id);
+  // No dejar ningún resto de la glorieta artificial antigua encima del mapa.
+  for (const id of [
+    "mostoles-roundabout-road",
+    "mostoles-roundabout-lane-divider-casing",
+    "mostoles-roundabout-lane-divider",
+    "mostoles-roundabout-outer-curb",
+    "mostoles-roundabout-grass",
+    "mostoles-roundabout-inner-plaza",
+    "mostoles-roundabout-fountain-hill",
+    "mostoles-roundabout-central-feature",
+    "mostoles-roundabout-sculptures",
+    "mostoles-roundabout-curb"
+  ]) if (map.getLayer(id)) map.setLayoutProperty(id,"visibility","none");
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
