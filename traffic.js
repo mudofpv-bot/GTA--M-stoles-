@@ -307,22 +307,22 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     cars=[];
     allRoutes=buildRoadRoutes();
     if(!allRoutes.length){ready=false;return;}
-    const desired=Math.min(allRoutes.length,18,Math.max(8,Math.floor(allRoutes.length*0.55)));
+    const desired=Math.min(16,Math.max(10,Math.ceil(allRoutes.length*0.8)));
     for(let i=0;i<desired;i++) {
-      const route=allRoutes[i];
-      if(!route || route.length<8) continue;
       let placed=false;
-      for(let attempt=0;attempt<48 && !placed;attempt++) {
-        const margin=Math.min(28,route.length*0.2);
-        const progress=margin+Math.random()*Math.max(0.5,route.length-margin*2);
+      for(let attempt=0;attempt<100 && !placed;attempt++) {
+        const route=allRoutes[Math.floor(Math.random()*allRoutes.length)];
+        if(!route || route.length<10) continue;
+        const margin=Math.min(8,route.length*0.12);
+        const usable=Math.max(0.5,route.length-margin*2);
+        const progress=margin+Math.random()*usable;
         const point=pointAt(route,progress);
         const close=cars.some(other=>{
-          if(other.route.laneIndex!==route.laneIndex) return false;
           const q=pointAt(other.route,other.progress);
-          return distance([point.east,point.north],[q.east,q.north])<15.5;
+          return distance([point.east,point.north],[q.east,q.north])<19;
         });
         if(!close) {
-          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%4],7.2+(i%6)*0.55));
+          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%spriteNames.length],6.5+Math.random()*3.2));
           placed=true;
         }
       }
