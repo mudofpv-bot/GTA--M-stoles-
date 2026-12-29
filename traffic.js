@@ -163,7 +163,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.28,17,0.42,20,0.58,21,0.66],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.52,17,0.72,20,0.96,21,1.08],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -188,6 +188,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     });
     map.setLayoutProperty(LAYER,"visibility",enabled?"visible":"none");
     map.setLayoutProperty(pedestrianLayer,"visibility",enabled?"visible":"none");
+    // Asegurar que coches y peatones queden por encima de las capas del mapa.
+    if(map.getLayer(LAYER)) map.moveLayer(LAYER);
+    if(map.getLayer(pedestrianLayer)) map.moveLayer(pedestrianLayer);
     return true;
   }
 
