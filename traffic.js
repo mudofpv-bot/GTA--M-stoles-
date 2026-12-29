@@ -161,7 +161,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.35,17,2.15,20,2.65,21,2.85],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.42,17,0.58,20,0.72,21,0.78],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -177,7 +177,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],16,1.65,18,1.95,20,2.25,21,2.4],
+        "icon-size":["interpolate",["linear"],["zoom"],16,0.42,18,0.55,20,0.68,21,0.72],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
