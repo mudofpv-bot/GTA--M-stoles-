@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-109";
+import { createTrafficSystem } from "./traffic.js?v=20261229-110";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -41,7 +41,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.8, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 19.2, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -74,11 +74,63 @@ function addSatelliteImagery() {
 }
 
 function addRoadDetailLayers() {
-  // Se desactivan por completo las superficies viales personalizadas.
-  // La generación anterior duplicaba los ejes OSM y producía líneas
-  // superpuestas con aspecto de raíles, calzadas cruzadas y polígonos rotos.
-  // El estilo Liberty ya contiene la geometría vial original y continua.
-  return 0;
+  // Calzadas grises construidas desde los ejes OSM. No se crean marcas,
+  // bordes ni aceras paralelas: esos overlays eran los que parecían raíles.
+  if (!map.isStyleLoaded() || !map.getSource("openmaptiles")) return 0;
+  const features = map.querySourceFeatures("openmaptiles", {sourceLayer:"transportation"}) || [];
+  const widths = {
+    motorway:13, motorway_link:7, trunk:11, trunk_link:6.5,
+    primary:9.5, primary_link:6.5, secondary:8.5, secondary_link:6,
+    tertiary:7.5, tertiary_link:5.2, minor:6.5, street:6.5,
+    residential:6.2, unclassified:6, living_street:5.2, service:4.2
+  };
+  const seen = new Set(), polygons = [];
+  const polygonFor = (line, half) => {
+    const left=[], right=[];
+    for(let i=0;i<line.length;i++){
+      const p=line[i], prev=line[Math.max(0,i-1)], next=line[Math.min(line.length-1,i+1)];
+      const lat=p[1]*Math.PI/180, cos=Math.max(.1,Math.cos(lat));
+      const dx=(next[0]-prev[0])*111320*cos, dy=(next[1]-prev[1])*111320;
+      const len=Math.hypot(dx,dy)||1, ox=-(dy/len)*half, oy=(dx/len)*half;
+      left.push([p[0]+ox/(111320*cos),p[1]+oy/111320]);
+      right.push([p[0]-ox/(111320*cos),p[1]-oy/111320]);
+    }
+    const ring=left.concat(right.reverse()); ring.push(ring[0]); return ring;
+  };
+  for(const f of features){
+    const p=f.properties||{}, cls=String(p.class||p.subclass||"").toLowerCase(), width=widths[cls];
+    if(!width||!f.geometry) continue;
+    const lines=f.geometry.type==="LineString"?[f.geometry.coordinates]:
+      f.geometry.type==="MultiLineString"?f.geometry.coordinates:[];
+    for(const raw of lines){
+      const line=raw.filter(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1]));
+      if(line.length<2) continue;
+      const mid=line[Math.floor(line.length/2)];
+      const north=(mid[1]-40.316936)*111320;
+      const east=(mid[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
+      // En la glorieta equivocada no se añade ninguna geometría propia.
+      if(Math.hypot(north,east)<88) continue;
+      const key=cls+":"+line.map(q=>q[0].toFixed(6)+","+q[1].toFixed(6)).join("|");
+      if(seen.has(key)) continue; seen.add(key);
+      polygons.push({type:"Feature",properties:{roadClass:cls},geometry:{type:"Polygon",coordinates:[polygonFor(line,width/2)]}});
+    }
+  }
+  const data={type:"FeatureCollection",features:polygons};
+  if(!map.getSource("mostoles-road-surfaces")){
+    map.addSource("mostoles-road-surfaces",{type:"geojson",data});
+    map.addLayer({id:"mostoles-road-surfaces",type:"fill",source:"mostoles-road-surfaces",
+      paint:{"fill-color":["match",["get","roadClass"],
+        "motorway","#66696b","trunk","#696c6e","primary","#707477",
+        "secondary","#74787a","tertiary","#777b7d","minor","#7b7f81",
+        "street","#7b7f81","residential","#7b7f81","unclassified","#7d8183",
+        "living_street","#85898b","service","#85898b","#777b7d"],
+        "fill-opacity":1,"fill-outline-color":"#45494b"}});
+  }else{
+    map.getSource("mostoles-road-surfaces").setData(data);
+    if(map.getLayer("mostoles-road-surfaces")) map.setLayoutProperty("mostoles-road-surfaces","visibility","visible");
+  }
+  if(map.getLayer("mostoles-road-surfaces")) map.moveLayer("mostoles-road-surfaces");
+  return polygons.length;
 }
 
 function add3DBuildings() {
