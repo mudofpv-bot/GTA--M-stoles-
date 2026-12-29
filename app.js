@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-133";
+import { createTrafficSystem } from "./traffic.js?v=20261229-134";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -37,7 +37,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 21.25, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.15, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -154,28 +154,8 @@ function addRoadDetailLayers() {
         geometry: { type: "Polygon", coordinates: [ring] }
       });
 
-      // V132: tapones circulares de unión en cada vértice y extremo del eje.
-      // Las teselas OSM fragmentan las calles en muchos segmentos; los
-      // polígonos desplazados dejaban huecos blancos entre segmentos y cruces.
-      // Estos discos, del mismo color que la calzada, cosen las uniones.
-      const radius = width / 2 + 0.48;
-      const cosLat = Math.max(0.1, Math.cos(clean[0][1] * Math.PI / 180));
-      for (const point of clean) {
-        const circle = [];
-        for (let k = 0; k < 16; k++) {
-          const angle = (Math.PI * 2 * k) / 16;
-          circle.push([
-            point[0] + (Math.cos(angle) * radius) / (111320 * cosLat),
-            point[1] + (Math.sin(angle) * radius) / 111320
-          ]);
-        }
-        circle.push(circle[0]);
-        roadFeatures.push({
-          type: "Feature",
-          properties: roadProps,
-          geometry: { type: "Polygon", coordinates: [circle] }
-        });
-      }
+      // V134: no añadir discos por vértice. Se solapaban y generaban
+      // círculos visibles y ensanchamientos artificiales en cada segmento.
 
       // En la zona intervenida se conserva la misma calzada gris de las calles
       // buenas, pero se suprimen las aceras paralelas artificiales que forman
@@ -1194,7 +1174,7 @@ function updateCamera(dt = 1 / 60) {
   }
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
-  const distance = cameraMode === 0 ? 13.0 : 0;
+  const distance = cameraMode === 0 ? 11.5 : 0;
   const rad = renderHeading * Math.PI / 180;
   const lat = renderPosition.lat + Math.cos(rad) * distance / 111320;
   const lng = renderPosition.lng + Math.sin(rad) * distance /
@@ -1209,7 +1189,7 @@ function updateCamera(dt = 1 / 60) {
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
-    pitch: cameraMode === 0 ? 69 : 76,
+    pitch: cameraMode === 0 ? 76 : 80,
     zoom: cameraMode === 0 ? cameraZoom : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
   });
 }
