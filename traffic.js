@@ -273,11 +273,17 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const clean=raw.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
         if(clean.length<2)continue;
         const pts=clean.map(toEN),mid=pts[Math.floor(pts.length/2)];
-        if(Math.hypot(mid[0]-startEN[0],mid[1]-startEN[1])>430)continue;
+        if(Math.hypot(mid[0]-startEN[0],mid[1]-startEN[1])>260)continue;
         const sig=cls+":"+clean.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
         if(seen.has(sig))continue;seen.add(sig);
-        const lane=offset(clean,1.65).map(toEN);
-        for(const sequence of [lane,lane.slice().reverse()]){
+        const oneWay=props.oneway===true||props.oneway===1||props.oneway==="yes"||props.oneway==="1";
+        const reverseOnly=props.oneway===-1||props.oneway==="-1"||props.oneway==="reverse";
+        const sequences=oneWay
+          ? [offset(clean,1.65).map(toEN)]
+          : reverseOnly
+            ? [offset(clean,-1.65).map(toEN).reverse()]
+            : [offset(clean,1.65).map(toEN),offset(clean,-1.65).map(toEN).reverse()];
+        for(const sequence of sequences){
           let cumulative=[0];
           for(let i=1;i<sequence.length;i++)cumulative.push(cumulative[i-1]+distance(sequence[i-1],sequence[i]));
           const length=cumulative[cumulative.length-1];
@@ -361,7 +367,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       const length=cumulative[cumulative.length-1];
       if(length<9) return;
       const midpoint=points[Math.floor(points.length/2)];
-      if(Math.hypot(midpoint[0]-startEN[0],midpoint[1]-startEN[1])>430) return;
+      if(Math.hypot(midpoint[0]-startEN[0],midpoint[1]-startEN[1])>260) return;
       routes.push({points,cumulative,length});
     }
     for(const feature of features) {
