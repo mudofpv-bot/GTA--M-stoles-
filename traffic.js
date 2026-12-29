@@ -299,6 +299,14 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
   let allRoutes=[];
 
+  function nearestRouteProgress(route,target) {
+    let bestDistance=Infinity,bestProgress=0;
+    for(let i=0;i<route.points.length;i++) {
+      const p=route.points[i],d=distance(p,target);
+      if(d<bestDistance){bestDistance=d;bestProgress=route.cumulative[i];}
+    }
+    return {distance:bestDistance,progress:bestProgress};
+  }
   function makeCar(route,progress,sprite,speed) {
     return {route,progress,sprite,speed,wait:0};
   }
@@ -310,26 +318,35 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     cars=[];
     allRoutes=buildRoadRoutes();
     if(!allRoutes.length){ready=false;return;}
-    const desired=Math.min(16,Math.max(10,Math.ceil(allRoutes.length*0.8)));
-    for(let i=0;i<desired;i++) {
+    // Colocar el tráfico alrededor del punto de partida, no disperso por
+    // todo el radio de 260 m. Así se ve desde el primer momento al conducir.
+    const nearby=allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
+      .filter(x=>x.near.distance<115 && x.route.length>18);
+    const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
+      .filter(x=>x.near.distance<190 && x.route.length>18);
+    const desired=Math.min(12,Math.max(8,pool.length?Math.min(12,pool.length*2):0));
+    for(let i=0;i<desired && pool.length;i++) {
       let placed=false;
-      for(let attempt=0;attempt<100 && !placed;attempt++) {
-        const route=allRoutes[Math.floor(Math.random()*allRoutes.length)];
-        if(!route || route.length<10) continue;
-        const margin=Math.min(8,route.length*0.12);
-        const usable=Math.max(0.5,route.length-margin*2);
-        const progress=margin+Math.random()*usable;
+      for(let attempt=0;attempt<90 && !placed;attempt++) {
+        const candidate=pool[(i*3+attempt)%pool.length];
+        const route=candidate.route,near=candidate.near;
+        const direction=route.length-near.progress>near.progress?1:-1;
+        const reach=Math.min(95,route.length*.32);
+        const offset=18+Math.random()*reach;
+        let progress=near.progress+direction*offset;
+        progress=Math.max(3,Math.min(route.length-3,progress));
         const point=pointAt(route,progress);
         const close=cars.some(other=>{
           const q=pointAt(other.route,other.progress);
-          return distance([point.east,point.north],[q.east,q.north])<19;
+          return distance([point.east,point.north],[q.east,q.north])<23;
         });
         if(!close) {
-          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%spriteNames.length],6.5+Math.random()*3.2));
+          cars.push(makeCar(route,progress,spriteNames[(i+attempt)%spriteNames.length],7.2+Math.random()*3.5));
           placed=true;
         }
       }
     }
+    console.info("Tráfico GTA: rutas",allRoutes.length,"cercanas",pool.length,"coches",cars.length);
     initialisePedestrians();
     ready=true;
   }
