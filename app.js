@@ -929,9 +929,14 @@ function bringMapDetailsToFront() {
   // recupera la calzada continua de líneas gruesas con uniones redondeadas.
   // Esas líneas sí se generan a partir de los ejes OSM y evitan las cintas
   // poligonales partidas que vimos en V138.
-  for (const id of ["mostoles-road-surfaces",
-    "mostoles-road-edges-casing", "mostoles-road-edges"]) {
+  // V143: recuperar la superficie de asfalto generada desde los ejes OSM.
+  // Los polígonos dan cuerpo a la calzada; las líneas redondeadas cosen los
+  // segmentos y las marcas se dibujan encima.
+  for (const id of ["mostoles-road-edges-casing", "mostoles-road-edges"]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+  }
+  if (map.getLayer("mostoles-road-surfaces")) {
+    map.setLayoutProperty("mostoles-road-surfaces", "visibility", "visible");
   }
   for (const id of ["mostoles-road-centerlines-casing", "mostoles-road-centerlines",
     "mostoles-road-markings-casing", "mostoles-road-markings", "mostoles-crosswalk-markings"]) {
@@ -943,6 +948,17 @@ function bringMapDetailsToFront() {
   if (map.getLayer("mostoles-sidewalk-surfaces")) {
     map.setLayoutProperty("mostoles-sidewalk-surfaces", "visibility", "visible");
     if (firstLabel) map.moveLayer("mostoles-sidewalk-surfaces", firstLabel.id);
+  }
+
+  // Evitar que los nombres de calles se impriman encima del asfalto:
+  // los nombres siguen disponibles en el minimapa, pero no ensucian la vista de conducción.
+  for (const layer of (map.getStyle().layers || [])) {
+    const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
+    const id = String(layer.id || "").toLowerCase();
+    if (layer.type === "symbol" &&
+        (sourceLayer.includes("transportation_name") || id.includes("road-label") || id.includes("road-name"))) {
+      try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+    }
   }
 
   // Los nombres de las calles y demás etiquetas permanecen por encima
