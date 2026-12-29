@@ -1,9 +1,9 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-115";
+import { createTrafficSystem } from "./traffic.js?v=20261229-116";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
-// Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
-const start = { lng: -3.85091, lat: 40.31747 };
+// Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
+const start = { lng: -3.85372, lat: 40.31807 };
 const MODEL_URL = "./Honda_Prelude_Autoescuela_Buendia_M-9419-XY.glb";
 const ROUNDABOUT_BUILDING_CLEARANCE = 76;
 
