@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-132";
+import { createTrafficSystem } from "./traffic.js?v=20261229-133";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -37,7 +37,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.7, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 21.25, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -1194,7 +1194,7 @@ function updateCamera(dt = 1 / 60) {
   }
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
-  const distance = cameraMode === 0 ? 10.5 : 0;
+  const distance = cameraMode === 0 ? 13.0 : 0;
   const rad = renderHeading * Math.PI / 180;
   const lat = renderPosition.lat + Math.cos(rad) * distance / 111320;
   const lng = renderPosition.lng + Math.sin(rad) * distance /
@@ -1209,7 +1209,7 @@ function updateCamera(dt = 1 / 60) {
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
-    pitch: cameraMode === 0 ? 80 : 82,
+    pitch: cameraMode === 0 ? 69 : 76,
     zoom: cameraMode === 0 ? cameraZoom : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
   });
 }
