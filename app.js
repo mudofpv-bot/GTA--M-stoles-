@@ -887,10 +887,12 @@ function add3DBuildings() {
         "office", "#aeb9c0",
         "#b5b8b5"
       ],
-      "fill-extrusion-height": ["coalesce", ["get", "render_height"],
-        ["*", ["coalesce", ["get", "building:levels"], 3], 3.2], 9.6],
+      "fill-extrusion-height": ["min",
+        ["coalesce", ["get", "render_height"],
+          ["*", ["coalesce", ["get", "building:levels"], 2.4], 2.9], 7],
+        24],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": 0.94,
+      "fill-extrusion-opacity": 0.97,
       "fill-extrusion-vertical-gradient": true
     }
   });
