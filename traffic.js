@@ -301,12 +301,14 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     cars=[];
     allRoutes=buildRoadRoutes();
     if(!allRoutes.length){ready=false;return;}
-    const desired=Math.min(18,Math.max(8,Math.floor(allRoutes.length*0.55)));
+    const desired=Math.min(allRoutes.length,18,Math.max(8,Math.floor(allRoutes.length*0.55)));
     for(let i=0;i<desired;i++) {
       const route=allRoutes[i];
+      if(!route || route.length<8) continue;
       let placed=false;
       for(let attempt=0;attempt<48 && !placed;attempt++) {
-        const progress=28+Math.random()*Math.max(1,route.length-56);
+        const margin=Math.min(28,route.length*0.2);
+        const progress=margin+Math.random()*Math.max(0.5,route.length-margin*2);
         const point=pointAt(route,progress);
         const close=cars.some(other=>{
           if(other.route.laneIndex!==route.laneIndex) return false;
@@ -397,7 +399,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     }
     // Más vida en las aceras y presencia garantizada de varias personas mayores.
     const targetCount=Math.min(24,Math.max(14,routeCount));
-    const elderlySlots=new Set([2,8,14,20,26]);
+    const elderlySlots=new Set([2,6,10,14,18,22]);
     for(let i=0;i<targetCount;i++) {
       const route=pedestrianRoutes[(i*7)%pedestrianRoutes.length];
       const margin=Math.min(4,route.length*.12);
