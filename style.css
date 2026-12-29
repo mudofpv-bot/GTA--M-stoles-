@@ -23,8 +23,10 @@ html,body,#map{height:100%;min-height:100dvh;width:100%;margin:0;overflow:hidden
 
 .controls{position:absolute;z-index:7;bottom:22px;left:18px;right:18px;display:flex;align-items:end;justify-content:space-between;pointer-events:none}
 .steering,.pedals{display:flex;align-items:end;gap:12px;pointer-events:auto}
-.steering button{width:92px;height:92px;min-width:92px;min-height:92px;border-radius:50%;border:2px solid #f4f6f7;color:#fff;background:#111820c9;box-shadow:0 3px 10px #0007;font-size:43px;font-weight:800;touch-action:none}
-.steering button:active,.pedal:active,.steering button.pressed,.pedal.pressed{background:#b9e34b;color:#14200a;border-color:#d8f58a;box-shadow:0 0 0 4px #b9e34b55,0 3px 12px #0008;transform:scale(.96)}
+.steering button{width:58px;height:108px;min-width:58px;min-height:108px;border-radius:48% / 24%;border:4px solid #080a0c;color:#fff;background:#11182030;box-shadow:0 2px 5px #0006;display:grid;place-items:center;padding:8px 5px;touch-action:none}
+.steering button svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 1px #0008)}
+.steering button:active,.pedal:active,.steering button.pressed,.pedal.pressed{background:#b9e34b55;border-color:#080a0c;box-shadow:0 0 0 3px #b9e34b55,0 2px 7px #0008;transform:scale(.96)}
+.steering button.pressed svg path{fill:#b9e34b}
 .pedals{gap:12px}
 .pedal{width:65px;border:2px solid #e9edef;border-radius:15px;background:#111820c9;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;box-shadow:0 3px 10px #0007;touch-action:none;padding:10px 0}
 .pedal span{display:block;width:39px;height:7px;border-radius:8px;background:#e8edf0}
@@ -54,7 +56,7 @@ html,body,#map{height:100%;min-height:100dvh;width:100%;margin:0;overflow:hidden
 .prelude-plate{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);font-size:4px;font-weight:900;letter-spacing:-.2px;color:#17212a;background:#fff;border:1px solid #89939a;padding:1px 2px;white-space:nowrap}
 .prelude-roof-sign{position:absolute;top:48px;left:50%;transform:translate(-50%,-50%);width:43px;height:13px;border:1px solid #aab4bb;border-radius:3px;background:#fff;box-shadow:0 2px 3px #0005;display:flex;align-items:center;justify-content:center;gap:2px;color:#111;font-size:4px;line-height:1}
 .prelude-roof-sign strong{font-size:8px;color:#fff;background:#1765bb;border-radius:2px;padding:1px 2px}.prelude-roof-sign span{font-size:4px;color:#174e86}.prelude-roof-sign b{font-size:6px;color:#111}
-@media(max-width:600px){.status{display:none}.brand{margin-left:135px}.help{top:145px;font-size:9px;padding:7px 9px}.controls{bottom:22px;left:14px;right:14px}.steering{gap:8px}.steering button{width:65px;height:65px;font-size:31px}.pedals{gap:8px}.pedal{width:56px}.pedal span{width:34px}.brake{height:72px}.accelerator{height:112px}.speed{bottom:145px;right:14px}.minimap-frame{width:112px;height:112px;top:12px;left:12px}.top-actions{top:12px;right:12px}.round-action{width:43px;height:43px}.notice{bottom:5px}}
+@media(max-width:600px){.status{display:none}.brand{margin-left:135px}.help{top:145px;font-size:9px;padding:7px 9px}.controls{bottom:22px;left:14px;right:14px}.steering{gap:9px}.steering button{width:48px;height:88px;min-width:48px;min-height:88px;padding:7px 4px}.pedals{gap:8px}.pedal{width:56px}.pedal span{width:34px}.brake{height:72px}.accelerator{height:112px}.speed{bottom:145px;right:14px}.minimap-frame{width:112px;height:112px;top:12px;left:12px}.top-actions{top:12px;right:12px}.round-action{width:43px;height:43px}.notice{bottom:5px}}
 
 /* Mantener la atribución cartográfica visible, pero fuera de la zona de mandos. */
 .maplibregl-ctrl-bottom-left {
