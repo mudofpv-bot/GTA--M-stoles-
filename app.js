@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-124";
+import { createTrafficSystem } from "./traffic.js?v=20261229-125";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -12,7 +12,7 @@ const map = new maplibregl.Map({
   style: "https://tiles.openfreemap.org/styles/liberty",
   center: [start.lng, start.lat],
   zoom: 15.1,
-  pitch: 62,
+  pitch: 72,
   bearing: 0,
   antialias: false,
   // En móviles de alta densidad, dibujar a DPR 3 multiplica por nueve
@@ -37,7 +37,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.8, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.0, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -1173,8 +1173,8 @@ function updateCamera(dt = 1 / 60) {
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
-    pitch: cameraMode === 0 ? 64 : 72,
-    zoom: cameraMode === 0 ? cameraZoom : Math.max(17, Math.min(21, cameraZoom - 2.4))
+    pitch: cameraMode === 0 ? 72 : 78,
+    zoom: cameraMode === 0 ? cameraZoom : Math.max(17, Math.min(21, cameraZoom - 1.8))
   });
 }
 
