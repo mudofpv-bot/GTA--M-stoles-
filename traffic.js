@@ -324,7 +324,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       .filter(x=>x.near.distance<145 && x.route.length>12);
     const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
       .filter(x=>x.near.distance<240 && x.route.length>12);
-    const desired=Math.min(16,Math.max(10,pool.length?Math.min(16,pool.length*3):0));
+    const desired=Math.min(20,Math.max(14,pool.length?Math.min(20,pool.length*3):0));
     for(let i=0;i<desired && pool.length;i++) {
       let placed=false;
       for(let attempt=0;attempt<90 && !placed;attempt++) {
