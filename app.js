@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-130";
+import { createTrafficSystem } from "./traffic.js?v=20261229-131";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -73,37 +73,7 @@ function addSatelliteImagery() {
 }
 
 function addRoadDetailLayers() {
-  // V130: usar la geometría vial nativa de OpenMapTiles como fuente de verdad.
-  // Los polígonos creados al desplazar ejes individuales no se unen bien en
-  // cruces y glorietas; producen cuñas, cortes y líneas centrales duplicadas.
-  // Ocultamos esos overlays y dejamos que el estilo cartográfico dibuje
-  // calzadas, intersecciones y marcas con sus polígonos originales.
-  const generatedRoadLayers = [
-    "mostoles-sidewalk-surfaces",
-    "mostoles-road-surfaces",
-    "mostoles-road-markings-casing",
-    "mostoles-road-markings",
-    "mostoles-crosswalk-markings",
-    "mostoles-road-edges-casing",
-    "mostoles-road-edges",
-    "mostoles-roundabout-road",
-    "mostoles-roundabout-lane-divider-casing",
-    "mostoles-roundabout-lane-divider",
-    "mostoles-roundabout-outer-curb",
-    "mostoles-roundabout-grass",
-    "mostoles-roundabout-inner-plaza",
-    "mostoles-roundabout-fountain-hill",
-    "mostoles-roundabout-central-feature",
-    "mostoles-roundabout-sculptures",
-    "mostoles-roundabout-curb"
-  ];
-  for (const id of generatedRoadLayers) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
-  }
-  return 0;
-
-  // Código histórico conservado debajo, pero no se ejecuta en V130.
-  //
+  // Generación de calzadas y aceras a partir de los ejes viales OSM.
   // Esta función se mantiene deliberadamente independiente de monumentos,
   // glorietas y marcas viales para que un detalle secundario nunca impida
   // que se dibujen las superficies principales.
@@ -721,6 +691,18 @@ function addRoadDetailLayers() {
   const symbols = (map.getStyle().layers || []).filter(layer => layer.type === "symbol");
   for (let i = symbols.length - 1; i >= 0; i--) {
     if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
+  }
+
+  // V131: conservar las calzadas y sus marcas, pero retirar los polígonos
+  // de acera y los bordes paralelos generados desde cada eje. En curvas y
+  // cruces esos offsets se solapan y producen cuñas blancas y dobles líneas.
+  // El mapa base aporta la acera; la capa de calzada propia garantiza asfalto.
+  for (const id of [
+    "mostoles-sidewalk-surfaces",
+    "mostoles-road-edges-casing",
+    "mostoles-road-edges"
+  ]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
   }
 
   // Diagnóstico visible temporal: confirma si el vector tile entrega ejes.
