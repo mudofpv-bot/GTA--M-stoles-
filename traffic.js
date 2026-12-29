@@ -321,10 +321,10 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     // Colocar el tráfico alrededor del punto de partida, no disperso por
     // todo el radio de 260 m. Así se ve desde el primer momento al conducir.
     const nearby=allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
-      .filter(x=>x.near.distance<115 && x.route.length>18);
+      .filter(x=>x.near.distance<145 && x.route.length>12);
     const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
-      .filter(x=>x.near.distance<190 && x.route.length>18);
-    const desired=Math.min(12,Math.max(8,pool.length?Math.min(12,pool.length*2):0));
+      .filter(x=>x.near.distance<240 && x.route.length>12);
+    const desired=Math.min(16,Math.max(10,pool.length?Math.min(16,pool.length*3):0));
     for(let i=0;i<desired && pool.length;i++) {
       let placed=false;
       for(let attempt=0;attempt<90 && !placed;attempt++) {
@@ -338,7 +338,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const point=pointAt(route,progress);
         const close=cars.some(other=>{
           const q=pointAt(other.route,other.progress);
-          return distance([point.east,point.north],[q.east,q.north])<23;
+          return distance([point.east,point.north],[q.east,q.north])<17;
         });
         if(!close) {
           cars.push(makeCar(route,progress,spriteNames[(i+attempt)%spriteNames.length],7.2+Math.random()*3.5));
