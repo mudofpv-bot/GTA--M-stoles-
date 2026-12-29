@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-128";
+import { createTrafficSystem } from "./traffic.js?v=20261229-129";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -160,8 +160,8 @@ function addRoadDetailLayers() {
       // Aceras en calles urbanas. No se generan en caminos, carriles bici
       // ni vías peatonales para evitar duplicar su propia superficie.
       if (["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
-      const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 2.2 :
-        ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.8 : 1.4;
+      const sidewalkWidth = ["primary","primary_link","secondary","secondary_link"].includes(roadClass) ? 1.65 :
+        ["tertiary","tertiary_link","minor","street","residential","unclassified"].includes(roadClass) ? 1.25 : 1.0;
       const offsets = offsetLine(clean, width / 2 + sidewalkWidth / 2);
       for (const side of [-1, 1]) {
         const inner = offsetLine(clean, width / 2);
@@ -285,7 +285,7 @@ function addRoadDetailLayers() {
       id: "mostoles-sidewalk-surfaces",
       type: "fill",
       source: "mostoles-sidewalk-surfaces",
-      paint: { "fill-color": "#c9c6bd", "fill-opacity": 1, "fill-outline-color": "#817e75" }
+      paint: { "fill-color": "#d2cfc6", "fill-opacity": 0.94, "fill-outline-color": "#aaa69c" }
     });
   } else {
     map.getSource("mostoles-sidewalk-surfaces").setData(sidewalkData);
@@ -377,18 +377,18 @@ function addRoadDetailLayers() {
     id: "mostoles-road-edges-casing", type: "line", source: "mostoles-road-edges",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#4b5052",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.5, 18, 2.5, 21, 3.2],
-      "line-opacity": 0.62
+      "line-color": "#55595a",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.8, 18, 1.25, 21, 1.65],
+      "line-opacity": 0.32
     }
   });
   if (!map.getLayer("mostoles-road-edges")) map.addLayer({
     id: "mostoles-road-edges", type: "line", source: "mostoles-road-edges",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#f8f7f1",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.75, 18, 1.25, 21, 1.65],
-      "line-opacity": 0.88
+      "line-color": "#c9cbc8",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.45, 18, 0.75, 21, 1.0],
+      "line-opacity": 0.48
     }
   });
 
