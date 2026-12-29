@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-137";
+import { createTrafficSystem } from "./traffic.js?v=20261230-138";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -821,11 +821,23 @@ function add3DBuildings() {
     type: "fill-extrusion", minzoom: 14,
     filter: [">=", ["distance", ["literal", { type: "Point", coordinates: islandCenter }]], islandRadius],
     paint: {
-      "fill-extrusion-color": "#a9b5bd",
+      // Fachadas menos uniformes: tonos suaves por uso del edificio.
+      "fill-extrusion-color": [
+        "match", ["get", "class"],
+        "commercial", "#b8aa9b",
+        "industrial", "#a9afb2",
+        "school", "#c0b49f",
+        "public", "#b8b8ad",
+        "apartments", "#b2b7b5",
+        "house", "#c1b6a8",
+        "office", "#aeb9c0",
+        "#b5b8b5"
+      ],
       "fill-extrusion-height": ["coalesce", ["get", "render_height"],
-        ["*", ["coalesce", ["get", "building:levels"], 2], 3], 6],
+        ["*", ["coalesce", ["get", "building:levels"], 3], 3.2], 9.6],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": 0.82
+      "fill-extrusion-opacity": 0.94,
+      "fill-extrusion-vertical-gradient": true
     }
   });
 }
