@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-140";
+import { createTrafficSystem } from "./traffic.js?v=20261230-141";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -219,6 +219,53 @@ function addRoadDetailLayers() {
   const roadData = { type: "FeatureCollection", features: roadFeatures };
   const roadLineData = { type: "FeatureCollection", features: roadLineFeatures };
   const sidewalkData = { type: "FeatureCollection", features: sidewalkFeatures };
+
+  // V141: recuperar aceras y representar zonas verdes del mapa OSM para
+  // eliminar el aspecto de terreno vacío. Se limita a parques/jardines,
+  // césped, plazas ajardinadas y zonas recreativas.
+  const landuseFeatures = (map.querySourceFeatures("openmaptiles", {
+    sourceLayer: "landuse"
+  }) || []).filter(feature => {
+    const cls = String(feature.properties?.class || feature.properties?.subclass || "").toLowerCase();
+    return ["park","garden","grass","meadow","village_green","recreation_ground",
+      "playground","golf_course","pitch","cemetery","forest","wood"].includes(cls) &&
+      feature.geometry && ["Polygon","MultiPolygon"].includes(feature.geometry.type);
+  }).map(feature => ({
+    type: "Feature",
+    properties: { kind: String(feature.properties?.class || feature.properties?.subclass || "grass").toLowerCase() },
+    geometry: feature.geometry
+  }));
+  const landuseData = { type: "FeatureCollection", features: landuseFeatures };
+  if (!map.getSource("mostoles-landcover")) {
+    map.addSource("mostoles-landcover", { type: "geojson", data: landuseData });
+    map.addLayer({
+      id: "mostoles-landcover", type: "fill", source: "mostoles-landcover",
+      paint: {
+        "fill-color": ["match", ["get", "kind"],
+          "park", "#b6c99c", "garden", "#bfd0a5", "grass", "#c5d5ad",
+          "meadow", "#c8d6ad", "village_green", "#b8ca9d",
+          "recreation_ground", "#bdd0a4", "playground", "#c6cba8",
+          "golf_course", "#b6cb9b", "pitch", "#a9c49b",
+          "cemetery", "#b9c9a6", "forest", "#a8bf96", "wood", "#a8bf96",
+          "#c5d5ad"],
+        "fill-opacity": 0.88
+      }
+    });
+  } else {
+    map.getSource("mostoles-landcover").setData(landuseData);
+    if (!map.getLayer("mostoles-landcover")) map.addLayer({
+      id: "mostoles-landcover", type: "fill", source: "mostoles-landcover",
+      paint: { "fill-color": "#bfd0a5", "fill-opacity": 0.88 }
+    });
+  }
+  const nativeRoadLayer = (map.getStyle().layers || []).find(layer =>
+    layer.source === "openmaptiles" && layer["source-layer"] === "transportation"
+  );
+  if (nativeRoadLayer && map.getLayer("mostoles-landcover")) map.moveLayer("mostoles-landcover", nativeRoadLayer.id);
+  if (map.getLayer("mostoles-sidewalk-surfaces")) {
+    map.setLayoutProperty("mostoles-sidewalk-surfaces", "visibility", "visible");
+    map.moveLayer("mostoles-sidewalk-surfaces", nativeRoadLayer?.id);
+  }
   // Ejes discontinuos blancos para las vías principales, como en la señalización real.
   const markingFeatures = sourceFeatures.flatMap(feature => {
     const props = feature.properties || {};
@@ -881,7 +928,7 @@ function bringMapDetailsToFront() {
   for (const id of ["mostoles-road-surfaces", "mostoles-road-centerlines-casing",
     "mostoles-road-centerlines", "mostoles-road-markings-casing",
     "mostoles-road-markings", "mostoles-crosswalk-markings",
-    "mostoles-sidewalk-surfaces", "mostoles-road-edges-casing", "mostoles-road-edges"]) {
+    "mostoles-road-edges-casing", "mostoles-road-edges"]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
   }
 
