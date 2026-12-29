@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-139";
+import { createTrafficSystem } from "./traffic.js?v=20261230-140";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -866,22 +866,23 @@ function bringMapDetailsToFront() {
     } else {
       map.moveLayer(layer.id);
     }
-    // Las líneas nativas amarillas del estilo no representan carriles reales.
-    // Las superficies propias ya sustituyen la calzada; conservar solo etiquetas.
-    try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+    // V140: recuperar las carreteras nativas del estilo Liberty. Las capas
+    // OSM originales ya contienen geometría de calzada, anchuras y uniones
+    // coherentes; los buffers propios fragmentados se ocultan por completo.
+    try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
   }
 
   // Las capas de calzada propia deben quedar por encima de edificios y
   // debajo de las etiquetas: evita que extrusiones o polígonos de terreno
   // oculten el asfalto cuando la cámara se inclina.
   const firstLabel = (map.getStyle().layers || []).find(layer => layer.type === "symbol");
+  // No mezclar la red nativa con los antiguos buffers propios: sus
+  // geometrías parciales generan cintas angulares y cruces desproporcionados.
   for (const id of ["mostoles-road-surfaces", "mostoles-road-centerlines-casing",
     "mostoles-road-centerlines", "mostoles-road-markings-casing",
-    "mostoles-road-markings", "mostoles-crosswalk-markings"]) {
-    if (map.getLayer(id)) {
-      map.setLayoutProperty(id, "visibility", "visible");
-      if (firstLabel) map.moveLayer(id, firstLabel.id);
-    }
+    "mostoles-road-markings", "mostoles-crosswalk-markings",
+    "mostoles-sidewalk-surfaces", "mostoles-road-edges-casing", "mostoles-road-edges"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
   }
 
   // Los nombres de las calles y demás etiquetas permanecen por encima
