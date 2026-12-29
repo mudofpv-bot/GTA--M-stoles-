@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-138";
+import { createTrafficSystem } from "./traffic.js?v=20261230-139";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -468,7 +468,14 @@ function addRoadDetailLayers() {
 
   // Las cintas poligonales antiguas y las aceras offset se ocultan:
   // la nueva red de ejes continuos dibuja el asfalto sin huecos ni parches.
-  for (const id of ["mostoles-road-surfaces", "mostoles-sidewalk-surfaces",
+  // V139: conservar el asfalto poligonal como respaldo visible. La red
+  // de ejes continuos se superpone, pero no sustituye la superficie completa:
+  // en algunas teselas el source devuelve geometrías parciales y deja el mapa
+  // blanco si se ocultan los polígonos de calzada.
+  if (map.getLayer("mostoles-road-surfaces")) {
+    map.setLayoutProperty("mostoles-road-surfaces", "visibility", "visible");
+  }
+  for (const id of ["mostoles-sidewalk-surfaces",
     "mostoles-road-edges-casing", "mostoles-road-edges"]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
   }
@@ -862,6 +869,19 @@ function bringMapDetailsToFront() {
     // Las líneas nativas amarillas del estilo no representan carriles reales.
     // Las superficies propias ya sustituyen la calzada; conservar solo etiquetas.
     try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+  }
+
+  // Las capas de calzada propia deben quedar por encima de edificios y
+  // debajo de las etiquetas: evita que extrusiones o polígonos de terreno
+  // oculten el asfalto cuando la cámara se inclina.
+  const firstLabel = (map.getStyle().layers || []).find(layer => layer.type === "symbol");
+  for (const id of ["mostoles-road-surfaces", "mostoles-road-centerlines-casing",
+    "mostoles-road-centerlines", "mostoles-road-markings-casing",
+    "mostoles-road-markings", "mostoles-crosswalk-markings"]) {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", "visible");
+      if (firstLabel) map.moveLayer(id, firstLabel.id);
+    }
   }
 
   // Los nombres de las calles y demás etiquetas permanecen por encima
