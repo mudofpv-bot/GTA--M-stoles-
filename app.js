@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-141";
+import { createTrafficSystem } from "./traffic.js?v=20261230-142";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -925,11 +925,24 @@ function bringMapDetailsToFront() {
   const firstLabel = (map.getStyle().layers || []).find(layer => layer.type === "symbol");
   // No mezclar la red nativa con los antiguos buffers propios: sus
   // geometrías parciales generan cintas angulares y cruces desproporcionados.
-  for (const id of ["mostoles-road-surfaces", "mostoles-road-centerlines-casing",
-    "mostoles-road-centerlines", "mostoles-road-markings-casing",
-    "mostoles-road-markings", "mostoles-crosswalk-markings",
+  // V142: los polígonos buffer por tesela quedan apagados, pero se
+  // recupera la calzada continua de líneas gruesas con uniones redondeadas.
+  // Esas líneas sí se generan a partir de los ejes OSM y evitan las cintas
+  // poligonales partidas que vimos en V138.
+  for (const id of ["mostoles-road-surfaces",
     "mostoles-road-edges-casing", "mostoles-road-edges"]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+  }
+  for (const id of ["mostoles-road-centerlines-casing", "mostoles-road-centerlines",
+    "mostoles-road-markings-casing", "mostoles-road-markings", "mostoles-crosswalk-markings"]) {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", "visible");
+      if (firstLabel) map.moveLayer(id, firstLabel.id);
+    }
+  }
+  if (map.getLayer("mostoles-sidewalk-surfaces")) {
+    map.setLayoutProperty("mostoles-sidewalk-surfaces", "visibility", "visible");
+    if (firstLabel) map.moveLayer("mostoles-sidewalk-surfaces", firstLabel.id);
   }
 
   // Los nombres de las calles y demás etiquetas permanecen por encima
