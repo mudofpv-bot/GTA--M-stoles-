@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
-html,body,#map{height:100%;width:100%;margin:0;overflow:hidden;font-family:Inter,system-ui,Arial,sans-serif;background:linear-gradient(180deg,#f8f4f0 0%,#f8f4f0 72%,#eee9e2 100%)}
-#map{position:absolute;inset:0;background:linear-gradient(180deg,#f8f4f0 0%,#f8f4f0 72%,#eee9e2 100%)}
+html,body,#map{height:100%;min-height:100dvh;width:100%;margin:0;overflow:hidden;font-family:Inter,system-ui,Arial,sans-serif;background:linear-gradient(180deg,#f8f4f0 0%,#f8f4f0 72%,#eee9e2 100%)}
+#map{position:fixed;inset:0;width:100vw;height:100dvh;background:linear-gradient(180deg,#f8f4f0 0%,#f8f4f0 72%,#eee9e2 100%)}
 .maplibregl-canvas{background:transparent}
 .hud{position:absolute;z-index:5;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;color:#fff}
 .brand{display:flex;align-items:center;gap:9px;padding:8px 11px;background:#101820dd;border:1px solid #ffffff25;border-radius:12px;backdrop-filter:blur(8px)}
