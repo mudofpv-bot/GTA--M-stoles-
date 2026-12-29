@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261229-114";
+import { createTrafficSystem } from "./traffic.js?v=20261229-115";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Punto fijo de salida en Calle Simón Hernández, basado en el registro OSM way/28682405.
@@ -139,7 +139,7 @@ function addRoadDetailLayers() {
       const middle = line[Math.floor(line.length/2)];
       const middleNorth = (middle[1]-40.316936)*111320;
       const middleEast = (middle[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
-      const nearRoundabout = Math.hypot(middleNorth,middleEast)<88;
+      const nearRoundabout = Math.hypot(middleNorth,middleEast)<105;
       const clean = line.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
       if (clean.length < 2) continue;
       const key = roadClass + ":" + clean.map(p => p[0].toFixed(6) + "," + p[1].toFixed(6)).join("|");
@@ -153,6 +153,10 @@ function addRoadDetailLayers() {
         geometry: { type: "Polygon", coordinates: [ring] }
       });
 
+      // En la zona intervenida se conserva la misma calzada gris de las calles
+      // buenas, pero se suprimen las aceras paralelas artificiales que forman
+      // el bordillo y las cuñas superpuestas.
+      if (nearRoundabout) continue;
       // Aceras en calles urbanas. No se generan en caminos, carriles bici
       // ni vías peatonales para evitar duplicar su propia superficie.
       if (["motorway","motorway_link","trunk","trunk_link","track","cycleway","footway","path","steps","pedestrian"].includes(roadClass)) continue;
@@ -187,12 +191,14 @@ function addRoadDetailLayers() {
     if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"].includes(cls) || !feature.geometry) return [];
     const sampleLine = feature.geometry.type === "LineString" ? feature.geometry.coordinates :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates[0] : [];
-    if (sampleLine?.length) {
-      const mid = sampleLine[Math.floor(sampleLine.length/2)];
-      const north = (mid[1]-40.316936)*111320;
-      const east = (mid[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
-      if (Math.hypot(north,east)<88) return [];
-    }
+    const edgeLines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
+      feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
+    const touchesEditedArea = edgeLines.some(line => line.some(point => {
+      const north = (point[1]-40.316936)*111320;
+      const east = (point[0]+3.850021)*111320*Math.cos(40.316936*Math.PI/180);
+      return Math.hypot(north,east)<105;
+    }));
+    if (touchesEditedArea) return [];
     const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates : [];
     return lines.filter(line => Array.isArray(line) && line.length > 1).map(line => ({
