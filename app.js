@@ -83,24 +83,59 @@ function addRoadDetailLayers() {
 function addDrivingRoadLayers() {
   if (!map.getSource("openmaptiles")) return false;
 
-  // V174: recuperar la geometría vial nativa de Liberty. La versión anterior
-  // ocultó TODAS las líneas transportation y después intentó sustituirlas
-  // con una capa filtrada por atributos que no están garantizados en cada tile.
-  // Resultado: desaparición de las calzadas. No se vuelve a ocultar ninguna
-  // capa original hasta disponer de polígonos propios probados.
-  const layers = map.getStyle().layers || [];
-  for (const layer of layers) {
-    if (layer.source === "openmaptiles" &&
-        layer["source-layer"] === "transportation") {
-      try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
-    }
-  }
+  // Carreteras de juego: dos trazos anchos sobre la geometría vectorial OSM.
+  // Se dibujan directamente desde transportation (no desde nombres/labels,
+  // ni desde segmentos GeoJSON reconstruidos a cada frame).
+  const roadIds = ["gta-road-surface-casing", "gta-road-surface"];
+  const firstSymbol = (map.getStyle().layers || []).find(layer =>
+    layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+  const beforeId = firstSymbol ? firstSymbol.id : undefined;
+  const roadFilter = ["all",
+    ["in", ["get", "class"], ["literal", [
+      "motorway", "trunk", "primary", "secondary", "tertiary",
+      "minor", "street", "residential", "unclassified", "living_street",
+      "service", "track"
+    ]]]
+  ];
+  const width = [
+    "interpolate", ["linear"], ["zoom"],
+    13, ["match", ["get", "class"],
+      "motorway", 2.2, "trunk", 2.0, "primary", 1.8, "secondary", 1.6,
+      "tertiary", 1.4, "residential", 1.2, "service", 0.9, 0.9],
+    15, ["match", ["get", "class"],
+      "motorway", 5.5, "trunk", 5.1, "primary", 4.7, "secondary", 4.3,
+      "tertiary", 3.9, "residential", 3.6, "service", 2.8, 2.8],
+    17, ["match", ["get", "class"],
+      "motorway", 16, "trunk", 15, "primary", 14, "secondary", 12,
+      "tertiary", 11, "residential", 10, "service", 7, 7],
+    19, ["match", ["get", "class"],
+      "motorway", 42, "trunk", 38, "primary", 34, "secondary", 30,
+      "tertiary", 26, "residential", 23, "service", 16, 16]
+  ];
+  const casingWidth = ["+", width, 2.2];
 
-  // Retirar las tres líneas de sustitución: el estilo original vuelve a
-  // encargarse de calzada, carriles y aceras con su geometría de tesela.
-  for (const id of ["gta-road-casing", "gta-road-asphalt", "gta-road-centerline"]) {
-    if (map.getLayer(id)) map.removeLayer(id);
-  }
+  // Eliminar y reconstruir solo nuestras capas: la operación es idempotente.
+  for (const id of roadIds) if (map.getLayer(id)) map.removeLayer(id);
+  map.addLayer({
+    id: roadIds[0], type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round", visibility: "visible" },
+    paint: {
+      "line-color": "#b9b8b2",
+      "line-width": casingWidth,
+      "line-opacity": 1
+    }
+  }, beforeId);
+  map.addLayer({
+    id: roadIds[1], type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round", visibility: "visible" },
+    paint: {
+      "line-color": "#555b5e",
+      "line-width": width,
+      "line-opacity": 1
+    }
+  }, beforeId);
   return true;
 }
 
