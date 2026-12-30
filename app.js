@@ -521,6 +521,9 @@ function addRoadDetailLayers() {
   // blanco si se ocultan los polígonos de calzada.
   if (map.getLayer("mostoles-road-surfaces")) {
     map.setLayoutProperty("mostoles-road-surfaces", "visibility", "visible");
+    // La superficie de asfalto debe quedar por encima de las capas base
+    // del mapa y de los edificios, pero por debajo de las etiquetas.
+    if (firstLabel) map.moveLayer("mostoles-road-surfaces", firstLabel.id);
   }
   for (const id of ["mostoles-sidewalk-surfaces",
     "mostoles-road-edges-casing", "mostoles-road-edges"]) {
