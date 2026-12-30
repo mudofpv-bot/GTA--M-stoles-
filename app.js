@@ -85,26 +85,32 @@ function addDrivingRoadLayers() {
   const before = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]
   )?.id;
-  const roadClasses = ["motorway", "trunk", "primary", "secondary",
-    "tertiary", "minor", "street", "residential", "unclassified",
-    "living_street", "service"];
-  const roadFilter = ["in", ["get", "class"], ["literal", roadClasses]];
-  // Ancho visual ajustado al modelo del Honda: la versión anterior daba
-  // calzadas de apenas una fracción del ancho necesario para dos sentidos.
+  // OpenMapTiles clasifica muchas calles residenciales como "minor" y
+  // distingue "street"/"street_limited" mediante subclass. Cubrimos ambas
+  // propiedades para no dejar calles locales convertidas en una simple línea.
+  const roadFilter = ["any",
+    ["in", ["get", "class"], ["literal", [
+      "motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"
+    ]]],
+    ["in", ["get", "subclass"], ["literal", [
+      "street", "street_limited", "residential", "living_street",
+      "driveway", "alley", "parking_aisle"
+    ]]]
+  ];
+  // Anchura deliberadamente mayor: la línea de centro representa la calzada
+  // completa. A zoom 17, una calle local de dos sentidos debe admitir con
+  // holgura el Honda y otro vehículo, no quedar como una cinta bajo el coche.
   const baseWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 7, 15, 13, 17, 22, 19, 34, 20, 42
+    13, 12, 15, 28, 17, 48, 19, 64, 20, 72
   ];
   const classWidth = ["match", ["get", "class"],
-    "motorway", 1.8, "trunk", 1.7,
-    "primary", 1.55, "secondary", 1.4,
-    "tertiary", 1.3, "minor", 1.2,
-    "street", 1.15, "residential", 1.15,
-    "unclassified", 1.12, "living_street", 1.05,
-    "service", 0.9, 1.12
+    "motorway", 1.55, "trunk", 1.48,
+    "primary", 1.38, "secondary", 1.28,
+    "tertiary", 1.18, "minor", 1.12,
+    "service", 0.82, 0.82
   ];
   const width = ["*", baseWidth, classWidth];
-  const casing = ["+", width, 4.5];
-  // Actualizar también si se ejecuta tras un cambio de estilo.
+  const casing = ["+", width, 5];
   const ensure = (id, layer) => {
     if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, before);
