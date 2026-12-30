@@ -87,24 +87,33 @@ function addDrivingRoadLayers() {
   const before = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]
   )?.id;
-  // En el source-layer transportation todas las geometrías son ejes lineales.
-  // Usar expresiones explícitas sobre propiedades evita el filtro legacy
-  // que podía descartar todos los tramos en determinados estilos/tiles.
   const roadClasses = ["motorway", "trunk", "primary", "secondary",
     "tertiary", "minor", "street", "residential", "unclassified",
     "living_street", "service"];
   const roadFilter = ["in", ["get", "class"], ["literal", roadClasses]];
-  const width = ["interpolate", ["linear"], ["zoom"],
-    13, 2.8, 15, 6.5, 17, 13, 19, 27, 20, 34
+  // Anchos en píxeles diferenciados por clase: las calles residenciales
+  // dejan de heredar el grosor de las vías principales.
+  const asphaltWidth = ["interpolate", ["linear"], ["zoom"],
+    13, 1.8, 15, 3.5, 17, 6.2, 19, 10.5, 20, 13
   ];
   const casingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 4.5, 15, 8.5, 17, 16, 19, 31, 20, 39
+    13, 2.8, 15, 4.8, 17, 7.8, 19, 12.5, 20, 15
   ];
+  const classWidth = ["match", ["get", "class"],
+    "motorway", 1.65, "trunk", 1.55,
+    "primary", 1.35, "secondary", 1.2,
+    "tertiary", 1.0, "minor", 0.88,
+    "street", 0.78, "residential", 0.76,
+    "unclassified", 0.78, "living_street", 0.7,
+    "service", 0.58, 0.78
+  ];
+  const width = ["*", asphaltWidth, classWidth];
+  const casing = ["+", ["*", asphaltWidth, classWidth], 1.6];
   map.addLayer({
     id: "gta-road-casing", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#c5c0b7", "line-width": casingWidth, "line-opacity": 1 }
+    paint: { "line-color": "#c5c0b7", "line-width": casing, "line-opacity": 1 }
   }, before);
   map.addLayer({
     id: "gta-road-asphalt", type: "line", source: "openmaptiles",
@@ -116,12 +125,12 @@ function addDrivingRoadLayers() {
     id: "gta-road-centerline", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 16,
     filter: ["in", ["get", "class"], ["literal",
-      ["primary", "secondary", "tertiary", "minor"]]],
+      ["motorway", "trunk", "primary", "secondary"]]],
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
       "line-color": "#e9e5db",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.45, 20, 0.9],
-      "line-dasharray": [2.4, 3.2], "line-opacity": 0.72
+      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.35, 20, 0.7],
+      "line-dasharray": [2.4, 3.2], "line-opacity": 0.62
     }
   }, before);
   return true;
