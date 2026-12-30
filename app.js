@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-163";
+import { createTrafficSystem } from "./traffic.js?v=20261230-166";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -578,6 +578,9 @@ function move(dt) {
     speed *= Math.exp(-0.75 * dt);
     if (Math.abs(speed) < 0.025) speed = 0;
   }
+  // Límite urbano provisional: evitar velocidades irreales mientras afinamos
+  // la escala física del mapa y el comportamiento del vehículo.
+  speed = Math.max(-5.5, Math.min(13.9, speed));
   throttleInput = forward && !backward ? 1 : 0;
   // Dirección con transición: el volante no pasa instantáneamente de centro a tope.
   const steeringTarget = Math.abs(joystickAxis) > 0.12 ? joystickAxis : (left === right ? 0 : (left ? -1 : 1));
