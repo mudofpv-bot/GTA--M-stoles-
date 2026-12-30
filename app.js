@@ -81,59 +81,50 @@ function addRoadDetailLayers() {
 }
 
 function addDrivingRoadLayers() {
-  if (!map.getSource("openmaptiles")) return;
+  if (!map.getSource("openmaptiles")) return false;
   const ids = ["gta-road-casing", "gta-road-asphalt", "gta-road-centerline"];
-  if (ids.some(id => map.getLayer(id))) return;
+  if (ids.some(id => map.getLayer(id))) return true;
   const before = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]
   )?.id;
-  const roadFilter = ["all",
-    ["==", ["geometry-type"], "LineString"],
-    ["in", "class", "motorway", "trunk", "primary", "secondary",
-      "tertiary", "minor", "street", "residential", "unclassified", "living_street"],
-    ["!in", "brunnel", "bridge", "tunnel"]
-  ];
+  // En el source-layer transportation todas las geometrías son ejes lineales.
+  // Usar expresiones explícitas sobre propiedades evita el filtro legacy
+  // que podía descartar todos los tramos en determinados estilos/tiles.
+  const roadClasses = ["motorway", "trunk", "primary", "secondary",
+    "tertiary", "minor", "street", "residential", "unclassified",
+    "living_street", "service"];
+  const roadFilter = ["in", ["get", "class"], ["literal", roadClasses]];
   const width = ["interpolate", ["linear"], ["zoom"],
-    13, 3, 15, 7, 17, 15, 19, 34, 20, 46
+    13, 2.8, 15, 6.5, 17, 13, 19, 27, 20, 34
   ];
   const casingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 5, 15, 10, 17, 19, 19, 42, 20, 56
+    13, 4.5, 15, 8.5, 17, 16, 19, 31, 20, 39
   ];
   map.addLayer({
     id: "gta-road-casing", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#c6c2b9",
-      "line-width": casingWidth,
-      "line-opacity": 1
-    }
+    paint: { "line-color": "#c5c0b7", "line-width": casingWidth, "line-opacity": 1 }
   }, before);
   map.addLayer({
     id: "gta-road-asphalt", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#62686c",
-      "line-width": width,
-      "line-opacity": 1
-    }
+    paint: { "line-color": "#666b6e", "line-width": width, "line-opacity": 1 }
   }, before);
   map.addLayer({
     id: "gta-road-centerline", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 16,
-    filter: ["all", roadFilter,
-      ["in", "class", "primary", "secondary", "tertiary", "minor",
-        "street", "residential", "unclassified", "living_street"]
-    ],
+    filter: ["in", ["get", "class"], ["literal",
+      ["primary", "secondary", "tertiary", "minor"]]],
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
-      "line-color": "#e9e7df",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.55, 20, 1.15],
-      "line-dasharray": [2.2, 3.2],
-      "line-opacity": 0.82
+      "line-color": "#e9e5db",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.45, 20, 0.9],
+      "line-dasharray": [2.4, 3.2], "line-opacity": 0.72
     }
   }, before);
+  return true;
 }
 
 function add3DBuildings() {
@@ -524,6 +515,9 @@ map.on("load", () => {
   add3DBuildings();
   bringMapDetailsToFront();
   addDrivingRoadLayers();
+  // Reintentar tras cargar las primeras teselas: el estilo puede completar
+  // el source-layer después del evento load inicial.
+  map.once("idle", () => addDrivingRoadLayers());
   carLayer = createCarLayer();
   map.addLayer(carLayer);
   notice.textContent = "Mapa 3D listo · cargando Honda Prelude…";
