@@ -952,93 +952,42 @@ function add3DBuildings() {
 }
 
 function bringMapDetailsToFront() {
+  if (!map.isStyleLoaded()) return;
   const layers = map.getStyle().layers || [];
-  // Las calzadas vectoriales deben quedar por encima de las extrusiones
-  // de edificios: si se dejan debajo, los edificios pueden tapar visualmente
-  // las calles en la cámara inclinada del juego.
   const firstSymbol = layers.find(layer => layer.type === "symbol");
-  const roadLayers = layers.filter(layer =>
+  // Usar exclusivamente las calzadas originales del estilo OpenMapTiles.
+  // Sus polígonos y líneas ya comparten topología y no se cortan al cambiar
+  // de tesela como los buffers GeoJSON calculados por nuestra aplicación.
+  const nativeRoads = layers.filter(layer =>
     layer.source === "openmaptiles" &&
     layer["source-layer"] === "transportation"
   );
-  for (const layer of roadLayers) {
+  for (const layer of nativeRoads) {
     if (!map.getLayer(layer.id)) continue;
-    if (firstSymbol && map.getLayer(firstSymbol.id)) {
-      map.moveLayer(layer.id, firstSymbol.id);
-    } else {
-      map.moveLayer(layer.id);
-    }
-    // V140: recuperar las carreteras nativas del estilo Liberty. Las capas
-    // OSM originales ya contienen geometría de calzada, anchuras y uniones
-    // coherentes; los buffers propios fragmentados se ocultan por completo.
     try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
+    if (firstSymbol && map.getLayer(firstSymbol.id) && layer.id !== firstSymbol.id) {
+      try { map.moveLayer(layer.id, firstSymbol.id); } catch (_) {}
+    }
   }
-
-  // Las capas de calzada propia deben quedar por encima de edificios y
-  // debajo de las etiquetas: evita que extrusiones o polígonos de terreno
-  // oculten el asfalto cuando la cámara se inclina.
-  const firstLabel = (map.getStyle().layers || []).find(layer => layer.type === "symbol");
-  // No mezclar la red nativa con los antiguos buffers propios: sus
-  // geometrías parciales generan cintas angulares y cruces desproporcionados.
-  // V142: los polígonos buffer por tesela quedan apagados, pero se
-  // recupera la calzada continua de líneas gruesas con uniones redondeadas.
-  // Esas líneas sí se generan a partir de los ejes OSM y evitan las cintas
-  // poligonales partidas que vimos en V138.
-  // V143: recuperar la superficie de asfalto generada desde los ejes OSM.
-  // Los polígonos dan cuerpo a la calzada; las líneas redondeadas cosen los
-  // segmentos y las marcas se dibujan encima.
-  for (const id of ["mostoles-road-edges-casing", "mostoles-road-edges"]) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
-  }
-  if (map.getLayer("mostoles-road-surfaces")) {
-    map.setLayoutProperty("mostoles-road-surfaces", "visibility", "visible");
-  }
-  for (const id of ["mostoles-road-centerlines-casing", "mostoles-road-centerlines",
-    "mostoles-road-markings-casing", "mostoles-road-markings", "mostoles-crosswalk-markings"]) {
+  // Apagar todas las calzadas y aceras GeoJSON antiguas: no deben tapar
+  // ni duplicar la red vial nativa.
+  const obsoleteRoadLayers = [
+    "mostoles-road-surfaces", "mostoles-road-edges-casing", "mostoles-road-edges",
+    "mostoles-road-centerlines-casing", "mostoles-road-centerlines",
+    "mostoles-road-markings-casing", "mostoles-road-markings",
+    "mostoles-crosswalk-markings", "mostoles-sidewalk-surfaces"
+  ];
+  for (const id of obsoleteRoadLayers) {
     if (map.getLayer(id)) {
-      map.setLayoutProperty(id, "visibility", "visible");
-      if (firstLabel) map.moveLayer(id, firstLabel.id);
+      try { map.setLayoutProperty(id, "visibility", "none"); } catch (_) {}
     }
   }
-  // V144: aceras debajo del asfalto, nunca por encima de la calzada.
-  const firstNativeRoad = (map.getStyle().layers || []).find(layer =>
-    layer.source === "openmaptiles" && layer["source-layer"] === "transportation"
-  );
-  if (map.getLayer("mostoles-sidewalk-surfaces")) {
-    map.setLayoutProperty("mostoles-sidewalk-surfaces", "visibility", "visible");
-    if (firstNativeRoad) map.moveLayer("mostoles-sidewalk-surfaces", firstNativeRoad.id);
-    else if (firstLabel) map.moveLayer("mostoles-sidewalk-surfaces", firstLabel.id);
-    try {
-      map.setPaintProperty("mostoles-sidewalk-surfaces", "fill-color", "#c5c1b7");
-      map.setPaintProperty("mostoles-sidewalk-surfaces", "fill-opacity", 0.96);
-      map.setPaintProperty("mostoles-sidewalk-surfaces", "fill-outline-color", "#a9a59b");
-    } catch (_) {}
-  }
-
-  // Evitar que los nombres de calles se impriman encima del asfalto:
-  // los nombres siguen disponibles en el minimapa, pero no ensucian la vista de conducción.
-  for (const layer of (map.getStyle().layers || [])) {
+  // Mantener los símbolos del estilo y los elementos cartográficos nativos.
+  for (const layer of layers) {
     const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
-    const id = String(layer.id || "").toLowerCase();
-    const textField = JSON.stringify(layer.layout?.["text-field"] ?? "").toLowerCase();
-    const isRoadText = sourceLayer.includes("transportation") ||
-      sourceLayer.includes("road") || sourceLayer.includes("street") ||
-      id.includes("road") || id.includes("street") || id.includes("highway") ||
-      (textField.includes("name") && (sourceLayer.includes("transportation") || id.includes("label")));
-    if (layer.type === "symbol" && isRoadText) {
-      try {
-        map.setLayoutProperty(layer.id, "visibility", "none");
-        map.setPaintProperty(layer.id, "text-opacity", 0);
-        map.setPaintProperty(layer.id, "icon-opacity", 0);
-      } catch (_) {}
+    if (["park","landuse","landcover","water","waterway","building"].includes(sourceLayer)) {
+      try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
     }
-  }
-
-  // Los nombres de las calles y demás etiquetas permanecen por encima
-  // de las calzadas, conservando el orden original del estilo.
-  const symbols = layers.filter(layer => layer.type === "symbol");
-  for (let i = symbols.length - 1; i >= 0; i--) {
-    if (map.getLayer(symbols[i].id)) map.moveLayer(symbols[i].id);
   }
 }
 
