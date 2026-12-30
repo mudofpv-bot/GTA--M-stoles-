@@ -89,34 +89,39 @@ function addDrivingRoadLayers() {
     "tertiary", "minor", "street", "residential", "unclassified",
     "living_street", "service"];
   const roadFilter = ["in", ["get", "class"], ["literal", roadClasses]];
-  // Escala corregida: el coche ocupa una parte razonable del ancho de su
-  // carril. El ancho anterior era demasiado fino para la cámara a 62 grados.
-  const asphaltWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 3.2, 15, 6.2, 17, 10.2, 19, 16.5, 20, 20
+  // Ancho visual ajustado al modelo del Honda: la versión anterior daba
+  // calzadas de apenas una fracción del ancho necesario para dos sentidos.
+  const baseWidth = ["interpolate", ["linear"], ["zoom"],
+    13, 7, 15, 13, 17, 22, 19, 34, 20, 42
   ];
   const classWidth = ["match", ["get", "class"],
-    "motorway", 1.7, "trunk", 1.6,
-    "primary", 1.45, "secondary", 1.3,
-    "tertiary", 1.18, "minor", 1.08,
-    "street", 1.0, "residential", 1.0,
-    "unclassified", 1.0, "living_street", 0.9,
-    "service", 0.78, 1.0
+    "motorway", 1.8, "trunk", 1.7,
+    "primary", 1.55, "secondary", 1.4,
+    "tertiary", 1.3, "minor", 1.2,
+    "street", 1.15, "residential", 1.15,
+    "unclassified", 1.12, "living_street", 1.05,
+    "service", 0.9, 1.12
   ];
-  const width = ["*", asphaltWidth, classWidth];
-  const casing = ["+", width, 3.2];
-  if (!map.getLayer("gta-road-casing")) map.addLayer({
+  const width = ["*", baseWidth, classWidth];
+  const casing = ["+", width, 4.5];
+  // Actualizar también si se ejecuta tras un cambio de estilo.
+  const ensure = (id, layer) => {
+    if (map.getLayer(id)) map.removeLayer(id);
+    map.addLayer(layer, before);
+  };
+  ensure("gta-road-casing", {
     id: "gta-road-casing", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#c5c0b7", "line-width": casing, "line-opacity": 1 }
-  }, before);
-  if (!map.getLayer("gta-road-asphalt")) map.addLayer({
+    paint: { "line-color": "#bdb9b1", "line-width": casing, "line-opacity": 1 }
+  });
+  ensure("gta-road-asphalt", {
     id: "gta-road-asphalt", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#666b6e", "line-width": width, "line-opacity": 1 }
-  }, before);
-  if (!map.getLayer("gta-road-centerline")) map.addLayer({
+    paint: { "line-color": "#62686b", "line-width": width, "line-opacity": 1 }
+  });
+  ensure("gta-road-centerline", {
     id: "gta-road-centerline", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 16,
     filter: ["in", ["get", "class"], ["literal",
@@ -124,10 +129,10 @@ function addDrivingRoadLayers() {
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
       "line-color": "#e9e5db",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.45, 20, 0.85],
-      "line-dasharray": [2.4, 3.2], "line-opacity": 0.58
+      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.6, 20, 1.2],
+      "line-dasharray": [2.4, 3.2], "line-opacity": 0.55
     }
-  }, before);
+  });
   return true;
 }
 
