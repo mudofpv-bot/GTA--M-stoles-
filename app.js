@@ -72,6 +72,46 @@ function addSatelliteImagery() {
   }
 }
 
+// Caché espacial limitada de carreteras: conserva las teselas ya vistas
+// sin acumular indefinidamente geometría ni disparar el coste de renderizado.
+const roadFeatureCache = new Map();
+function retainNearbyRoadFeatures(kind, features, maxItems = 900, radiusMeters = 950) {
+  let cache = roadFeatureCache.get(kind);
+  if (!cache) { cache = new Map(); roadFeatureCache.set(kind, cache); }
+  const getPoints = feature => {
+    const g = feature?.geometry;
+    if (!g) return [];
+    if (g.type === "LineString") return g.coordinates || [];
+    if (g.type === "MultiLineString") return (g.coordinates || []).flat();
+    if (g.type === "Polygon") return g.coordinates?.[0] || [];
+    if (g.type === "MultiPolygon") return (g.coordinates || []).flat(2);
+    return [];
+  };
+  for (const feature of features || []) {
+    const pts = getPoints(feature);
+    if (pts.length < 2) continue;
+    const first = pts[0], middle = pts[Math.floor(pts.length / 2)], last = pts[pts.length - 1];
+    const props = feature.properties || {};
+    const key = [props.roadClass || props.kind || "", props.name || "", feature.geometry.type,
+      pts.length, first[0].toFixed(5), first[1].toFixed(5),
+      middle[0].toFixed(5), middle[1].toFixed(5),
+      last[0].toFixed(5), last[1].toFixed(5)].join("|");
+    cache.set(key, feature);
+  }
+  const playerLat = Number.isFinite(position?.lat) ? position.lat : 40.316936;
+  const playerLng = Number.isFinite(position?.lng) ? position.lng : -3.850021;
+  for (const [key, feature] of cache) {
+    const pts = getPoints(feature);
+    if (!pts.length) { cache.delete(key); continue; }
+    const p = pts[Math.floor(pts.length / 2)];
+    const north = (p[1] - playerLat) * 111320;
+    const east = (p[0] - playerLng) * 111320 * Math.cos(playerLat * Math.PI / 180);
+    if (Math.hypot(north, east) > radiusMeters) cache.delete(key);
+  }
+  while (cache.size > maxItems) cache.delete(cache.keys().next().value);
+  return Array.from(cache.values());
+}
+
 function addRoadDetailLayers() {
   // Generación de calzadas y aceras a partir de los ejes viales OSM.
   // Esta función se mantiene deliberadamente independiente de monumentos,
@@ -216,9 +256,14 @@ function addRoadDetailLayers() {
     }
   }
 
-  const roadData = { type: "FeatureCollection", features: roadFeatures };
-  const roadLineData = { type: "FeatureCollection", features: roadLineFeatures };
-  const sidewalkData = { type: "FeatureCollection", features: sidewalkFeatures };
+  // Conservar carreteras ya vistas y sumar solo geometrías nuevas. La caché
+  // está limitada por distancia y cantidad para evitar el tirón de V154.
+  const stableRoadFeatures = retainNearbyRoadFeatures("road-surfaces", roadFeatures, 850, 950);
+  const stableRoadLines = retainNearbyRoadFeatures("road-lines", roadLineFeatures, 850, 950);
+  const stableSidewalks = retainNearbyRoadFeatures("sidewalks", sidewalkFeatures, 650, 850);
+  const roadData = { type: "FeatureCollection", features: stableRoadFeatures };
+  const roadLineData = { type: "FeatureCollection", features: stableRoadLines };
+  const sidewalkData = { type: "FeatureCollection", features: stableSidewalks };
 
   // V141: recuperar aceras y representar zonas verdes del mapa OSM para
   // eliminar el aspecto de terreno vacío. Se limita a parques/jardines,
@@ -335,7 +380,8 @@ function addRoadDetailLayers() {
       }
     }
   }
-  const markingData = { type: "FeatureCollection", features: markingFeatures };
+  const stableMarkings = retainNearbyRoadFeatures("markings", markingFeatures, 420, 800);
+  const markingData = { type: "FeatureCollection", features: stableMarkings };
   const roadEdgeFeatures = sourceFeatures.flatMap(feature => {
     const props = feature.properties || {};
     const cls = String(props.class || props.subclass || "").toLowerCase();
@@ -362,7 +408,8 @@ function addRoadDetailLayers() {
       }));
     });
   });
-  const roadEdgeData = { type: "FeatureCollection", features: roadEdgeFeatures };
+  const stableRoadEdges = retainNearbyRoadFeatures("road-edges", roadEdgeFeatures, 650, 850);
+  const roadEdgeData = { type: "FeatureCollection", features: stableRoadEdges };
 
   if (!map.getSource("mostoles-sidewalk-surfaces")) {
     map.addSource("mostoles-sidewalk-surfaces", { type: "geojson", data: sidewalkData });
