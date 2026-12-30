@@ -1323,13 +1323,10 @@ map.on("load", () => {
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
-map.on("styledata", () => {
-  if (map.isStyleLoaded()) {
-    addSatelliteImagery();
-    add3DBuildings();
-    bringMapDetailsToFront();
-  }
-});
+// No ejecutar bringMapDetailsToFront desde "styledata": esa función cambia
+// visibilidad y orden de capas, lo que vuelve a disparar "styledata" en MapLibre.
+// Repetirlo provoca un bucle de actualizaciones y el mapa termina desapareciendo.
+// Las capas base se preparan en "load"; las capas dinámicas se ordenan al crearse.
 // Las geometrías de carreteras se construyen cuando los mosaicos vectoriales
 // ya están cargados. Antes de ese momento querySourceFeatures devuelve vacío.
 // Los detalles viales iniciales se generan una sola vez en el evento "idle".
