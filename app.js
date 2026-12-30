@@ -72,6 +72,24 @@ function addSatelliteImagery() {
   }
 }
 
+// Caché acumulativa de geometrías viales. querySourceFeatures solo devuelve
+// teselas cargadas actualmente; no debemos borrar carreteras que ya salieron
+// del viewport cuando el jugador avanza.
+const persistentRoadDetailCache = new Map();
+function retainRoadFeatures(cacheKey, features) {
+  let bucket = persistentRoadDetailCache.get(cacheKey);
+  if (!bucket) {
+    bucket = new Map();
+    persistentRoadDetailCache.set(cacheKey, bucket);
+  }
+  for (const feature of features || []) {
+    if (!feature?.geometry) continue;
+    const key = JSON.stringify([feature.properties || {}, feature.geometry]);
+    if (!bucket.has(key)) bucket.set(key, feature);
+  }
+  return Array.from(bucket.values());
+}
+
 function addRoadDetailLayers() {
   // Generación de calzadas y aceras a partir de los ejes viales OSM.
   // Esta función se mantiene deliberadamente independiente de monumentos,
@@ -363,6 +381,14 @@ function addRoadDetailLayers() {
     });
   });
   const roadEdgeData = { type: "FeatureCollection", features: roadEdgeFeatures };
+
+  // Acumular geometrías nuevas de las teselas que van entrando en pantalla.
+  // Así, al alejarse una tesela, sus carreteras no desaparecen del escenario.
+  roadData.features = retainRoadFeatures("roads", roadData.features);
+  roadLineData.features = retainRoadFeatures("road-lines", roadLineData.features);
+  sidewalkData.features = retainRoadFeatures("sidewalks", sidewalkData.features);
+  markingData.features = retainRoadFeatures("markings", markingData.features);
+  roadEdgeData.features = retainRoadFeatures("road-edges", roadEdgeData.features);
 
   if (!map.getSource("mostoles-sidewalk-surfaces")) {
     map.addSource("mostoles-sidewalk-surfaces", { type: "geojson", data: sidewalkData });
