@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-166";
+import { createTrafficSystem } from "./traffic.js?v=20261230-167";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -78,6 +78,62 @@ function addRoadDetailLayers() {
   // para reconstruir polígonos GeoJSON: sus segmentos no forman una red
   // continua y su actualización provoca picos de CPU y desaparición de vías.
   return 0;
+}
+
+function addDrivingRoadLayers() {
+  if (!map.getSource("openmaptiles")) return;
+  const ids = ["gta-road-casing", "gta-road-asphalt", "gta-road-centerline"];
+  if (ids.some(id => map.getLayer(id))) return;
+  const before = (map.getStyle().layers || []).find(layer =>
+    layer.type === "symbol" && layer.layout && layer.layout["text-field"]
+  )?.id;
+  const roadFilter = ["all",
+    ["==", ["geometry-type"], "LineString"],
+    ["in", "class", "motorway", "trunk", "primary", "secondary",
+      "tertiary", "minor", "street", "residential", "unclassified", "living_street"],
+    ["!in", "brunnel", "bridge", "tunnel"]
+  ];
+  const width = ["interpolate", ["linear"], ["zoom"],
+    13, 3, 15, 7, 17, 15, 19, 34, 20, 46
+  ];
+  const casingWidth = ["interpolate", ["linear"], ["zoom"],
+    13, 5, 15, 10, 17, 19, 19, 42, 20, 56
+  ];
+  map.addLayer({
+    id: "gta-road-casing", type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 13, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#c6c2b9",
+      "line-width": casingWidth,
+      "line-opacity": 1
+    }
+  }, before);
+  map.addLayer({
+    id: "gta-road-asphalt", type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 13, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#62686c",
+      "line-width": width,
+      "line-opacity": 1
+    }
+  }, before);
+  map.addLayer({
+    id: "gta-road-centerline", type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 16,
+    filter: ["all", roadFilter,
+      ["in", "class", "primary", "secondary", "tertiary", "minor",
+        "street", "residential", "unclassified", "living_street"]
+    ],
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": "#e9e7df",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.55, 20, 1.15],
+      "line-dasharray": [2.2, 3.2],
+      "line-opacity": 0.82
+    }
+  }, before);
 }
 
 function add3DBuildings() {
@@ -467,6 +523,7 @@ map.on("load", () => {
   addSatelliteImagery();
   add3DBuildings();
   bringMapDetailsToFront();
+  addDrivingRoadLayers();
   carLayer = createCarLayer();
   map.addLayer(carLayer);
   notice.textContent = "Mapa 3D listo · cargando Honda Prelude…";
