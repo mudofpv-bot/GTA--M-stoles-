@@ -83,55 +83,53 @@ function addRoadDetailLayers() {
 function addDrivingRoadLayers() {
   if (!map.getSource("openmaptiles")) return false;
 
-  // Carreteras de juego: dos trazos anchos sobre la geometría vectorial OSM.
-  // Se dibujan directamente desde transportation (no desde nombres/labels,
-  // ni desde segmentos GeoJSON reconstruidos a cada frame).
-  const roadIds = ["gta-road-surface-casing", "gta-road-surface"];
+  // V176: las anchuras de line-width son píxeles de pantalla, no metros.
+  // V175 usaba 10 px para una calle local a zoom 17: de ahí las cintas
+  // estrechas que se ven en el vídeo. Se calibra respecto al Honda (≈45 px).
+  const roadFilter = ["in", ["get", "class"], ["literal", [
+    "motorway", "trunk", "primary", "secondary", "tertiary",
+    "minor", "service", "track"
+  ]]];
+  const classWidth = [
+    "match", ["get", "class"],
+    "motorway", 132, "trunk", 122,
+    "primary", 110, "secondary", 98,
+    "tertiary", 86, "minor", 74,
+    "service", 48, "track", 38, 74
+  ];
+  const width = ["interpolate", ["linear"], ["zoom"],
+    13, ["*", classWidth, 0.20],
+    15, ["*", classWidth, 0.48],
+    17, classWidth,
+    19, ["*", classWidth, 1.55],
+    20, ["*", classWidth, 1.85]
+  ];
+  const casingWidth = ["+", width, 5.5];
   const firstSymbol = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
   const beforeId = firstSymbol ? firstSymbol.id : undefined;
-  const roadFilter = ["all",
-    ["in", ["get", "class"], ["literal", [
-      "motorway", "trunk", "primary", "secondary", "tertiary",
-      "minor", "street", "residential", "unclassified", "living_street",
-      "service", "track"
-    ]]]
-  ];
-  const width = [
-    "interpolate", ["linear"], ["zoom"],
-    13, ["match", ["get", "class"],
-      "motorway", 2.2, "trunk", 2.0, "primary", 1.8, "secondary", 1.6,
-      "tertiary", 1.4, "residential", 1.2, "service", 0.9, 0.9],
-    15, ["match", ["get", "class"],
-      "motorway", 5.5, "trunk", 5.1, "primary", 4.7, "secondary", 4.3,
-      "tertiary", 3.9, "residential", 3.6, "service", 2.8, 2.8],
-    17, ["match", ["get", "class"],
-      "motorway", 16, "trunk", 15, "primary", 14, "secondary", 12,
-      "tertiary", 11, "residential", 10, "service", 7, 7],
-    19, ["match", ["get", "class"],
-      "motorway", 42, "trunk", 38, "primary", 34, "secondary", 30,
-      "tertiary", 26, "residential", 23, "service", 16, 16]
-  ];
-  const casingWidth = ["+", width, 2.2];
 
-  // Eliminar y reconstruir solo nuestras capas: la operación es idempotente.
-  for (const id of roadIds) if (map.getLayer(id)) map.removeLayer(id);
+  for (const id of ["gta-road-surface-casing", "gta-road-surface"]) {
+    if (map.getLayer(id)) map.removeLayer(id);
+  }
   map.addLayer({
-    id: roadIds[0], type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round", visibility: "visible" },
+    id: "gta-road-surface-casing", type: "line",
+    source: "openmaptiles", "source-layer": "transportation",
+    minzoom: 12, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#b9b8b2",
+      "line-color": "#c5c0b8",
       "line-width": casingWidth,
       "line-opacity": 1
     }
   }, beforeId);
   map.addLayer({
-    id: roadIds[1], type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round", visibility: "visible" },
+    id: "gta-road-surface", type: "line",
+    source: "openmaptiles", "source-layer": "transportation",
+    minzoom: 12, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#555b5e",
+      "line-color": "#62686a",
       "line-width": width,
       "line-opacity": 1
     }
