@@ -270,7 +270,10 @@ function addRoadDetailLayers() {
   const markingFeatures = sourceFeatures.flatMap(feature => {
     const props = feature.properties || {};
     const cls = String(props.class || props.subclass || "").toLowerCase();
-    if (!["primary","secondary","tertiary","minor","street","residential","unclassified","living_street","service"].includes(cls) || !feature.geometry) return [];
+    // Marcas longitudinales solo en vías principales: en calles locales
+    // estrechas una línea central continua de guiones parece una etiqueta o
+    // una raya arbitraria, no señalización real.
+    if (!["primary","secondary","tertiary"].includes(cls) || !feature.geometry) return [];
     const sampleLine = feature.geometry.type === "LineString" ? feature.geometry.coordinates :
       feature.geometry.type === "MultiLineString" ? feature.geometry.coordinates[0] : [];
     const edgeLines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] :
@@ -448,9 +451,9 @@ function addRoadDetailLayers() {
       layout: { "line-cap": "butt", "line-join": "round" },
       paint: {
         "line-color": "#55595a",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 18, 4.0, 21, 5.2],
-        "line-opacity": 0.9,
-        "line-dasharray": [4.0, 2.2]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.6, 18, 2.4, 21, 3.2],
+        "line-opacity": 0.68,
+        "line-dasharray": [3.2, 2.8]
       }
     });
     map.addLayer({
@@ -458,9 +461,9 @@ function addRoadDetailLayers() {
       layout: { "line-cap": "butt", "line-join": "round" },
       paint: {
         "line-color": "#fffdf5",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.5, 18, 2.5, 21, 3.2],
-        "line-opacity": 1,
-        "line-dasharray": [4.0, 2.2]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.0, 18, 1.6, 21, 2.2],
+        "line-opacity": 0.92,
+        "line-dasharray": [3.2, 2.8]
       }
     });
   } else {
