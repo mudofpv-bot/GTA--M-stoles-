@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-150";
+import { createTrafficSystem } from "./traffic.js?v=20261230-162";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -9,7 +9,7 @@ const ROUNDABOUT_BUILDING_CLEARANCE = 76;
 
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://tiles.openfreemap.org/styles/liberty",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [start.lng, start.lat],
   zoom: 15.1,
   pitch: 80,
@@ -26,7 +26,7 @@ const map = new maplibregl.Map({
 });
 const minimap = new maplibregl.Map({
   container: "minimap",
-  style: "https://tiles.openfreemap.org/styles/liberty",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [start.lng, start.lat],
   zoom: 16.2,
   pixelRatio: 1,
