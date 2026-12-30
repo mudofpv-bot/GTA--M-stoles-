@@ -140,7 +140,7 @@ function add3DBuildings() {
   }
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
-    type: "fill-extrusion", minzoom: 14,
+    type: "fill-extrusion", minzoom: 13,
     filter: [">=", ["distance", ["literal", { type: "Point", coordinates: islandCenter }]], islandRadius],
     paint: {
       // Fachadas menos uniformes: tonos suaves por uso del edificio.
@@ -156,11 +156,12 @@ function add3DBuildings() {
         "#b5b8b5"
       ],
       "fill-extrusion-height": ["min",
-        ["coalesce", ["get", "render_height"],
-          ["*", ["coalesce", ["get", "building:levels"], 2.4], 2.9], 7],
-        24],
+        ["max", 4,
+          ["coalesce", ["get", "render_height"],
+            ["*", ["coalesce", ["to-number", ["get", "building:levels"]], 2.4], 2.9], 7]],
+        28],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": 0.97,
+      "fill-extrusion-opacity": 1,
       "fill-extrusion-vertical-gradient": true
     }
   });
