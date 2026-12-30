@@ -83,69 +83,24 @@ function addRoadDetailLayers() {
 function addDrivingRoadLayers() {
   if (!map.getSource("openmaptiles")) return false;
 
-  // OpenMapTiles agrupa residential/unclassified/living_street en class=minor.
-  // "subclass" no contiene esos valores en transportation: usarlo como filtro
-  // hacía que la anchura real de muchas calles quedara mal clasificada.
-  const motorRoads = ["motorway", "trunk", "primary", "secondary",
-    "tertiary", "minor", "service"];
-  const roadFilter = ["in", ["get", "class"], ["literal", motorRoads]];
-
-  // Liberty dibuja sus propias vías en varias capas. Se ocultan solo las
-  // capas lineales del transporte motorizado para evitar que una línea blanca
-  // del estilo quede por encima de nuestra calzada jugable.
-  for (const layer of (map.getStyle().layers || [])) {
+  // V174: recuperar la geometría vial nativa de Liberty. La versión anterior
+  // ocultó TODAS las líneas transportation y después intentó sustituirlas
+  // con una capa filtrada por atributos que no están garantizados en cada tile.
+  // Resultado: desaparición de las calzadas. No se vuelve a ocultar ninguna
+  // capa original hasta disponer de polígonos propios probados.
+  const layers = map.getStyle().layers || [];
+  for (const layer of layers) {
     if (layer.source === "openmaptiles" &&
-        layer["source-layer"] === "transportation" &&
-        layer.type === "line" &&
-        !layer.id.startsWith("gta-road-")) {
-      try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+        layer["source-layer"] === "transportation") {
+      try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
     }
   }
 
-  // Los anchos se calibran en pantalla para el zoom de conducción (19–20).
-  // minor = calles residenciales; service = accesos y calles de servicio.
-  const baseWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 5, 15, 10, 17, 19, 19, 34, 20, 42
-  ];
-  const factor = ["match", ["get", "class"],
-    "motorway", 1.55, "trunk", 1.45,
-    "primary", 1.32, "secondary", 1.22,
-    "tertiary", 1.12, "minor", 1.0,
-    "service", 0.78, 0.72
-  ];
-  const width = ["*", baseWidth, factor];
-  const casing = ["+", width, 5];
-
-  // Sin before: las calzadas se añaden al final del orden de dibujo y no
-  // quedan tapadas por las capas de carretera del estilo Liberty.
-  const ensure = (id, layer) => {
+  // Retirar las tres líneas de sustitución: el estilo original vuelve a
+  // encargarse de calzada, carriles y aceras con su geometría de tesela.
+  for (const id of ["gta-road-casing", "gta-road-asphalt", "gta-road-centerline"]) {
     if (map.getLayer(id)) map.removeLayer(id);
-    map.addLayer(layer);
-  };
-  ensure("gta-road-casing", {
-    id: "gta-road-casing", type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 13, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#bdb9b1", "line-width": casing, "line-opacity": 1 }
-  });
-  ensure("gta-road-asphalt", {
-    id: "gta-road-asphalt", type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 13, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#62686b", "line-width": width, "line-opacity": 1 }
-  });
-  ensure("gta-road-centerline", {
-    id: "gta-road-centerline", type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 16,
-    filter: ["in", ["get", "class"], ["literal",
-      ["motorway", "trunk", "primary", "secondary"]]],
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": "#e9e5db",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.45, 20, 1.0],
-      "line-dasharray": [2.4, 3.2], "line-opacity": 0.58
-    }
-  });
+  }
   return true;
 }
 
