@@ -83,12 +83,12 @@ function addRoadDetailLayers() {
 function addDrivingRoadLayers() {
   if (!map.getSource("openmaptiles")) return false;
 
-  // V176: las anchuras de line-width son píxeles de pantalla, no metros.
-  // V175 usaba 10 px para una calle local a zoom 17: de ahí las cintas
-  // estrechas que se ven en el vídeo. Se calibra respecto al Honda (≈45 px).
   const roadFilter = ["in", ["get", "class"], ["literal", [
     "motorway", "trunk", "primary", "secondary", "tertiary",
     "minor", "service", "track"
+  ]]];
+  const majorFilter = ["in", ["get", "class"], ["literal", [
+    "motorway", "trunk", "primary", "secondary", "tertiary"
   ]]];
   const classWidth = [
     "match", ["get", "class"],
@@ -104,34 +104,61 @@ function addDrivingRoadLayers() {
     19, ["*", classWidth, 1.55],
     20, ["*", classWidth, 1.85]
   ];
-  const casingWidth = ["+", width, 5.5];
+  // La banda exterior representa acera y margen; la fina intermedia es
+  // el bordillo. No se toca la anchura del asfalto ya calibrada con el Honda.
+  const sidewalkWidth = ["+", width, 34];
+  const curbWidth = ["+", width, 9];
   const firstSymbol = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
   const beforeId = firstSymbol ? firstSymbol.id : undefined;
+  const ids = [
+    "gta-road-sidewalk-band",
+    "gta-road-curb-edge",
+    "gta-road-surface",
+    "gta-road-center-markings"
+  ];
+  for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
 
-  for (const id of ["gta-road-surface-casing", "gta-road-surface"]) {
-    if (map.getLayer(id)) map.removeLayer(id);
-  }
   map.addLayer({
-    id: "gta-road-surface-casing", type: "line",
-    source: "openmaptiles", "source-layer": "transportation",
-    minzoom: 12, filter: roadFilter,
+    id: ids[0], type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#c5c0b8",
-      "line-width": casingWidth,
+      "line-color": "#c9c4b9",
+      "line-width": sidewalkWidth,
       "line-opacity": 1
     }
   }, beforeId);
   map.addLayer({
-    id: "gta-road-surface", type: "line",
-    source: "openmaptiles", "source-layer": "transportation",
-    minzoom: 12, filter: roadFilter,
+    id: ids[1], type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#aaa69e",
+      "line-width": curbWidth,
+      "line-opacity": 1
+    }
+  }, beforeId);
+  map.addLayer({
+    id: ids[2], type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": "#62686a",
       "line-width": width,
       "line-opacity": 1
+    }
+  }, beforeId);
+  map.addLayer({
+    id: ids[3], type: "line", source: "openmaptiles",
+    "source-layer": "transportation", minzoom: 16,
+    filter: majorFilter,
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": "#e9e5db",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 1.0, 20, 2.0],
+      "line-dasharray": [3.2, 3.0],
+      "line-opacity": 0.8
     }
   }, beforeId);
   return true;
