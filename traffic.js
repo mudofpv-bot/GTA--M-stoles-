@@ -256,6 +256,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
 
   function buildRoadRoutes() {
     const features=map.querySourceFeatures("openmaptiles",{sourceLayer:"transportation"})||[];
+    const player=getPlayerState?.()||{};
+    const routeCenter=Number.isFinite(player.lng)&&Number.isFinite(player.lat)
+      ? toEN([player.lng,player.lat]) : startEN;
     const routes=[],seen=new Set();
     const excluded=new Set(["motorway","motorway_link","trunk","trunk_link","rail","railway","transit","platform","footway","path","pedestrian","steps","cycleway","track","bridleway"]);
     function offset(line,meters) {
@@ -276,7 +279,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const clean=raw.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
         if(clean.length<2)continue;
         const pts=clean.map(toEN),mid=pts[Math.floor(pts.length/2)];
-        if(Math.hypot(mid[0]-startEN[0],mid[1]-startEN[1])>360)continue;
+        if(Math.hypot(mid[0]-routeCenter[0],mid[1]-routeCenter[1])>900)continue;
         const sig=cls+":"+clean.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
         if(seen.has(sig))continue;seen.add(sig);
         const oneWay=props.oneway===true||props.oneway===1||props.oneway==="yes"||props.oneway==="1";
@@ -320,10 +323,13 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     if(!allRoutes.length){ready=false;return;}
     // Colocar el tráfico alrededor del punto de partida, no disperso por
     // todo el radio de 260 m. Así se ve desde el primer momento al conducir.
-    const nearby=allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
-      .filter(x=>x.near.distance<210 && x.route.length>9);
-    const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,startEN)}))
-      .filter(x=>x.near.distance<340 && x.route.length>9);
+    const player=getPlayerState?.()||{};
+    const playerPoint=Number.isFinite(player.lng)&&Number.isFinite(player.lat)
+      ? toEN([player.lng,player.lat]) : startEN;
+    const nearby=allRoutes.map(route=>({route,near:nearestRouteProgress(route,playerPoint)}))
+      .filter(x=>x.near.distance<260 && x.route.length>20);
+    const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,playerPoint)}))
+      .filter(x=>x.near.distance<520 && x.route.length>20);
     const desired=Math.min(26,Math.max(18,pool.length?Math.min(26,pool.length*3):0));
     for(let i=0;i<desired && pool.length;i++) {
       let placed=false;
@@ -348,7 +354,8 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     }
     console.info("Tráfico GTA: rutas",allRoutes.length,"cercanas",pool.length,"coches",cars.length);
     initialisePedestrians();
-    ready=true;
+    ready=cars.length>0;
+    if(!ready) console.warn("Tráfico GTA: esperando teselas de carretera válidas");
   }
 
   // Los peatones se desplazan por los itinerarios peatonales reales:
