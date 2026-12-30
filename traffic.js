@@ -492,14 +492,25 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
     const headingDiff=Math.abs(((carPoint.bearing-player.heading+540)%360)-180);
     const separation=Math.hypot(dx,dy);
-    if(separation<5.2) return true;
-    return forward>0 && forward<16 && Math.abs(lateral)<3.35 && headingDiff<58;
+    // Zona de seguridad alrededor del Honda: evitar que el tráfico
+    // aparezca encima o atraviese al jugador al aproximarse desde cualquier lado.
+    if(separation<8.5) return true;
+    return forward>-10 && forward<27 && Math.abs(lateral)<4.4 && headingDiff<82;
   }
 
   function resetCar(car) {
-    const route=chooseRoute();
-    car.route=route;
-    car.progress=2+Math.random()*22;
+    const player=getPlayerState?.()||{};
+    const playerPoint=Number.isFinite(player.lng)&&Number.isFinite(player.lat)
+      ? toEN([player.lng,player.lat]) : startEN;
+    const safeRoutes=allRoutes.map(route=>({route,near:nearestRouteProgress(route,playerPoint)}))
+      .filter(item=>item.route.length>38 && item.near.distance>48);
+    const pool=safeRoutes.length?safeRoutes:allRoutes.filter(route=>route.length>45).map(route=>({route,near:null}));
+    if(!pool.length)return;
+    const selected=pool[Math.floor(Math.random()*pool.length)];
+    car.route=selected.route;
+    car.progress=selected.near
+      ? Math.max(2,Math.min(car.route.length-24,selected.near.progress+(Math.random()<0.5?-1:1)*(45+Math.random()*65)))
+      : 3+Math.random()*Math.min(28,car.route.length*.25);
     car.speed=6.8+Math.random()*2.8;
     car.wait=0;
   }
@@ -511,10 +522,12 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       let blocked=playerConflict(car,p);
       if(!blocked) {
         for(let j=0;j<cars.length;j++) {
-          if(i===j || cars[j].route.laneIndex!==car.route.laneIndex) continue;
+          if(i===j) continue;
           const q=positions[j];
           const dx=q.east-p.east,dy=q.north-p.north;
           const separation=Math.hypot(dx,dy);
+          if(separation<7.2){blocked=true;break;}
+          if(cars[j].route.laneIndex!==car.route.laneIndex) continue;
           const rad=p.bearing*Math.PI/180;
           const forward=dx*Math.sin(rad)+dy*Math.cos(rad);
           const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
