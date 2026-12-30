@@ -85,45 +85,36 @@ function addDrivingRoadLayers() {
   const before = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]
   )?.id;
-  // OpenMapTiles clasifica muchas calles residenciales como "minor" y
-  // distingue "street"/"street_limited" mediante subclass. Cubrimos ambas
-  // propiedades para no dejar calles locales convertidas en una simple línea.
-  const roadFilter = ["any",
-    ["in", ["get", "class"], ["literal", [
-      "motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"
-    ]]],
-    ["in", ["get", "subclass"], ["literal", [
-      "street", "street_limited", "residential", "living_street",
-      "driveway", "alley", "parking_aisle"
-    ]]]
-  ];
-  // Anchura deliberadamente mayor: la línea de centro representa la calzada
-  // completa. A zoom 17, una calle local de dos sentidos debe admitir con
-  // holgura el Honda y otro vehículo, no quedar como una cinta bajo el coche.
+  // No filtrar por class/subclass: en los tiles de Liberty esos atributos
+  // no están presentes de forma uniforme en todos los tramos. Ese filtro
+  // dejaba sin dibujar las capas nuevas y solo se veía el eje cartográfico.
+  // El source-layer transportation ya contiene exclusivamente geometrías
+  // de transporte lineales; la anchura se modula por clase cuando existe.
   const baseWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 12, 15, 28, 17, 48, 19, 64, 20, 72
+    13, 8, 15, 19, 17, 38, 19, 54, 20, 62
   ];
   const classWidth = ["match", ["get", "class"],
     "motorway", 1.55, "trunk", 1.48,
     "primary", 1.38, "secondary", 1.28,
     "tertiary", 1.18, "minor", 1.12,
-    "service", 0.82, 0.82
+    "service", 0.82, "path", 0.42, "track", 0.55,
+    "cycleway", 0.38, "footway", 0.34, 0.82
   ];
   const width = ["*", baseWidth, classWidth];
-  const casing = ["+", width, 5];
+  const casing = ["+", width, 4.5];
   const ensure = (id, layer) => {
     if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, before);
   };
   ensure("gta-road-casing", {
     id: "gta-road-casing", type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 13, filter: roadFilter,
+    "source-layer": "transportation", minzoom: 13,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#bdb9b1", "line-width": casing, "line-opacity": 1 }
   });
   ensure("gta-road-asphalt", {
     id: "gta-road-asphalt", type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 13, filter: roadFilter,
+    "source-layer": "transportation", minzoom: 13,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#62686b", "line-width": width, "line-opacity": 1 }
   });
