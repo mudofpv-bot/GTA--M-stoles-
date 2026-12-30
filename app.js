@@ -82,8 +82,6 @@ function addRoadDetailLayers() {
 
 function addDrivingRoadLayers() {
   if (!map.getSource("openmaptiles")) return false;
-  const ids = ["gta-road-casing", "gta-road-asphalt", "gta-road-centerline"];
-  if (ids.some(id => map.getLayer(id))) return true;
   const before = (map.getStyle().layers || []).find(layer =>
     layer.type === "symbol" && layer.layout && layer.layout["text-field"]
   )?.id;
@@ -91,37 +89,34 @@ function addDrivingRoadLayers() {
     "tertiary", "minor", "street", "residential", "unclassified",
     "living_street", "service"];
   const roadFilter = ["in", ["get", "class"], ["literal", roadClasses]];
-  // Anchos en píxeles diferenciados por clase: las calles residenciales
-  // dejan de heredar el grosor de las vías principales.
+  // Escala corregida: el coche ocupa una parte razonable del ancho de su
+  // carril. El ancho anterior era demasiado fino para la cámara a 62 grados.
   const asphaltWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 1.8, 15, 3.5, 17, 6.2, 19, 10.5, 20, 13
-  ];
-  const casingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 2.8, 15, 4.8, 17, 7.8, 19, 12.5, 20, 15
+    13, 3.2, 15, 6.2, 17, 10.2, 19, 16.5, 20, 20
   ];
   const classWidth = ["match", ["get", "class"],
-    "motorway", 1.65, "trunk", 1.55,
-    "primary", 1.35, "secondary", 1.2,
-    "tertiary", 1.0, "minor", 0.88,
-    "street", 0.78, "residential", 0.76,
-    "unclassified", 0.78, "living_street", 0.7,
-    "service", 0.58, 0.78
+    "motorway", 1.7, "trunk", 1.6,
+    "primary", 1.45, "secondary", 1.3,
+    "tertiary", 1.18, "minor", 1.08,
+    "street", 1.0, "residential", 1.0,
+    "unclassified", 1.0, "living_street", 0.9,
+    "service", 0.78, 1.0
   ];
   const width = ["*", asphaltWidth, classWidth];
-  const casing = ["+", ["*", asphaltWidth, classWidth], 1.6];
-  map.addLayer({
+  const casing = ["+", width, 3.2];
+  if (!map.getLayer("gta-road-casing")) map.addLayer({
     id: "gta-road-casing", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#c5c0b7", "line-width": casing, "line-opacity": 1 }
   }, before);
-  map.addLayer({
+  if (!map.getLayer("gta-road-asphalt")) map.addLayer({
     id: "gta-road-asphalt", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 13, filter: roadFilter,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#666b6e", "line-width": width, "line-opacity": 1 }
   }, before);
-  map.addLayer({
+  if (!map.getLayer("gta-road-centerline")) map.addLayer({
     id: "gta-road-centerline", type: "line", source: "openmaptiles",
     "source-layer": "transportation", minzoom: 16,
     filter: ["in", ["get", "class"], ["literal",
@@ -129,8 +124,8 @@ function addDrivingRoadLayers() {
     layout: { "line-cap": "butt", "line-join": "round" },
     paint: {
       "line-color": "#e9e5db",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.35, 20, 0.7],
-      "line-dasharray": [2.4, 3.2], "line-opacity": 0.62
+      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 0.45, 20, 0.85],
+      "line-dasharray": [2.4, 3.2], "line-opacity": 0.58
     }
   }, before);
   return true;
