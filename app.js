@@ -547,45 +547,10 @@ let roadDetailsReady = false;
 // reconstruir toda la geometría en cada fotograma de cámara.
 let lastRoadDetailUpdate = { lng: start.lng, lat: start.lat };
 let roadDetailUpdateTimer = 0;
-function refreshRoadDetailsWhenNeeded() {
-  if (!roadDetailsReady || !map.loaded() || !map.getSource("openmaptiles")) return;
-  const north = (position.lat - lastRoadDetailUpdate.lat) * 111320;
-  const east = (position.lng - lastRoadDetailUpdate.lng) *
-    111320 * Math.cos(position.lat * Math.PI / 180);
-  // Refrescar con más frecuencia: las geometrías GeoJSON se derivan de
-  // los mosaicos visibles y, si el coche avanza mucho, pueden quedarse atrás.
-  // Las teselas cambian continuamente al conducir. Reconstruir todas las
-  // capas GeoJSON a cada pequeño desplazamiento provoca tirones y vacía
-  // temporalmente la red. Actualizar solo tras un desplazamiento amplio y
-  // cuando el mapa esté quieto.
-  if (Math.hypot(north, east) < 110) return;
-  if (roadDetailUpdateTimer) return;
-  roadDetailUpdateTimer = window.setTimeout(() => {
-    roadDetailUpdateTimer = 0;
-    if (!map.loaded() || !map.isSourceLoaded("openmaptiles")) return;
-    addRoadDetailLayers();
-    lastRoadDetailUpdate = { ...position };
-  }, 1300);
-}
-map.on("moveend", refreshRoadDetailsWhenNeeded);
-// "idle" garantiza que los mosaicos visibles ya terminaron de cargarse.
-// Es el punto fiable para crear las calzadas y aceras iniciales.
-const tryBuildInitialRoadDetails = () => {
-  if (roadDetailsReady || !map.isStyleLoaded() || !map.getSource("openmaptiles") ||
-      !map.isSourceLoaded("openmaptiles")) return;
-  const count = addRoadDetailLayers();
-  // No marcar la fase como terminada si la consulta aún no devuelve geometrías.
-  // Los eventos sourcedata/idle volverán a intentarlo cuando haya teselas útiles.
-  if (count > 0) {
-    roadDetailsReady = true;
-    lastRoadDetailUpdate = { ...position };
-  }
-};
-map.on("idle", tryBuildInitialRoadDetails);
-map.on("sourcedata", event => {
-  if (event.sourceId === "openmaptiles" && event.isSourceLoaded) tryBuildInitialRoadDetails();
-});
-
+// V159: no hay reconstrucción de carreteras durante la conducción.
+// OpenMapTiles gestiona por sí mismo la carga y descarga de teselas nativas.
+// Esto evita listeners idle/sourcedata que antes consultaban y recreaban
+// grandes colecciones GeoJSON repetidamente.
 let minimapCameraTimer = 0, cameraRenderTimer = 0;
 function updateCamera(dt = 1 / 60) {
   // Actualizar la cámara al ritmo real del bucle de animación.
