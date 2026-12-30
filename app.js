@@ -9,7 +9,7 @@ const ROUNDABOUT_BUILDING_CLEARANCE = 76;
 
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://tiles.openfreemap.org/styles/bright",
+  style: "https://tiles.openfreemap.org/styles/liberty",
   center: [start.lng, start.lat],
   zoom: 15.1,
   pitch: 80,
@@ -26,7 +26,7 @@ const map = new maplibregl.Map({
 });
 const minimap = new maplibregl.Map({
   container: "minimap",
-  style: "https://tiles.openfreemap.org/styles/bright",
+  style: "https://tiles.openfreemap.org/styles/liberty",
   center: [start.lng, start.lat],
   zoom: 16.2,
   pixelRatio: 1,
@@ -129,24 +129,9 @@ function add3DBuildings() {
 
 function bringMapDetailsToFront() {
   if (!map.isStyleLoaded()) return;
-  const layers = map.getStyle().layers || [];
-  const firstSymbol = layers.find(layer => layer.type === "symbol");
-  // Usar exclusivamente las calzadas originales del estilo OpenMapTiles.
-  // Sus polígonos y líneas ya comparten topología y no se cortan al cambiar
-  // de tesela como los buffers GeoJSON calculados por nuestra aplicación.
-  const nativeRoads = layers.filter(layer =>
-    layer.source === "openmaptiles" &&
-    layer["source-layer"] === "transportation"
-  );
-  for (const layer of nativeRoads) {
-    if (!map.getLayer(layer.id)) continue;
-    try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
-    if (firstSymbol && map.getLayer(firstSymbol.id) && layer.id !== firstSymbol.id) {
-      try { map.moveLayer(layer.id, firstSymbol.id); } catch (_) {}
-    }
-  }
-  // Apagar todas las calzadas y aceras GeoJSON antiguas: no deben tapar
-  // ni duplicar la red vial nativa.
+  // No alterar el orden nativo de OpenFreeMap/MapLibre. El estilo ya ordena
+  // correctamente fondos, rellenos de calzada, bordillos, puentes y símbolos.
+  // Solo apagamos restos de las antiguas superficies GeoJSON personalizadas.
   const obsoleteRoadLayers = [
     "mostoles-road-surfaces", "mostoles-road-edges-casing", "mostoles-road-edges",
     "mostoles-road-centerlines-casing", "mostoles-road-centerlines",
@@ -156,13 +141,6 @@ function bringMapDetailsToFront() {
   for (const id of obsoleteRoadLayers) {
     if (map.getLayer(id)) {
       try { map.setLayoutProperty(id, "visibility", "none"); } catch (_) {}
-    }
-  }
-  // Mantener los símbolos del estilo y los elementos cartográficos nativos.
-  for (const layer of layers) {
-    const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
-    if (["park","landuse","landcover","water","waterway","building"].includes(sourceLayer)) {
-      try { map.setLayoutProperty(layer.id, "visibility", "visible"); } catch (_) {}
     }
   }
 }
