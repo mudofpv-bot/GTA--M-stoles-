@@ -967,9 +967,17 @@ function bringMapDetailsToFront() {
   for (const layer of (map.getStyle().layers || [])) {
     const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
     const id = String(layer.id || "").toLowerCase();
-    if (layer.type === "symbol" &&
-        (sourceLayer.includes("transportation_name") || id.includes("road-label") || id.includes("road-name"))) {
-      try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (_) {}
+    const textField = JSON.stringify(layer.layout?.["text-field"] ?? "").toLowerCase();
+    const isRoadText = sourceLayer.includes("transportation") ||
+      sourceLayer.includes("road") || sourceLayer.includes("street") ||
+      id.includes("road") || id.includes("street") || id.includes("highway") ||
+      (textField.includes("name") && (sourceLayer.includes("transportation") || id.includes("label")));
+    if (layer.type === "symbol" && isRoadText) {
+      try {
+        map.setLayoutProperty(layer.id, "visibility", "none");
+        map.setPaintProperty(layer.id, "text-opacity", 0);
+        map.setPaintProperty(layer.id, "icon-opacity", 0);
+      } catch (_) {}
     }
   }
 
