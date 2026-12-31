@@ -184,7 +184,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
       },
-      paint:{"icon-opacity":0.95}
+      paint:{"icon-opacity":["get","opacity"]}
     });
     map.setLayoutProperty(LAYER,"visibility",enabled?"visible":"none");
     map.setLayoutProperty(pedestrianLayer,"visibility",enabled?"visible":"none");
@@ -455,7 +455,8 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         route,progress,direction:Math.random()<.5?1:-1,
         speed:.65+Math.random()*.5,
         walkFrame:Math.floor(Math.random()*4),walkElapsed:Math.random()*.12,
-        kind:elderlySlots.has(i)?"elderly":"adult"
+        kind:elderlySlots.has(i)?"elderly":"adult",
+        hitTimer:0, hit:false
       });
     }
   }
@@ -473,21 +474,46 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
   function publishPedestrians() {
     if(!ready||!map.getSource(pedestrianSource)) return;
-    const features=pedestrians.map(person=>{
+    const features=pedestrians.filter(person=>!person.hit||person.hitTimer<1.8).map(person=>{
       const p=pedestrianPoint(person);
-      return {type:"Feature",properties:{bearing:p.bearing,sprite:pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)]},geometry:{type:"Point",coordinates:p.coordinates}};
+      const opacity=person.hit?Math.max(0,1-person.hitTimer/1.8):0.95;
+      return {type:"Feature",properties:{bearing:p.bearing,opacity,sprite:pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)]},geometry:{type:"Point",coordinates:p.coordinates}};
     });
     map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
   }
 
   function updatePedestrians(dt) {
+    const player=getPlayerState?.()||{};
+    const playerValid=Number.isFinite(player.lng)&&Number.isFinite(player.lat)&&Number.isFinite(player.heading);
+    const playerEN=playerValid?toEN([player.lng,player.lat]):null;
+    const playerSpeed=Math.abs(Number(player.speed)||0);
     for(const person of pedestrians) {
+      if(person.hit) {
+        person.hitTimer+=dt;
+        if(person.hitTimer>=8.0) {
+          person.hit=false;person.hitTimer=0;
+          const route=pedestrianRoutes[Math.floor(Math.random()*pedestrianRoutes.length)];
+          if(route){person.route=route;person.progress=3+Math.random()*Math.max(1,route.length-6);}
+        }
+        continue;
+      }
       person.progress+=person.speed*dt*person.direction;
       person.walkElapsed+=dt;
       if(person.walkElapsed>=0.14){person.walkElapsed-=0.14;person.walkFrame=(person.walkFrame+1)%4;}
       const end=person.route.length-2.5;
       if(person.progress>end){person.progress=end;person.direction=-1;}
       if(person.progress<2.5){person.progress=2.5;person.direction=1;}
+      if(person.kind==="elderly"&&playerEN&&playerSpeed>3.0) {
+        const p=pedestrianPoint(person), pe=toEN(p.coordinates);
+        const dx=pe[0]-playerEN[0],dy=pe[1]-playerEN[1];
+        const separation=Math.hypot(dx,dy);
+        const rad=player.heading*Math.PI/180;
+        const forward=dx*Math.sin(rad)+dy*Math.cos(rad);
+        const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
+        if(separation<2.15&&forward>-1.8&&forward<2.8&&Math.abs(lateral)<1.25) {
+          person.hit=true;person.hitTimer=0;
+        }
+      }
     }
     pedestrianElapsed+=dt;
     if(pedestrianElapsed>=0.08){pedestrianElapsed=0;publishPedestrians();}
