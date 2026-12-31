@@ -287,11 +287,13 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const laneCount=Math.max(1,Math.min(6,Number(props.lanes)||2));
         const lanesPerDirection=oneWay?laneCount:Math.ceil(laneCount/2);
         const laneOffset=Math.max(1.55,Math.min(5.2,lanesPerDirection*3.1/2));
+        // Circulación por la derecha: cada vehículo se coloca a la derecha
+        // del sentido de su ruta, no a la izquierda del eje OSM.
         const sequences=reverseOnly
-          ? [offset(clean,-laneOffset).map(toEN).reverse()]
+          ? [offset(clean,laneOffset).map(toEN).reverse()]
           : oneWay
-            ? [offset(clean,laneOffset).map(toEN)]
-            : [offset(clean,laneOffset).map(toEN),offset(clean,-laneOffset).map(toEN).reverse()];
+            ? [offset(clean,-laneOffset).map(toEN)]
+            : [offset(clean,-laneOffset).map(toEN),offset(clean,laneOffset).map(toEN).reverse()];
         for(const sequence of sequences){
           let cumulative=[0];
           for(let i=1;i<sequence.length;i++)cumulative.push(cumulative[i-1]+distance(sequence[i-1],sequence[i]));
