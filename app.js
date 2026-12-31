@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261231-200";
+import { createTrafficSystem } from "./traffic.js?v=20261231-201";
 import { createRoadGeometry } from "./road-geometry.js?v=20261231-195";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
@@ -561,8 +561,8 @@ function updateCamera(dt = 1 / 60) {
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
     // Perspectiva menos cenital, con más horizonte y profundidad de calle.
-    pitch: cameraMode === 0 ? 64 : 68,
-    zoom: cameraMode === 0 ? 19.7 : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
+    pitch: cameraMode === 0 ? 68 : 70,
+    zoom: cameraMode === 0 ? 19.9 : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
   });
 }
 
