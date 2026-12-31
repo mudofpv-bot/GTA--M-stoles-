@@ -114,6 +114,16 @@ function add3DBuildings() {
     ]);
   }
   map.addLayer({
+    id: "mostoles-building-footprints", source: "openmaptiles", "source-layer": "building",
+    type: "fill", minzoom: 13,
+    filter: ["!", ["within", ["literal", { type: "Polygon", coordinates: [islandRing] }]]],
+    paint: {
+      "fill-color": "#9c9387",
+      "fill-opacity": 0.22,
+      "fill-outline-color": "#756f68"
+    }
+  }, label?.id);
+  map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
     type: "fill-extrusion", minzoom: 13,
     // Excluir edificios dentro de la isleta con un polígono GeoJSON válido.
@@ -123,22 +133,22 @@ function add3DBuildings() {
       // Fachadas menos uniformes: tonos suaves por uso del edificio.
       "fill-extrusion-color": [
         "match", ["get", "class"],
-        "commercial", "#a98f7c",
-        "industrial", "#929da2",
-        "school", "#b5a27f",
-        "public", "#aaa99a",
-        "apartments", "#9eaaa9",
-        "house", "#b9a18e",
-        "office", "#91a4ae",
-        "retail", "#b79b87",
-        "warehouse", "#969b9c",
-        "#aaa9a2"
+        "commercial", "#a78369",
+        "industrial", "#89969b",
+        "school", "#b39a70",
+        "public", "#aaa493",
+        "apartments", "#9aa9a5",
+        "house", "#b79a83",
+        "office", "#879eaa",
+        "retail", "#b18d76",
+        "warehouse", "#92999a",
+        "#a9a69c"
       ],
       "fill-extrusion-height": ["min",
         ["max", 4.5,
           ["coalesce", ["get", "render_height"],
-            ["*", ["coalesce", ["to-number", ["get", "building:levels"]], 2.4], 3.05], 7]],
-        46],
+            ["*", ["coalesce", ["to-number", ["get", "building:levels"]], 2.8], 3.15], 8]],
+        58],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
       "fill-extrusion-opacity": 0.98,
       "fill-extrusion-vertical-gradient": true
@@ -650,8 +660,8 @@ function updateCamera(dt = 1 / 60) {
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
     // Perspectiva menos cenital, con más horizonte y profundidad de calle.
-    pitch: cameraMode === 0 ? 74 : 72,
-    zoom: cameraMode === 0 ? 20.25 : Math.max(17.2, Math.min(21.5, cameraZoom - 1.0))
+    pitch: cameraMode === 0 ? 77 : 74,
+    zoom: cameraMode === 0 ? 20.45 : Math.max(17.4, Math.min(21.5, cameraZoom - 0.8))
   });
 }
 
