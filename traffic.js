@@ -243,15 +243,19 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function pointAt(route,progress) {
-    const reverse=route._reverseActive===true;
     const d=Math.max(0,Math.min(route.length,progress));
-    let lo=0,hi=route.cumulative.length-1;
-    while(lo<hi){const mid=(lo+hi)>>1;if(route.cumulative[mid]<d)lo=mid+1;else hi=mid;}
-    const i=Math.max(1,lo), a=route.points[i-1], b=route.points[i];
-    const seg=route.cumulative[i]-route.cumulative[i-1]||1;
-    const t=(d-route.cumulative[i-1])/seg;
-    const east=a[0]+(b[0]-a[0])*t, north=a[1]+(b[1]-a[1])*t;
-    const bearing=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360;
+    const sample=distance=>{
+      let lo=0,hi=route.cumulative.length-1;
+      while(lo<hi){const mid=(lo+hi)>>1;if(route.cumulative[mid]<distance)lo=mid+1;else hi=mid;}
+      const i=Math.max(1,lo),a=route.points[i-1],b=route.points[i];
+      const seg=route.cumulative[i]-route.cumulative[i-1]||1;
+      const f=(distance-route.cumulative[i-1])/seg;
+      return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    };
+    const [east,north]=sample(d);
+    const before=sample(Math.max(0,d-2.2));
+    const after=sample(Math.min(route.length,d+2.2));
+    const bearing=(Math.atan2(after[0]-before[0],after[1]-before[1])*180/Math.PI+360)%360;
     return {coordinates:toLL(east,north),east,north,bearing};
   }
 
@@ -545,10 +549,14 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       car.reverse=best.reverse;
       car.progress=best.reverse?Math.max(1.5,best.route.length-1.5):1.5;
     } else {
-      // Sin conexión próxima, invertir en el mismo extremo: nunca saltar a
-      // una calle distante ni reaparecer en otra parte del mapa.
-      car.progress=car.reverse?Math.max(1.5,current.length-2):Math.max(1.5,current.length-2);
-      car.reverse=!car.reverse;
+      // Invertir en el mismo extremo alcanzado, sin saltar al otro extremo.
+      if(car.reverse) {
+        car.progress=1.5;
+        car.reverse=false;
+      } else {
+        car.progress=Math.max(1.5,current.length-1.5);
+        car.reverse=true;
+      }
     }
     car.speed=7.0+Math.random()*2.8;
     car.wait=0;
@@ -612,7 +620,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         simulationSteps++;
       }
       elapsed+=Math.min(dt,0.1);
-      if(elapsed>=1/30){elapsed%=1/30;publish();}
+      if(elapsed>=1/40){elapsed%=1/40;publish();}
     },
     setEnabled(value) {
       enabled=Boolean(value);
