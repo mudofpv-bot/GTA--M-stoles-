@@ -163,7 +163,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.58,17,0.78,20,1.08,21,1.18],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.78,17,1.02,20,1.28,21,1.38],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -179,7 +179,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],16,0.56,18,0.78,20,1.02,21,1.16],
+        "icon-size":["interpolate",["linear"],["zoom"],16,0.78,18,1.02,20,1.28,21,1.4],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -368,9 +368,12 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     const features = map.querySourceFeatures("openmaptiles", {sourceLayer:"transportation"}) || [];
     const routes = [];
     const seen = new Set();
+    // Anchuras alineadas con road-geometry.js: el peatón camina en el
+    // centro de la acera, nunca sobre el borde del asfalto.
     const roadWidths = {
-      primary:9.5, secondary:8.5, tertiary:7.5, minor:6.5,
-      street:6.5, residential:6.2, unclassified:6, living_street:5.2, service:4.2
+      motorway:15.5, trunk:13.5, primary:12.5, secondary:10.5,
+      tertiary:8.5, minor:7.0, street:7.0, residential:7.0,
+      unclassified:6.8, living_street:5.5, service:4.8
     };
     function offsetPath(line, offset) {
       const left=[], right=[];
@@ -414,10 +417,11 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       const width=roadWidths[cls];
       if(!width) continue;
       const sidewalkWidth=["motorway","trunk","primary","secondary"].includes(cls)?2.0:
-        ["tertiary","minor","street","residential","unclassified"].includes(cls)?1.6:1.25;
+        ["tertiary","minor","street","residential","unclassified"].includes(cls)?1.55:1.25;
+      if(["motorway","trunk"].includes(cls)) continue;
       for(const line of lines) {
         if(!Array.isArray(line)||line.length<2) continue;
-        const [left,right]=offsetPath(line,width/2+sidewalkWidth/2);
+        const [left,right]=offsetPath(line,width/2+0.22+sidewalkWidth/2);
         addRoute(left,"sidewalk:L:"+cls);
         addRoute(right,"sidewalk:R:"+cls);
       }
