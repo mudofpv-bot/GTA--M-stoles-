@@ -5,16 +5,16 @@ export function createRoadGeometry(map) {
   const SOURCE = "gta-road-polygons";
   const LAYERS = ["gta-sidewalk-polygons", "gta-curb-polygons", "gta-asphalt-polygons", "gta-road-centerlines"];
   const road = {
-    motorway: { width: 15.5, sidewalk: 2.2, lanes: 4 },
-    trunk: { width: 13.5, sidewalk: 2.0, lanes: 4 },
-    primary: { width: 12.5, sidewalk: 2.0, lanes: 4 },
-    secondary: { width: 10.5, sidewalk: 1.8, lanes: 2 },
-    tertiary: { width: 8.5, sidewalk: 1.7, lanes: 2 },
-    street: { width: 7.0, sidewalk: 1.55, lanes: 2 },
-    minor: { width: 7.0, sidewalk: 1.55, lanes: 2 },
-    residential: { width: 7.0, sidewalk: 1.55, lanes: 2 },
-    unclassified: { width: 6.8, sidewalk: 1.5, lanes: 2 },
-    service: { width: 4.8, sidewalk: 1.25, lanes: 1 },
+    motorway: { width: 17.0, sidewalk: 2.6, lanes: 4 },
+    trunk: { width: 15.0, sidewalk: 2.3, lanes: 4 },
+    primary: { width: 14.0, sidewalk: 2.2, lanes: 4 },
+    secondary: { width: 11.5, sidewalk: 2.0, lanes: 2 },
+    tertiary: { width: 9.2, sidewalk: 1.8, lanes: 2 },
+    street: { width: 7.2, sidewalk: 1.65, lanes: 2 },
+    minor: { width: 7.0, sidewalk: 1.6, lanes: 2 },
+    residential: { width: 6.8, sidewalk: 1.6, lanes: 2 },
+    unclassified: { width: 6.6, sidewalk: 1.5, lanes: 2 },
+    service: { width: 4.4, sidewalk: 1.15, lanes: 1 },
     living_street: { width: 5.5, sidewalk: 1.5, lanes: 1 },
     track: { width: 3.8, sidewalk: 0.8, lanes: 1 }
   };
@@ -141,13 +141,13 @@ export function createRoadGeometry(map) {
       const firstSymbol=layers.find(l=>l.type==="symbol"&&l.layout?.["text-field"]);
       const before=firstSymbol?.id;
       map.addLayer({id:LAYERS[0],type:"fill",source:SOURCE,filter:["==",["get","kind"],"sidewalk"],
-        paint:{"fill-color":"#d0cbc2","fill-outline-color":"#b9b3aa","fill-opacity":1,"fill-antialias":true}},before);
+        paint:{"fill-color":"#c7c1b6","fill-outline-color":"#aaa397","fill-opacity":1,"fill-antialias":true}},before);
       map.addLayer({id:LAYERS[1],type:"fill",source:SOURCE,filter:["==",["get","kind"],"curb"],
-        paint:{"fill-color":"#96928a","fill-outline-color":"#77736d","fill-opacity":1}},before);
+        paint:{"fill-color":"#aaa397","fill-outline-color":"#827c72","fill-opacity":1}},before);
       map.addLayer({id:LAYERS[2],type:"fill",source:SOURCE,filter:["==",["get","kind"],"asphalt"],
-        paint:{"fill-color":"#62696c","fill-opacity":1}},before);
+        paint:{"fill-color":"#50585d","fill-opacity":1}},before);
       map.addLayer({id:LAYERS[3],type:"line",source:SOURCE,filter:["==",["get","kind"],"marking"],
-        paint:{"line-color":["match",["get","class"],"primary","#e7d8a2","secondary","#e7e1cf","tertiary","#e8e5db","#f0eee7"],
+        paint:{"line-color":["match",["get","class"],"primary","#e5d39a","secondary","#eee4c9","tertiary","#f0eadb","#e8e5db"],
           "line-width":["interpolate",["linear"],["zoom"],14,0.45,18,1.35],"line-opacity":0.82,
           "line-dasharray":[2.8,3.8]}},before);
     } else map.getSource(SOURCE).setData(data);
