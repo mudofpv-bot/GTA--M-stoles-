@@ -266,8 +266,6 @@ function createCarLayer() {
     addBox(0.035,0.43,1.18,glass,side*0.755,0.02,1.22);
     addBox(0.07,0.58,0.09,black,side*0.76,-0.78,1.18);
     addBox(0.07,0.58,0.09,black,side*0.76,0.83,1.18);
-    // Moldura lateral fina y discreta.
-    addBox(0.035,0.045,2.7,alloy,side*0.895,0.02,0.57);
   }
   // Cuatro conjuntos de rueda independientes: giran con la velocidad del coche.
   for (const x of [-0.91,0.91]) for (const y of [-1.38,1.38]) {
