@@ -695,7 +695,7 @@ function updateCamera(dt = 1 / 60) {
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
   // Acercar la cámara al vehículo y bajar ligeramente el punto de mira:
   // el coche gana presencia en pantalla sin perder la vista de la calle.
-  const distance = cameraMode === 0 ? 29 : 0;
+  const distance = cameraMode === 0 ? 20 : 0;
   const rad = renderHeading * Math.PI / 180;
   const lat = cameraFollowPosition.lat + Math.cos(rad) * distance / 111320;
   const lng = cameraFollowPosition.lng + Math.sin(rad) * distance /
@@ -711,8 +711,8 @@ function updateCamera(dt = 1 / 60) {
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
     // Perspectiva menos cenital, con más horizonte y profundidad de calle.
-    pitch: cameraMode === 0 ? 77 : 74,
-    zoom: cameraMode === 0 ? 20.45 : Math.max(17.4, Math.min(21.5, cameraZoom - 0.8))
+    pitch: cameraMode === 0 ? 66 : 72,
+    zoom: cameraMode === 0 ? 19.65 : Math.max(17.4, Math.min(21.5, cameraZoom - 0.8))
   });
 }
 
