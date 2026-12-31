@@ -135,9 +135,9 @@ function add3DBuildings() {
         ["max", 4.5,
           ["coalesce", ["get", "render_height"],
             ["*", ["coalesce", ["to-number", ["get", "building:levels"]], 2.4], 3.05], 7]],
-        42],
+        46],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": 1,
+      "fill-extrusion-opacity": 0.98,
       "fill-extrusion-vertical-gradient": true
     }
   });
