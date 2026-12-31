@@ -152,6 +152,25 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     return {width:64,height:96,data:ctx.getImageData(0,0,64,96).data};
   }
 
+  function makeElderlyLyingSprite() {
+    const source=makeElderlyLadySprite(0);
+    const src=document.createElement("canvas");
+    src.width=source.width;src.height=source.height;
+    src.getContext("2d").putImageData(new ImageData(source.data,source.width,source.height),0,0);
+    const canvas=document.createElement("canvas");
+    canvas.width=96;canvas.height=64;
+    const ctx=canvas.getContext("2d");
+    // Silueta arcade horizontal: brazos abiertos y piernas separadas,
+    // sin detalle gráfico de lesiones.
+    ctx.save();ctx.translate(48,32);ctx.rotate(Math.PI/2);ctx.drawImage(src,-32,-48,64,96);ctx.restore();
+    ctx.fillStyle="#263b54";
+    ctx.beginPath();ctx.ellipse(48,31,15,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#d2d0cb";
+    ctx.beginPath();ctx.ellipse(27,22,12,4,-0.38,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(27,42,12,4,0.38,0,Math.PI*2);ctx.fill();
+    return {width:96,height:64,data:ctx.getImageData(0,0,96,64).data};
+  }
+
   function ensureLayers() {
     if (!map.isStyleLoaded()) return false;
     if (!map.getSource(SOURCE)) map.addSource(SOURCE,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
@@ -175,6 +194,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       if(!map.hasImage(pedestrianSpriteNames[frame])) map.addImage(pedestrianSpriteNames[frame],makePedestrianSprite(frame),{pixelRatio:2});
       if(!map.hasImage(pedestrianSpriteNames[frame+4])) map.addImage(pedestrianSpriteNames[frame+4],makeElderlyLadySprite(frame),{pixelRatio:2});
     }
+    if(!map.hasImage("gta-pedestrian-elder-lying")) map.addImage("gta-pedestrian-elder-lying",makeElderlyLyingSprite(),{pixelRatio:2});
     if (!map.getLayer(pedestrianLayer)) map.addLayer({
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
@@ -474,10 +494,11 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
   function publishPedestrians() {
     if(!ready||!map.getSource(pedestrianSource)) return;
-    const features=pedestrians.filter(person=>!person.hit||person.hitTimer<1.8).map(person=>{
+    const features=pedestrians.filter(person=>!person.hit||person.hitTimer<7).map(person=>{
       const p=pedestrianPoint(person);
-      const opacity=person.hit?Math.max(0,1-person.hitTimer/1.8):0.95;
-      return {type:"Feature",properties:{bearing:p.bearing,opacity,sprite:pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)]},geometry:{type:"Point",coordinates:p.coordinates}};
+      const opacity=person.hit?Math.max(0.82,1-person.hitTimer/8):0.95;
+      const sprite=person.hit?"gta-pedestrian-elder-lying":pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)];
+      return {type:"Feature",properties:{bearing:p.bearing,opacity,sprite},geometry:{type:"Point",coordinates:p.coordinates}};
     });
     map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
   }
@@ -512,6 +533,8 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
         if(separation<3.0&&forward>-2.4&&forward<3.6&&Math.abs(lateral)<1.65) {
           person.hit=true;person.hitTimer=0;
+          person.progress=Math.max(2.5,Math.min(person.route.length-2.5,person.progress+person.direction*0.9));
+          player.onPedestrianHit?.();
         }
       }
     }
