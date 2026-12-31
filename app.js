@@ -256,14 +256,14 @@ function createCarLayer() {
   cabinShape.lineTo(0.49,-1.02);cabinShape.quadraticCurveTo(0.66,-1.02,0.70,-0.92);
   cabinShape.lineTo(0.68,0.80);cabinShape.quadraticCurveTo(0.64,1.02,0.47,1.04);
   cabinShape.lineTo(-0.47,1.04);cabinShape.quadraticCurveTo(-0.64,1.02,-0.68,0.80);cabinShape.closePath();
-  const cabinMesh=new THREE.Mesh(new THREE.ExtrudeGeometry(cabinShape,{depth:0.50,bevelEnabled:true,bevelSegments:3,bevelSize:0.035,bevelThickness:0.035,curveSegments:8}),paint);
-  cabinMesh.position.set(0,0.02,1.04);body.add(cabinMesh);
-  addBox(1.32,0.025,1.32,glass,0,0.02,1.565);
-  addBox(1.34,0.035,0.12,glass,0,-0.96,1.29,-0.28);
-  addBox(1.34,0.035,0.12,glass,0,1.00,1.29,0.28);
+  const cabinMesh=new THREE.Mesh(new THREE.ExtrudeGeometry(cabinShape,{depth:0.39,bevelEnabled:true,bevelSegments:3,bevelSize:0.035,bevelThickness:0.035,curveSegments:8}),paint);
+  cabinMesh.position.set(0,0.02,0.99);body.add(cabinMesh);
+  addBox(1.20,0.035,1.30,paintLight,0,0.02,1.405);
+  addBox(1.22,0.035,0.11,glass,0,-0.96,1.25,-0.28);
+  addBox(1.22,0.035,0.11,glass,0,1.00,1.25,0.28);
   // Cristales laterales y pilares oscuros, sin piezas que sobresalgan del techo.
   for (const side of [-1,1]) {
-    addBox(0.035,0.43,1.18,glass,side*0.755,0.02,1.22);
+    addBox(0.035,0.40,1.12,glass,side*0.735,0.02,1.17);
     addBox(0.07,0.58,0.09,black,side*0.76,-0.78,1.18);
     addBox(0.07,0.58,0.09,black,side*0.76,0.83,1.18);
   }
@@ -323,24 +323,24 @@ function createCarLayer() {
   const signBlue = new THREE.MeshStandardMaterial({ color: 0x0755a4, roughness: 0.42 });
   const signDark = new THREE.MeshStandardMaterial({ color: 0x17212a, roughness: 0.5 });
   // Dos apoyos cortos y la placa blanca rectangular.
-  addBox(0.12,0.07,0.16,black,-0.34,0.02,1.56);
-  addBox(0.12,0.07,0.16,black, 0.34,0.02,1.56);
-  addBox(1.02,0.34,0.18,signWhite,0,0.02,1.76);
+  addBox(0.09,0.05,0.10,black,-0.27,0.02,1.43);
+  addBox(0.09,0.05,0.10,black, 0.27,0.02,1.43);
+  addBox(0.78,0.25,0.13,signWhite,0,0.02,1.56);
   // Panel azul V-14 en las dos caras. La L se construye con tres
   // trazos blancos gruesos, colocados por fuera de cada cara del panel.
-  for (const y of [-0.078,0.118]) {
-    addBox(0.28,0.25,0.012,signBlue,0,y,1.76);
+  for (const y of [-0.058,0.082]) {
+    addBox(0.22,0.18,0.012,signBlue,0,y,1.56);
     const face = y < 0 ? -1 : 1;
     const faceY = y + face * 0.012;
     const mirror = y > 0 ? -1 : 1;
     // Trazo vertical y base horizontal unidos: una L mayúscula inequívoca.
-    addBox(0.052,0.19,0.025,signWhite,-0.055*mirror,faceY,1.775);
-    addBox(0.17,0.052,0.025,signWhite,0.018*mirror,faceY,1.692);
+    addBox(0.040,0.14,0.018,signWhite,-0.043*mirror,faceY,1.57);
+    addBox(0.13,0.040,0.018,signWhite,0.014*mirror,faceY,1.505);
     // Pequeño remate inferior para que la L no parezca una barra aislada.
   }
   // Texto lateral de identificación, en relieve sencillo.
-  addBox(0.025,0.045,0.48,signDark,-0.49,0.02,1.76);
-  addBox(0.025,0.045,0.48,signDark, 0.49,0.02,1.76);
+  addBox(0.018,0.035,0.36,signDark,-0.38,0.02,1.56);
+  addBox(0.018,0.035,0.36,signDark, 0.38,0.02,1.56);
   // Detalles de acabado de un Prelude noventero: parrilla baja, toma
   // de aire, difusor discreto y molduras de ventanillas.
   const grilleMat=new THREE.MeshStandardMaterial({color:0x20272c,metalness:0.48,roughness:0.42});
@@ -391,7 +391,7 @@ function createCarLayer() {
   // Panel claro pequeño como distintivo de Autoescuela BuenDia.
   addBox(0.028,0.18,0.48,plateMat,-0.91,0.42,0.70);
   addBox(0.028,0.18,0.48,plateMat,0.91,0.42,0.70);
-  notice.textContent = "Honda Prelude 1993 · Gris perla metalizado · Autoescuela BuenDia";
+  notice.textContent = "Honda Prelude 1993 · coupé refinado · Autoescuela BuenDia";
   notice.style.display = "block";
   setTimeout(() => notice.style.display = "none", 3500);
   map.triggerRepaint();
