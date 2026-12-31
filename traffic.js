@@ -97,78 +97,89 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function makeElderlyLadySprite(frame = 0) {
-    // Señora mayor: pelo blanco recogido, abrigo malva, falda y bolso.
-    const canvas = document.createElement("canvas");
-    canvas.width = 64; canvas.height = 96;
-    const ctx = canvas.getContext("2d");
-    ctx.scale(2,2);
-    const swing = [0,1,0,-1][frame % 4];
+    // NPC mayor con silueta más legible: pelo plateado, gafas, abrigo,
+    // bufanda, bolso y pasos alternos de amplitud moderada.
+    const canvas=document.createElement("canvas");
+    canvas.width=64;canvas.height=96;
+    const ctx=canvas.getContext("2d");ctx.scale(2,2);
+    const swing=[-1,1,1,-1][frame%4];
+    ctx.fillStyle="rgba(0,0,0,.24)";
+    ctx.beginPath();ctx.ellipse(16,44,10,3,0,0,Math.PI*2);ctx.fill();
 
-    ctx.fillStyle = "rgba(0,0,0,.24)";
-    ctx.beginPath(); ctx.ellipse(16,44,10,3,0,0,Math.PI*2); ctx.fill();
-
-    // Zapatos y piernas, con pasos cortos y prudentes.
-    ctx.fillStyle = "#34313a";
-    ctx.beginPath(); ctx.roundRect(8-swing*2,39,8,4,2); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(17+swing*2,39,8,4,2); ctx.fill();
-    ctx.strokeStyle = "#56505b"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    // Piernas y zapatos.
+    ctx.strokeStyle="#4a4148";ctx.lineWidth=4.2;ctx.lineCap="round";
     ctx.beginPath();
-    ctx.moveTo(14,28); ctx.lineTo(14-swing*1.7,37);
-    ctx.moveTo(18,28); ctx.lineTo(18+swing*1.7,37);
-    ctx.stroke();
+    ctx.moveTo(13,29);ctx.lineTo(12-swing*2.2,38);
+    ctx.moveTo(19,29);ctx.lineTo(20+swing*2.2,38);ctx.stroke();
+    ctx.fillStyle="#302e35";
+    ctx.beginPath();ctx.roundRect(6-swing*2,37,9,4,2);ctx.fill();
+    ctx.beginPath();ctx.roundRect(17+swing*2,37,9,4,2);ctx.fill();
 
-    // Falda larga azul violeta y abrigo.
-    ctx.fillStyle = "#555078";
-    ctx.beginPath(); ctx.moveTo(11,25); ctx.lineTo(21,25); ctx.lineTo(25,39); ctx.lineTo(7,39); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#76536f";
-    ctx.beginPath(); ctx.roundRect(9,14,14,15,4); ctx.fill();
-    ctx.fillStyle = "#e7d8c8"; ctx.fillRect(14,14,4,3);
-    ctx.fillStyle = "#d9aa87";
-    ctx.beginPath(); ctx.roundRect(14,11,4,5,1.5); ctx.fill();
+    // Abrigo largo con cuello, solapas y botones.
+    ctx.fillStyle="#4e526d";
+    ctx.beginPath();ctx.moveTo(10,22);ctx.lineTo(22,22);ctx.lineTo(25,39);ctx.lineTo(7,39);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#786078";ctx.beginPath();ctx.roundRect(9,14,14,16,4);ctx.fill();
+    ctx.fillStyle="#d6c6b8";ctx.beginPath();ctx.moveTo(12,14);ctx.lineTo(16,18);ctx.lineTo(14,22);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(20,14);ctx.lineTo(16,18);ctx.lineTo(18,22);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#d9b98f";ctx.fillRect(15.5,22,1.2,1.2);ctx.fillRect(15.5,26,1.2,1.2);ctx.fillRect(15.5,30,1.2,1.2);
+    ctx.fillStyle="#a58a72";ctx.fillRect(11,34,3,2);
 
-    // Brazos y bolso pequeño de mano.
-    ctx.strokeStyle = "#d5a987"; ctx.lineWidth = 3; ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(10,18); ctx.lineTo(7+swing,27);
-    ctx.moveTo(22,18); ctx.lineTo(25-swing,27);
-    ctx.stroke();
-    ctx.strokeStyle = "#704c3e"; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(25-swing,25); ctx.lineTo(27-swing,34); ctx.stroke();
-    ctx.fillStyle = "#8b604b";
-    ctx.beginPath(); ctx.roundRect(24-swing,32,6,7,2); ctx.fill();
+    // Brazos con leve balanceo y bolso cruzado.
+    ctx.strokeStyle="#d6aa8d";ctx.lineWidth=3.1;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(10,18);ctx.lineTo(7+swing,27);ctx.moveTo(22,18);ctx.lineTo(25-swing,27);ctx.stroke();
+    ctx.strokeStyle="#59483f";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(22,18);ctx.lineTo(26,34);ctx.stroke();
+    ctx.fillStyle="#855e4b";ctx.beginPath();ctx.roundRect(23,32,7,7,2);ctx.fill();
+    ctx.fillStyle="#b98f6c";ctx.fillRect(24,33,5,1);
 
-    // Rostro con cabello plateado recogido en un moño.
-    ctx.fillStyle = "#d2d0cb";
-    ctx.beginPath(); ctx.arc(16,7.5,6.8,0,Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(22,5,3.2,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#e8bd98";
-    ctx.beginPath(); ctx.arc(16,8.5,4.6,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#d2d0cb";
-    ctx.beginPath(); ctx.arc(16,5.2,4.8,Math.PI,Math.PI*2); ctx.fill();
-    ctx.fillRect(11.4,5,2,4);
-    ctx.fillStyle = "#8b7770";
-    ctx.fillRect(12,9,1,1); ctx.fillRect(19,9,1,1);
-
+    // Cuello, cara, gafas y cabello plateado recogido.
+    ctx.fillStyle="#d7ad91";ctx.fillRect(14,11,4,5);
+    ctx.fillStyle="#d5d4d0";ctx.beginPath();ctx.arc(16,7.5,7,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(22,5,3.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#e9c09f";ctx.beginPath();ctx.arc(16,8.5,4.7,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#c8c8c5";ctx.beginPath();ctx.arc(16,5.1,5,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillRect(11.2,5,2,4);
+    ctx.strokeStyle="#665c5b";ctx.lineWidth=.65;
+    ctx.strokeRect(12,7.5,3.2,2);ctx.strokeRect(16.8,7.5,3.2,2);
+    ctx.beginPath();ctx.moveTo(15.2,8.4);ctx.lineTo(16.8,8.4);ctx.stroke();
+    ctx.fillStyle="#6d615e";ctx.fillRect(13,8,1,1);ctx.fillRect(18,8,1,1);
+    ctx.fillStyle="#b77e73";ctx.fillRect(15,11,2,0.8);
     return {width:64,height:96,data:ctx.getImageData(0,0,64,96).data};
   }
 
   function makeElderlyLyingSprite() {
-    const source=makeElderlyLadySprite(0);
-    const src=document.createElement("canvas");
-    src.width=source.width;src.height=source.height;
-    src.getContext("2d").putImageData(new ImageData(source.data,source.width,source.height),0,0);
+    // Vista cenital simplificada de la señora tendida, con brazos y piernas
+    // separados para que la pose se lea claramente a escala de juego.
     const canvas=document.createElement("canvas");
-    canvas.width=96;canvas.height=64;
+    canvas.width=128;canvas.height=80;
     const ctx=canvas.getContext("2d");
-    // Silueta arcade horizontal: brazos abiertos y piernas separadas,
-    // sin detalle gráfico de lesiones.
-    ctx.save();ctx.translate(48,32);ctx.rotate(Math.PI/2);ctx.drawImage(src,-32,-48,64,96);ctx.restore();
-    ctx.fillStyle="#263b54";
-    ctx.beginPath();ctx.ellipse(48,31,15,7,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#d2d0cb";
-    ctx.beginPath();ctx.ellipse(27,22,12,4,-0.38,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.ellipse(27,42,12,4,0.38,0,Math.PI*2);ctx.fill();
-    return {width:96,height:64,data:ctx.getImageData(0,0,96,64).data};
+    ctx.fillStyle="rgba(0,0,0,.25)";
+    ctx.beginPath();ctx.ellipse(64,41,43,17,0,0,Math.PI*2);ctx.fill();
+
+    // Brazos extendidos.
+    ctx.strokeStyle="#d8ae91";ctx.lineWidth=7;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(51,34);ctx.lineTo(30,18);ctx.moveTo(51,44);ctx.lineTo(30,59);ctx.stroke();
+    ctx.fillStyle="#e8bd9d";
+    ctx.beginPath();ctx.arc(28,17,5,0,Math.PI*2);ctx.arc(28,60,5,0,Math.PI*2);ctx.fill();
+
+    // Abrigo y falda.
+    ctx.fillStyle="#765d79";ctx.beginPath();ctx.roundRect(43,26,39,27,11);ctx.fill();
+    ctx.fillStyle="#4e526d";ctx.beginPath();ctx.moveTo(76,27);ctx.lineTo(103,21);ctx.lineTo(111,58);ctx.lineTo(78,54);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#d7c8b7";ctx.fillRect(54,29,4,20);
+    ctx.fillStyle="#d9b98f";ctx.fillRect(63,34,3,3);ctx.fillRect(63,43,3,3);
+
+    // Piernas separadas y zapatos.
+    ctx.strokeStyle="#4a4148";ctx.lineWidth=8;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(101,31);ctx.lineTo(119,17);ctx.moveTo(101,49);ctx.lineTo(119,64);ctx.stroke();
+    ctx.fillStyle="#302e35";
+    ctx.beginPath();ctx.ellipse(120,16,7,4,-.45,0,Math.PI*2);ctx.ellipse(120,65,7,4,.45,0,Math.PI*2);ctx.fill();
+
+    // Cabeza y moño plateado.
+    ctx.fillStyle="#e9c09f";ctx.beginPath();ctx.arc(43,40,11,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#d1d0cc";ctx.beginPath();ctx.arc(40,37,12,Math.PI,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(32,32,5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#665c5b";ctx.lineWidth=1.2;ctx.strokeRect(35,38,7,4);ctx.strokeRect(45,38,7,4);
+    ctx.beginPath();ctx.moveTo(42,40);ctx.lineTo(45,40);ctx.stroke();
+    return {width:128,height:80,data:ctx.getImageData(0,0,128,80).data};
   }
 
   function ensureLayers() {
@@ -499,7 +510,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       const opacity=person.hit?Math.max(0.82,1-person.hitTimer/8):0.95;
       const sprite=person.hit?"gta-pedestrian-elder-lying":pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)];
       if(person.hit&&person.hitOriginEN&&person.hitVector) {
-        const u=Math.max(0,Math.min(1,person.hitTimer/0.42));
+        const u=Math.max(0,Math.min(1,person.hitTimer/0.68));
         const eased=1-Math.pow(1-u,3);
         const east=person.hitOriginEN[0]+person.hitVector[0]*eased;
         const north=person.hitOriginEN[1]+person.hitVector[1]*eased;
@@ -542,7 +553,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
           person.hit=true;person.hitTimer=0;
           const impactEN=toEN(p.coordinates);
           const impactRad=rad;
-          const launchDistance=3.8;
+          const launchDistance=7.2;
           person.hitOriginEN=impactEN;
           person.hitVector=[Math.sin(impactRad)*launchDistance,Math.cos(impactRad)*launchDistance];
           person.hitBearing=player.heading;
