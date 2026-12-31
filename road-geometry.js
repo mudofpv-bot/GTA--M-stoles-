@@ -18,7 +18,7 @@ export function createRoadGeometry(map) {
     track: { width: 3.8, sidewalk: 0.8, lanes: 1 }
   };
   const CURB = 0.22, MAX_DISTANCE = 1050;
-  let queued = false, lastSignature = "", lastRefresh = 0;
+  let queued = false, forceQueued = false, lastSignature = "", lastRefresh = 0;
   const M = 111320;
   const mx = lat => M * Math.max(0.15, Math.cos(lat * Math.PI / 180));
   function local(p, origin) {
@@ -71,7 +71,6 @@ export function createRoadGeometry(map) {
     catch (_) { return; }
     const center = map.getCenter(), origin = [center.lng, center.lat];
     const seen = new Set(), features = [], centerLines = [];
-    const nodes = new Map();
     for (const f of sourceFeatures) {
       const p = f.properties || {};
       const cls = String(p.class || p.subclass || "").toLowerCase();
@@ -84,9 +83,12 @@ export function createRoadGeometry(map) {
         if (coords.length < 2) continue;
         const mid = coords[Math.floor(coords.length / 2)];
         if (Math.hypot((mid[0]-center.lng)*mx(center.lat),(mid[1]-center.lat)*M) > MAX_DISTANCE) continue;
-        const sig = cls + ":" + coords.map(x => x[0].toFixed(5)+","+x[1].toFixed(5)).join("|");
+        const forward = coords.map(x => x[0].toFixed(5)+","+x[1].toFixed(5)).join("|");
+        const reverse = coords.slice().reverse().map(x => x[0].toFixed(5)+","+x[1].toFixed(5)).join("|");
+        const sig = cls + ":" + (forward < reverse ? forward : reverse);
         if (seen.has(sig)) continue;
         seen.add(sig);
+        if (features.length > 6200) break;
         const pts = coords.map(x => local(x, origin));
         const half = spec.width / 2, sw = spec.sidewalk;
         const base = { class: cls, lanes: Number(p.lanes) || spec.lanes };
@@ -148,9 +150,14 @@ export function createRoadGeometry(map) {
     } else map.getSource(SOURCE).setData(data);
   }
   function schedule(force=false) {
+    forceQueued = forceQueued || force;
     if(queued) return;
     queued=true;
-    requestAnimationFrame(()=>refresh(force));
+    requestAnimationFrame(()=>{
+      const runForce=forceQueued;
+      forceQueued=false;
+      refresh(runForce);
+    });
   }
   const onIdle=()=>schedule(false), onMove=()=>schedule(true);
   const onSource=event=>{if(event.sourceId==="openmaptiles"&&event.isSourceLoaded)schedule(false);};
