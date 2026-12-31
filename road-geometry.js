@@ -138,14 +138,14 @@ export function createRoadGeometry(map) {
       const firstSymbol=layers.find(l=>l.type==="symbol"&&l.layout?.["text-field"]);
       const before=firstSymbol?.id;
       map.addLayer({id:LAYERS[0],type:"fill",source:SOURCE,filter:["==",["get","kind"],"sidewalk"],
-        paint:{"fill-color":"#c9c4bb","fill-opacity":1,"fill-antialias":true}},before);
+        paint:{"fill-color":"#d0cbc2","fill-outline-color":"#b9b3aa","fill-opacity":1,"fill-antialias":true}},before);
       map.addLayer({id:LAYERS[1],type:"fill",source:SOURCE,filter:["==",["get","kind"],"curb"],
-        paint:{"fill-color":"#8e8a82","fill-opacity":1}},before);
+        paint:{"fill-color":"#96928a","fill-outline-color":"#77736d","fill-opacity":1}},before);
       map.addLayer({id:LAYERS[2],type:"fill",source:SOURCE,filter:["==",["get","kind"],"asphalt"],
         paint:{"fill-color":"#62696c","fill-opacity":1}},before);
       map.addLayer({id:LAYERS[3],type:"line",source:SOURCE,filter:["==",["get","kind"],"marking"],
         paint:{"line-color":["match",["get","class"],"primary","#e7d8a2","secondary","#e7e1cf","tertiary","#e8e5db","#f0eee7"],
-          "line-width":["interpolate",["linear"],["zoom"],14,0.35,18,1.15],"line-opacity":0.72,
+          "line-width":["interpolate",["linear"],["zoom"],14,0.45,18,1.35],"line-opacity":0.82,
           "line-dasharray":[2.8,3.8]}},before);
     } else map.getSource(SOURCE).setData(data);
   }
