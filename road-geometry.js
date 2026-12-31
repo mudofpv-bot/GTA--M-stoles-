@@ -66,10 +66,13 @@ export function createRoadGeometry(map) {
     if (!map.isStyleLoaded() || !map.getSource("openmaptiles")) return;
     const now = performance.now();
     if (!force && now - lastRefresh < 900) return;
-    lastRefresh = now;
     let sourceFeatures = [];
     try { sourceFeatures = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" }) || []; }
     catch (_) { return; }
+    // Durante el primer load aún no hay teselas: no registrar un refresh vacío,
+    // porque bloquearía el siguiente intento cuando las carreteras ya existan.
+    if (!sourceFeatures.length) return;
+    lastRefresh = now;
     const center = map.getCenter(), origin = [center.lng, center.lat];
     const seen = new Set(), features = [], centerLines = [], nodes = new Map();
     for (const f of sourceFeatures) {
@@ -100,7 +103,7 @@ export function createRoadGeometry(map) {
           addFeature(features,segmentQuad(a,b,half,origin),{...base,kind:"asphalt"});
           if (i===1 || i===pts.length-1) {
             for (const point of [a,b]) {
-              const key=Math.round(point[0]/3)+":"+Math.round(point[1]/3);
+              const key=Math.round(point[0]/2)+":"+Math.round(point[1]/2);
               const old=nodes.get(key);
               if (!old || old.radius < half) nodes.set(key,{point,radius:half,outer:half+CURB+sw,curb:half+CURB,base});
             }
