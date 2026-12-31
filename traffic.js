@@ -510,7 +510,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const rad=player.heading*Math.PI/180;
         const forward=dx*Math.sin(rad)+dy*Math.cos(rad);
         const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
-        if(separation<2.15&&forward>-1.8&&forward<2.8&&Math.abs(lateral)<1.25) {
+        if(separation<3.0&&forward>-2.4&&forward<3.6&&Math.abs(lateral)<1.65) {
           person.hit=true;person.hitTimer=0;
         }
       }
