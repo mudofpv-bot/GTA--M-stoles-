@@ -526,7 +526,7 @@ function updateCamera(dt = 1 / 60) {
   }
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
-  const distance = cameraMode === 0 ? 21.5 : 0;
+  const distance = cameraMode === 0 ? 26 : 0;
   const rad = renderHeading * Math.PI / 180;
   const lat = renderPosition.lat + Math.cos(rad) * distance / 111320;
   const lng = renderPosition.lng + Math.sin(rad) * distance /
@@ -542,8 +542,8 @@ function updateCamera(dt = 1 / 60) {
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
     // Perspectiva menos cenital, con más horizonte y profundidad de calle.
-    pitch: cameraMode === 0 ? 58 : 68,
-    zoom: cameraMode === 0 ? 19.8 : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
+    pitch: cameraMode === 0 ? 54 : 68,
+    zoom: cameraMode === 0 ? 19.35 : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
   });
 }
 
