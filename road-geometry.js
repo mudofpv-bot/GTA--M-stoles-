@@ -86,7 +86,15 @@ export function createRoadGeometry(map) {
         if (f4) features.push({ ...f4, properties: { ...idProps, kind: "asphalt" } });
       }
     }
-    const signature = features.length + ":" + (features[0]?.geometry?.coordinates?.[0]?.[0]?.join(",") || "");
+    // Firma compacta de toda la geometría: detecta cambios de teselas aunque el recuento coincida.
+    let hash = 2166136261;
+    for (const key of seen) {
+      for (let i = 0; i < key.length; i++) {
+        hash ^= key.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+    }
+    const signature = features.length + ":" + (hash >>> 0);
     if (!force && signature === lastSignature) return;
     lastSignature = signature;
     const data = { type: "FeatureCollection", features };
