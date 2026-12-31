@@ -519,8 +519,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   function resetCar(car) {
     // Continuar por un tramo OSM conectado en vez de teletransportar el coche
     // al azar al terminar cada tesela/calle.
-    const current=car.route, end=current.points[current.points.length-1];
-    const previous=current.points[Math.max(0,current.points.length-2)];
+    const current=car.route;
+    const end=car.reverse?current.points[0]:current.points[current.points.length-1];
+    const previous=car.reverse?current.points[Math.min(1,current.points.length-1)]:current.points[Math.max(0,current.points.length-2)];
     const heading=Math.atan2(end[0]-previous[0],end[1]-previous[1]);
     let best=null, bestScore=Infinity;
     for(const route of allRoutes) {
