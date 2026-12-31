@@ -32,25 +32,42 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     const canvas = document.createElement("canvas");
     canvas.width = 64; canvas.height = 112;
     const ctx = canvas.getContext("2d"); ctx.scale(2,2);
-    ctx.fillStyle = "rgba(0,0,0,.32)";
-    ctx.beginPath(); ctx.ellipse(16,55,11,25,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#15191d";
-    for (const x of [4,25]) {
-      ctx.beginPath(); ctx.roundRect(x,17,4,13,2); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(x,43,4,13,2); ctx.fill();
+    // Silueta de berlina vista desde arriba: capó, habitáculo y maletero separados.
+    ctx.fillStyle = "rgba(0,0,0,.34)";
+    ctx.beginPath(); ctx.ellipse(16,56,13,27,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#11171c";
+    for (const x of [2.8,25.2]) {
+      ctx.beginPath(); ctx.roundRect(x,15,4,14,1.5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x,43,4,14,1.5); ctx.fill();
     }
-    ctx.fillStyle = bodyColor; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(5,5,22,52,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#202a31";
+    ctx.beginPath();
+    ctx.moveTo(8,3); ctx.quadraticCurveTo(16,1,24,3);
+    ctx.lineTo(27,11); ctx.lineTo(28,48); ctx.quadraticCurveTo(27,56,22,58);
+    ctx.lineTo(10,58); ctx.quadraticCurveTo(5,56,4,48);
+    ctx.lineTo(5,11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(9,4); ctx.quadraticCurveTo(16,2,23,4);
+    ctx.lineTo(26,12); ctx.lineTo(27,47); ctx.quadraticCurveTo(26,55,21,56);
+    ctx.lineTo(11,56); ctx.quadraticCurveTo(6,55,5,47);
+    ctx.lineTo(6,12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.58)"; ctx.lineWidth = .8; ctx.stroke();
+    // Parabrisas y luneta en tonos distintos, con pilares visibles.
     ctx.fillStyle = glassColor;
-    ctx.beginPath(); ctx.roundRect(8,13,16,14,4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8,12); ctx.quadraticCurveTo(16,9,24,12);
+    ctx.lineTo(24,22); ctx.quadraticCurveTo(16,25,8,22); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#182b38";
-    ctx.beginPath(); ctx.roundRect(8,31,16,13,3); ctx.fill();
-    ctx.fillStyle = "#f4f1d8"; ctx.fillRect(7,7,5,2); ctx.fillRect(20,7,5,2);
-    ctx.fillStyle = "#ed3942"; ctx.fillRect(7,53,5,2); ctx.fillRect(20,53,5,2);
+    ctx.beginPath(); ctx.moveTo(8,39); ctx.quadraticCurveTo(16,36,24,39);
+    ctx.lineTo(23,48); ctx.quadraticCurveTo(16,51,9,48); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.28)";
+    ctx.fillRect(7,27,18,1.2);
+    ctx.fillStyle = "#f6f0d7"; ctx.fillRect(6,5,5,2); ctx.fillRect(21,5,5,2);
+    ctx.fillStyle = "#f0444a"; ctx.fillRect(6,53,5,2); ctx.fillRect(21,53,5,2);
+    ctx.fillStyle = "#aeb7bd"; ctx.fillRect(11,3,10,1);
     return {width:64,height:112,data:ctx.getImageData(0,0,64,112).data};
   }
 
- 
   function makePedestrianSprite(frame = 0) {
     // Cuatro poses alternas para un ciclo de caminata visible desde la cámara.
     const canvas = document.createElement("canvas");
@@ -193,7 +210,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.12,17,1.58,20,2.02,21,2.18],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.18,17,1.68,20,2.20,21,2.34],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -210,7 +227,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],16,0.84,18,1.08,20,1.34,21,1.46],
+        "icon-size":["interpolate",["linear"],["zoom"],16,0.88,18,1.14,20,1.42,21,1.54],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
