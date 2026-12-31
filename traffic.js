@@ -163,7 +163,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.92,17,1.22,20,1.52,21,1.64],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.02,17,1.42,20,1.82,21,1.96],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -336,7 +336,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       .filter(x=>x.near.distance<260 && x.route.length>20);
     const pool=nearby.length?nearby:allRoutes.map(route=>({route,near:nearestRouteProgress(route,playerPoint)}))
       .filter(x=>x.near.distance<520 && x.route.length>20);
-    const desired=Math.min(26,Math.max(18,pool.length?Math.min(26,pool.length*3):0));
+    const desired=Math.min(34,Math.max(22,pool.length?Math.min(34,pool.length*3):0));
     for(let i=0;i<desired && pool.length;i++) {
       let placed=false;
       for(let attempt=0;attempt<90 && !placed;attempt++) {
@@ -517,38 +517,42 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function resetCar(car) {
-    // Continuar por un tramo OSM conectado en vez de teletransportar el coche
-    // al azar al terminar cada tesela/calle.
+    // Elegir continuidad por cualquiera de los dos extremos del siguiente
+    // tramo. Los tiles OSM fragmentan las calles y el sentido de sus líneas
+    // no siempre coincide con el sentido de circulación.
     const current=car.route;
     const end=car.reverse?current.points[0]:current.points[current.points.length-1];
     const previous=car.reverse?current.points[Math.min(1,current.points.length-1)]:current.points[Math.max(0,current.points.length-2)];
     const heading=Math.atan2(end[0]-previous[0],end[1]-previous[1]);
-    let best=null, bestScore=Infinity;
+    let best=null,bestScore=Infinity;
     for(const route of allRoutes) {
-      if(route===current || route.length<22) continue;
-      const startPoint=route.points[0], next=route.points[Math.min(1,route.points.length-1)];
-      const gap=distance(end,startPoint);
-      if(gap>16) continue;
-      const nextHeading=Math.atan2(next[0]-startPoint[0],next[1]-startPoint[1]);
-      let turn=Math.abs(((nextHeading-heading+Math.PI*3)%(Math.PI*2))-Math.PI);
-      if(turn>1.45) continue;
-      const score=gap+turn*5+Math.random()*0.15;
-      if(score<bestScore){bestScore=score;best=route;}
+      if(route===current||route.length<22)continue;
+      const last=route.points.length-1;
+      for(const reverse of [false,true]) {
+        const start=reverse?route.points[last]:route.points[0];
+        const nextPoint=reverse?route.points[Math.max(0,last-1)]:route.points[Math.min(1,last)];
+        const gap=distance(end,start);
+        if(gap>11)continue;
+        const nextHeading=Math.atan2(nextPoint[0]-start[0],nextPoint[1]-start[1]);
+        const turn=Math.abs(((nextHeading-heading+Math.PI*3)%(Math.PI*2))-Math.PI);
+        if(turn>1.25)continue;
+        const score=gap+turn*7+(reverse?0.12:0)+Math.random()*0.08;
+        if(score<bestScore){bestScore=score;best={route,reverse};}
+      }
     }
     if(best) {
-      car.route=best;
-      car.progress=1.5;
-      car.reverse=false;
+      car.route=best.route;
+      car.reverse=best.reverse;
+      car.progress=best.reverse?Math.max(1.5,best.route.length-1.5):1.5;
     } else {
-      // Si el segmento no tiene continuación cartográfica cargada, recorrerlo
-      // en sentido inverso para conservar continuidad espacial.
-      car.progress=Math.max(1.5,current.length-2);
+      // Sin conexión próxima, invertir en el mismo extremo: nunca saltar a
+      // una calle distante ni reaparecer en otra parte del mapa.
+      car.progress=car.reverse?Math.max(1.5,current.length-2):Math.max(1.5,current.length-2);
       car.reverse=!car.reverse;
     }
     car.speed=7.0+Math.random()*2.8;
     car.wait=0;
   }
-
   function updateCars(dt) {
     const positions=cars.map(car=>{const p=pointAt(car.route,car.progress);return car.reverse?{...p,bearing:(p.bearing+180)%360}:p;});
     for(let i=0;i<cars.length;i++) {
