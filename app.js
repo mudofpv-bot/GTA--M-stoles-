@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261231-188";
+import { createTrafficSystem } from "./traffic.js?v=20261231-191";
 import { createRoadGeometry } from "./road-geometry.js?v=20261231-189";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
