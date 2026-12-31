@@ -216,17 +216,51 @@ function createCarLayer() {
     body.add(mesh);
     return mesh;
   };
-  // Chasis y carrocería baja, capó largo y maletero corto.
-  addBox(1.78,0.52,4.35,paint,0,0,0.58);
-  addBox(1.72,0.20,1.05,paintLight,0,-1.62,0.88);
-  addBox(1.72,0.18,0.72,paint,0,1.73,0.86);
+  // Carrocería del Prelude: silueta baja y afinada con pasos de rueda
+  // redondeados, en lugar de un bloque rectangular.
+  const bodyShape = new THREE.Shape();
+  bodyShape.moveTo(-0.72,-2.16);
+  bodyShape.quadraticCurveTo(-0.88,-2.12,-0.89,-1.82);
+  bodyShape.lineTo(-0.91,-1.48);
+  bodyShape.quadraticCurveTo(-0.98,-1.28,-0.98,-1.02);
+  bodyShape.lineTo(-0.98,1.25);
+  bodyShape.quadraticCurveTo(-0.96,1.63,-0.79,1.91);
+  bodyShape.quadraticCurveTo(-0.70,2.13,-0.43,2.17);
+  bodyShape.lineTo(0.43,2.17);
+  bodyShape.quadraticCurveTo(0.70,2.13,0.79,1.91);
+  bodyShape.quadraticCurveTo(0.96,1.63,0.98,1.25);
+  bodyShape.lineTo(0.98,-1.02);
+  bodyShape.quadraticCurveTo(0.98,-1.28,0.91,-1.48);
+  bodyShape.lineTo(0.89,-1.82);
+  bodyShape.quadraticCurveTo(0.88,-2.12,0.72,-2.16);
+  bodyShape.closePath();
+  const bodyGeometry=new THREE.ExtrudeGeometry(bodyShape,{depth:0.48,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:0.055,bevelThickness:0.045,curveSegments:8});
+  bodyGeometry.translate(0,0,0.34);
+  body.add(new THREE.Mesh(bodyGeometry,paint));
+  // Capó y maletero con superficies suavemente redondeadas.
+  const hoodShape=new THREE.Shape();
+  hoodShape.moveTo(-0.77,-2.02);hoodShape.quadraticCurveTo(0,-2.18,0.77,-2.02);
+  hoodShape.lineTo(0.78,-1.02);hoodShape.quadraticCurveTo(0,-0.94,-0.78,-1.02);hoodShape.closePath();
+  const hood=new THREE.Mesh(new THREE.ShapeGeometry(hoodShape,8),paintLight);
+  hood.position.z=0.865;body.add(hood);
+  const trunkShape=new THREE.Shape();
+  trunkShape.moveTo(-0.77,1.55);trunkShape.quadraticCurveTo(0,1.76,0.77,1.55);
+  trunkShape.lineTo(0.70,2.06);trunkShape.quadraticCurveTo(0,2.14,-0.70,2.06);trunkShape.closePath();
+  const trunk=new THREE.Mesh(new THREE.ShapeGeometry(trunkShape,8),paintLight);
+  trunk.position.z=0.865;body.add(trunk);
   addBox(1.82,0.20,0.16,black,0,-2.17,0.42);
   addBox(1.82,0.20,0.16,black,0,2.17,0.42);
-  // Habitáculo bajo tipo coupé: techo, parabrisas y luneta oscurecidos.
-  addBox(1.48,0.66,1.92,paint,0,0.02,1.13);
-  addBox(1.40,0.035,1.48,glass,0,0.03,1.48);
-  addBox(1.43,0.055,0.10,glass,0,-0.94,1.20,-0.28);
-  addBox(1.43,0.055,0.10,glass,0,0.99,1.20,0.28);
+  // Habitáculo coupé con techo perfilado y luneta trasera inclinada.
+  const cabinShape=new THREE.Shape();
+  cabinShape.moveTo(-0.70,-0.92);cabinShape.quadraticCurveTo(-0.66,-1.02,-0.49,-1.02);
+  cabinShape.lineTo(0.49,-1.02);cabinShape.quadraticCurveTo(0.66,-1.02,0.70,-0.92);
+  cabinShape.lineTo(0.68,0.80);cabinShape.quadraticCurveTo(0.64,1.02,0.47,1.04);
+  cabinShape.lineTo(-0.47,1.04);cabinShape.quadraticCurveTo(-0.64,1.02,-0.68,0.80);cabinShape.closePath();
+  const cabinMesh=new THREE.Mesh(new THREE.ExtrudeGeometry(cabinShape,{depth:0.50,bevelEnabled:true,bevelSegments:3,bevelSize:0.035,bevelThickness:0.035,curveSegments:8}),paint);
+  cabinMesh.position.set(0,0.02,1.04);body.add(cabinMesh);
+  addBox(1.32,0.025,1.32,glass,0,0.02,1.565);
+  addBox(1.34,0.035,0.12,glass,0,-0.96,1.29,-0.28);
+  addBox(1.34,0.035,0.12,glass,0,1.00,1.29,0.28);
   // Cristales laterales y pilares oscuros, sin piezas que sobresalgan del techo.
   for (const side of [-1,1]) {
     addBox(0.035,0.43,1.18,glass,side*0.755,0.02,1.22);
@@ -266,11 +300,18 @@ function createCarLayer() {
     addBox(0.035,0.035,0.20,alloy,side*0.90,0.18,0.79);
     addBox(0.035,0.06,0.12,whiteLamp,side*0.90,-1.72,0.72);
   }
-  // Faros delanteros en el morro (-Y); pilotos traseros rojos (+Y).
-  for (const x of [-0.59,0.59]) {
-    addBox(0.43,0.13,0.055,whiteLamp,x,-2.19,0.69);
-    addBox(0.42,0.14,0.055,redLamp,x,2.19,0.68);
+  // Ópticas traseras más anchas, con intermitente y luz de marcha atrás.
+  const tailRed=new THREE.MeshStandardMaterial({color:0xb51220,emissive:0x240207,roughness:0.24});
+  const tailClear=new THREE.MeshStandardMaterial({color:0xe6e5d9,emissive:0x171717,roughness:0.22});
+  for(const x of [-0.56,0.56]) {
+    addBox(0.49,0.16,0.055,tailRed,x,2.185,0.69);
+    addBox(0.15,0.10,0.018,tailClear,x+(x<0?0.17:-0.17),2.218,0.69);
   }
+  addBox(1.12,0.045,0.025,black,0,2.205,0.53);
+  addBox(0.56,0.10,0.035,plateMat,0,2.224,0.50);
+  // Tercera luz de freno y pequeños reflectantes del paragolpes.
+  addBox(0.34,0.035,0.025,redLamp,0,1.96,1.12);
+  for(const x of [-0.68,0.68]) addBox(0.12,0.045,0.025,redLamp,x,2.205,0.43);
   addBox(0.70,0.09,0.055,black,0,-2.20,0.53);
   // Paragolpes delantero y labio inferior; capó con nervios sutiles.
   addBox(1.78,0.15,0.18,paintLight,0,-2.19,0.43);
@@ -305,6 +346,20 @@ function createCarLayer() {
   // Insignia trasera y paragolpes trasero.
   addBox(0.16,0.045,0.025,alloy,0,2.22,0.77);
   addBox(1.78,0.15,0.18,paintLight,0,2.19,0.42);
+  // Juntas de puertas, tiradores y molduras de ventanilla para romper
+  // el aspecto de juguete y definir los paneles de la carrocería.
+  for(const side of [-1,1]) {
+    addBox(0.018,0.018,1.02,black,side*0.916,0.62,0.79);
+    addBox(0.018,0.018,0.78,black,side*0.916,-0.53,0.79);
+    addBox(0.026,0.035,0.20,alloy,side*0.925,0.27,0.86);
+    addBox(0.025,0.025,1.05,black,side*0.77,0.02,1.51);
+  }
+  // Tubo de escape doble discreto bajo el paragolpes trasero.
+  const exhaustMat=new THREE.MeshStandardMaterial({color:0x7d858b,metalness:0.85,roughness:0.28});
+  for(const x of [-0.34,0.34]) {
+    const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.06,0.16,10),exhaustMat);
+    exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,2.24,0.39);body.add(exhaust);
+  }
   // Franja discreta de autoescuela en ambas puertas, sin alterar la silueta.
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe7d28a, metalness: 0.28, roughness: 0.42 });
   addBox(0.025,0.045,1.45,stripeMat,-0.902,0.02,0.67);
