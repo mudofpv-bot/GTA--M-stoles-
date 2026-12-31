@@ -1,6 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
 import { createTrafficSystem } from "./traffic.js?v=20261231-218";
 import { createRoadGeometry } from "./road-geometry.js?v=20261231-217";
+import { createCityWorldLayer } from "./city-world.js?v=20261231-222";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -636,6 +637,15 @@ map.on("load", () => {
   tuneCityPalette();
   // Aislar subsistemas para que un fallo no detenga el arranque completo.
   try { add3DBuildings(); } catch (error) { console.error("Error en edificios 3D:", error); }
+  try {
+    const cityWorldLayer = createCityWorldLayer(map, THREE, maplibregl);
+    const firstSymbolLayer = map.getStyle().layers.find(layer =>
+      layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+    map.addLayer(cityWorldLayer, firstSymbolLayer?.id);
+    map.once("idle", () => cityWorldLayer.refresh());
+  } catch (error) {
+    console.error("Error inicializando mundo 3D propio:", error);
+  }
   try { bringMapDetailsToFront(); } catch (error) { console.error("Error ordenando capas:", error); }
   try { addDrivingRoadLayers(); } catch (error) { console.error("Error creando superficies viales:", error); }
   map.once("idle", () => {
