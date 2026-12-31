@@ -523,10 +523,14 @@ let roadDetailUpdateTimer = 0;
 // grandes colecciones GeoJSON repetidamente.
 let minimapCameraTimer = 0;
 let lastMinimapCenter = { ...start };
+let cameraFollowPosition = { ...start };
 function updateCamera(dt = 1 / 60) {
   // La cámara principal sigue al Honda en cada frame; el minimapa, al ser
   // otra instancia completa de MapLibre, solo se recentra tras desplazarse 18 m.
   const cameraDt = Math.min(Math.max(dt, 1 / 120), 0.05);
+  const followSmooth = 1 - Math.exp(-cameraDt / 0.12);
+  cameraFollowPosition.lng += (renderPosition.lng - cameraFollowPosition.lng) * followSmooth;
+  cameraFollowPosition.lat += (renderPosition.lat - cameraFollowPosition.lat) * followSmooth;
   minimapCameraTimer += cameraDt;
   if (minimapCameraTimer >= 1.0) {
     minimapCameraTimer = 0;
@@ -543,9 +547,9 @@ function updateCamera(dt = 1 / 60) {
   // el coche gana presencia en pantalla sin perder la vista de la calle.
   const distance = cameraMode === 0 ? 29 : 0;
   const rad = renderHeading * Math.PI / 180;
-  const lat = renderPosition.lat + Math.cos(rad) * distance / 111320;
-  const lng = renderPosition.lng + Math.sin(rad) * distance /
-    (111320 * Math.cos(renderPosition.lat * Math.PI / 180));
+  const lat = cameraFollowPosition.lat + Math.cos(rad) * distance / 111320;
+  const lng = cameraFollowPosition.lng + Math.sin(rad) * distance /
+    (111320 * Math.cos(cameraFollowPosition.lat * Math.PI / 180));
   const targetBearing = renderHeading + cameraOffset;
   // La cámara acompaña el giro suavemente, sin sustituir la dirección del coche.
   let bearingDelta = ((targetBearing - cameraBearing + 540) % 360) - 180;
