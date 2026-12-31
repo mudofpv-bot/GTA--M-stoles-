@@ -123,16 +123,16 @@ function add3DBuildings() {
       // Fachadas menos uniformes: tonos suaves por uso del edificio.
       "fill-extrusion-color": [
         "match", ["get", "class"],
-        "commercial", "#b9aa9b",
-        "industrial", "#a8afb1",
-        "school", "#c5b99f",
-        "public", "#bdbdaf",
-        "apartments", "#aeb8b6",
-        "house", "#c7b9aa",
-        "office", "#a8b7c0",
-        "retail", "#c1b1a1",
-        "warehouse", "#a9adae",
-        "#b8b9b5"
+        "commercial", "#a98f7c",
+        "industrial", "#929da2",
+        "school", "#b5a27f",
+        "public", "#aaa99a",
+        "apartments", "#9eaaa9",
+        "house", "#b9a18e",
+        "office", "#91a4ae",
+        "retail", "#b79b87",
+        "warehouse", "#969b9c",
+        "#aaa9a2"
       ],
       "fill-extrusion-height": ["min",
         ["max", 4.5,
@@ -146,6 +146,15 @@ function add3DBuildings() {
   });
 }
 
+function tuneCityPalette() {
+  if (!map.isStyleLoaded()) return;
+  for (const layer of map.getStyle().layers || []) {
+    const id = String(layer.id || "").toLowerCase();
+    if (layer.type === "fill" && /(park|grass|wood|forest|green|garden|landcover)/.test(id)) {
+      try { map.setPaintProperty(layer.id, "fill-color", "#a9bd91"); map.setPaintProperty(layer.id, "fill-opacity", 0.88); } catch (_) {}
+    }
+  }
+}
 function bringMapDetailsToFront() {
   if (!map.isStyleLoaded()) return;
   // No alterar el orden nativo de OpenFreeMap/MapLibre. El estilo ya ordena
@@ -563,6 +572,7 @@ map.on("load", () => {
     if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", "#f8f4f0");
   }
   addSatelliteImagery();
+  tuneCityPalette();
   // Aislar subsistemas para que un fallo no detenga el arranque completo.
   try { add3DBuildings(); } catch (error) { console.error("Error en edificios 3D:", error); }
   try { bringMapDetailsToFront(); } catch (error) { console.error("Error ordenando capas:", error); }
@@ -640,8 +650,8 @@ function updateCamera(dt = 1 / 60) {
     // Evitar una cámara casi horizontal: aplasta el terreno y hace
     // que las calles parezcan simples rayas suspendidas en el horizonte.
     // Perspectiva menos cenital, con más horizonte y profundidad de calle.
-    pitch: cameraMode === 0 ? 68 : 70,
-    zoom: cameraMode === 0 ? 19.9 : Math.max(17, Math.min(21.5, cameraZoom - 1.2))
+    pitch: cameraMode === 0 ? 74 : 72,
+    zoom: cameraMode === 0 ? 20.25 : Math.max(17.2, Math.min(21.5, cameraZoom - 1.0))
   });
 }
 
