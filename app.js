@@ -115,7 +115,9 @@ function add3DBuildings() {
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
     type: "fill-extrusion", minzoom: 13,
-    filter: [">=", ["distance", ["literal", { type: "Point", coordinates: islandCenter }]], islandRadius],
+    // Excluir edificios dentro de la isleta con un polígono GeoJSON válido.
+    // La expresión distance anterior tenía un único argumento y detenía addLayer().
+    filter: ["!", ["within", ["literal", { type: "Polygon", coordinates: [islandRing] }]]],
     paint: {
       // Fachadas menos uniformes: tonos suaves por uso del edificio.
       "fill-extrusion-color": [
@@ -481,15 +483,23 @@ map.on("load", () => {
     if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", "#f8f4f0");
   }
   addSatelliteImagery();
-  add3DBuildings();
-  bringMapDetailsToFront();
-  addDrivingRoadLayers();
-  // Reintentar tras cargar las primeras teselas: el estilo puede completar
-  // el source-layer después del evento load inicial.
-  map.once("idle", () => addDrivingRoadLayers());
-  carLayer = createCarLayer();
-  map.addLayer(carLayer);
-  notice.textContent = "Mapa 3D listo · cargando Honda Prelude…";
+  // Aislar subsistemas para que un fallo no detenga el arranque completo.
+  try { add3DBuildings(); } catch (error) { console.error("Error en edificios 3D:", error); }
+  try { bringMapDetailsToFront(); } catch (error) { console.error("Error ordenando capas:", error); }
+  try { addDrivingRoadLayers(); } catch (error) { console.error("Error creando superficies viales:", error); }
+  map.once("idle", () => {
+    try { addDrivingRoadLayers(); } catch (error) { console.error("Error actualizando superficies viales:", error); }
+  });
+  try {
+    carLayer = createCarLayer();
+    map.addLayer(carLayer);
+  } catch (error) {
+    console.error("Error inicializando el Honda 3D:", error);
+    notice.textContent = "Error al iniciar el vehículo 3D";
+    notice.style.display = "block";
+  }
+  if (!carLayer) notice.textContent = "Mapa cargado · vehículo no disponible";
+  else notice.textContent = "Mapa 3D listo · Honda Prelude preparado";
   map.setMaxBounds([[-3.96, 40.285], [-3.79, 40.365]]);
   map.easeTo({ center: [position.lng, position.lat], zoom: 17.2, pitch: 62, bearing: 0, duration: 1200 });
 });
