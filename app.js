@@ -18,7 +18,8 @@ const map = new maplibregl.Map({
   antialias: false,
   // En móviles de alta densidad, dibujar a DPR 3 multiplica por nueve
   // los píxeles frente a DPR 1.5. Limitamos resolución interna para ganar FPS.
-  pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+  // En móviles, limitar el framebuffer a 1.25 evita renderizar más de 2x los píxeles necesarios.
+  pixelRatio: Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.25 : 1.5),
   fadeDuration: 0,
   crossSourceCollisions: false,
   renderWorldCopies: false,
@@ -38,7 +39,7 @@ const minimap = new maplibregl.Map({
 let position = { ...start };
 let renderPosition = { ...start };
 let previousPosition = { ...start };
-let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 0, cameraZoom = 20.25, paused = false;
+let heading = 135, previousHeading = 135, renderHeading = 135, speed = 0, throttleInput = 0, steeringInput = 0, joystickAxis = 0, cameraMode = 0, cameraOffset = 0, cameraBearing = 135, cameraZoom = 20.25, paused = false;
 const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
@@ -521,14 +522,20 @@ let roadDetailUpdateTimer = 0;
 // Esto evita listeners idle/sourcedata que antes consultaban y recreaban
 // grandes colecciones GeoJSON repetidamente.
 let minimapCameraTimer = 0;
+let lastMinimapCenter = { ...start };
 function updateCamera(dt = 1 / 60) {
-  // La cámara sigue la interpolación física en cada frame disponible.
-  // No limitarla a 30 Hz: esa cadencia provocaba saltos visibles del Honda.
+  // La cámara principal sigue al Honda en cada frame; el minimapa, al ser
+  // otra instancia completa de MapLibre, solo se recentra tras desplazarse 18 m.
   const cameraDt = Math.min(Math.max(dt, 1 / 120), 0.05);
   minimapCameraTimer += cameraDt;
-  if (minimapCameraTimer >= 2.0) {
+  if (minimapCameraTimer >= 1.0) {
     minimapCameraTimer = 0;
-    if (minimap && minimap.loaded() && !minimapFrame?.classList.contains("expanded")) minimap.setCenter([position.lng, position.lat]);
+    const north = (position.lat - lastMinimapCenter.lat) * 111320;
+    const east = (position.lng - lastMinimapCenter.lng) * 111320 * Math.cos(position.lat * Math.PI / 180);
+    if (Math.hypot(north, east) >= 18 && minimap && minimap.loaded() && !minimapFrame?.classList.contains("expanded")) {
+      lastMinimapCenter = { ...position };
+      minimap.setCenter([position.lng, position.lat]);
+    }
   }
   // En tercera persona el centro del mapa se desplaza hacia delante:
   // así el coche queda en la parte inferior de la pantalla y la cámara detrás.
@@ -541,7 +548,7 @@ function updateCamera(dt = 1 / 60) {
   // La cámara acompaña el giro suavemente, sin sustituir la dirección del coche.
   let bearingDelta = ((targetBearing - cameraBearing + 540) % 360) - 180;
   // Suavizado independiente de los FPS para evitar tirones al girar rápido.
-  const cameraSmooth = 1 - Math.exp(-cameraDt / 0.22);
+  const cameraSmooth = 1 - Math.exp(-cameraDt / 0.19);
   cameraBearing += bearingDelta * cameraSmooth;
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
