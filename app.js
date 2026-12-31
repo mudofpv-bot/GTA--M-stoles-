@@ -10,7 +10,7 @@ const ROUNDABOUT_BUILDING_CLEARANCE = 76;
 
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://tiles.openfreemap.org/styles/liberty",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [start.lng, start.lat],
   zoom: 15.1,
   pitch: 80,
@@ -28,7 +28,7 @@ const map = new maplibregl.Map({
 });
 const minimap = new maplibregl.Map({
   container: "minimap",
-  style: "https://tiles.openfreemap.org/styles/liberty",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [start.lng, start.lat],
   zoom: 16.2,
   pixelRatio: 1,
@@ -123,6 +123,62 @@ function add3DBuildings() {
       "fill-outline-color": "#756f68"
     }
   }, label?.id);
+  // Contorno fino de las cubiertas: rompe la apariencia de bloques lisos.
+  if (!map.getLayer("mostoles-building-outlines")) {
+    map.addLayer({
+      id: "mostoles-building-outlines", source: "openmaptiles", "source-layer": "building",
+      type: "line", minzoom: 14,
+      filter: ["!", ["within", ["literal", { type: "Polygon", coordinates: [islandRing] }]]],
+      paint: {
+        "line-color": "#625d55",
+        "line-opacity": 0.38,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.25, 18, 0.75, 21, 1.15]
+      }
+    }, label?.id);
+  }
+  // Arbolado OSM: icono volumétrico sencillo, solo cuando hay puntos de árbol.
+  try {
+    const treeFeatures = map.querySourceFeatures("openmaptiles", { sourceLayer: "poi" }) || [];
+    const hasTrees = treeFeatures.some(f => {
+      const p = f.properties || {};
+      return p.class === "tree" || p.subclass === "tree";
+    });
+    if (hasTrees && !map.hasImage("gta-tree-crown")) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "rgba(24,35,23,.28)";
+      ctx.beginPath(); ctx.ellipse(32,43,23,12,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#70563a"; ctx.fillRect(28,31,8,24);
+      ctx.fillStyle = "#315c37";
+      ctx.beginPath(); ctx.arc(32,25,20,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#477a43";
+      ctx.beginPath(); ctx.arc(23,21,11,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(39,18,10,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgba(173,202,119,.55)";
+      ctx.beginPath(); ctx.arc(25,15,5,0,Math.PI*2); ctx.fill();
+      map.addImage("gta-tree-crown", canvas, { pixelRatio: 2 });
+    }
+    if (hasTrees && !map.getLayer("mostoles-osm-trees") && map.hasImage("gta-tree-crown")) {
+      map.addLayer({
+        id: "mostoles-osm-trees", type: "symbol", source: "openmaptiles", "source-layer": "poi",
+        minzoom: 15.2,
+        filter: ["any", ["==", ["get", "class"], "tree"], ["==", ["get", "subclass"], "tree"]],
+        layout: {
+          "icon-image": "gta-tree-crown",
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.2, 0.42, 18, 0.82, 21, 1.12],
+          "icon-anchor": "bottom",
+          "icon-pitch-alignment": "map",
+          "icon-rotation-alignment": "map",
+          "icon-allow-overlap": false,
+          "icon-ignore-placement": false
+        },
+        paint: { "icon-opacity": 0.96 }
+      });
+    }
+  } catch (error) {
+    console.warn("Arbolado OSM no disponible en las teselas actuales", error);
+  }
   map.addLayer({
     id: "mostoles-3d-buildings", source: "openmaptiles", "source-layer": "building",
     type: "fill-extrusion", minzoom: 13,
