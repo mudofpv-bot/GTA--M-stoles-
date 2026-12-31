@@ -260,7 +260,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     const routeCenter=Number.isFinite(player.lng)&&Number.isFinite(player.lat)
       ? toEN([player.lng,player.lat]) : startEN;
     const routes=[],seen=new Set();
-    const excluded=new Set(["motorway","motorway_link","trunk","trunk_link","rail","railway","transit","platform","footway","path","pedestrian","steps","cycleway","track","bridleway"]);
+    const excluded=new Set(["rail","railway","transit","platform","footway","path","pedestrian","steps","cycleway","bridleway"]);
     function offset(line,meters) {
       const out=[];
       for(let i=0;i<line.length;i++){
@@ -282,13 +282,16 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         if(Math.hypot(mid[0]-routeCenter[0],mid[1]-routeCenter[1])>900)continue;
         const sig=cls+":"+clean.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join("|");
         if(seen.has(sig))continue;seen.add(sig);
-        const oneWay=props.oneway===true||props.oneway===1||props.oneway==="yes"||props.oneway==="1";
         const reverseOnly=props.oneway===-1||props.oneway==="-1"||props.oneway==="reverse";
-        const sequences=oneWay
-          ? [offset(clean,1.65).map(toEN)]
-          : reverseOnly
-            ? [offset(clean,-1.65).map(toEN).reverse()]
-            : [offset(clean,1.65).map(toEN),offset(clean,-1.65).map(toEN).reverse()];
+        const oneWay=reverseOnly||props.oneway===true||props.oneway===1||props.oneway==="yes"||props.oneway==="1";
+        const laneCount=Math.max(1,Math.min(6,Number(props.lanes)||2));
+        const lanesPerDirection=oneWay?laneCount:Math.ceil(laneCount/2);
+        const laneOffset=Math.max(1.55,Math.min(5.2,lanesPerDirection*3.1/2));
+        const sequences=reverseOnly
+          ? [offset(clean,-laneOffset).map(toEN).reverse()]
+          : oneWay
+            ? [offset(clean,laneOffset).map(toEN)]
+            : [offset(clean,laneOffset).map(toEN),offset(clean,-laneOffset).map(toEN).reverse()];
         for(const sequence of sequences){
           let cumulative=[0];
           for(let i=1;i<sequence.length;i++)cumulative.push(cumulative[i-1]+distance(sequence[i-1],sequence[i]));
@@ -410,8 +413,8 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       }
       const width=roadWidths[cls];
       if(!width) continue;
-      const sidewalkWidth=["primary","secondary"].includes(cls)?2.2:
-        ["tertiary","minor","street","residential","unclassified"].includes(cls)?1.8:1.4;
+      const sidewalkWidth=["motorway","trunk","primary","secondary"].includes(cls)?2.0:
+        ["tertiary","minor","street","residential","unclassified"].includes(cls)?1.6:1.25;
       for(const line of lines) {
         if(!Array.isArray(line)||line.length<2) continue;
         const [left,right]=offsetPath(line,width/2+sidewalkWidth/2);
