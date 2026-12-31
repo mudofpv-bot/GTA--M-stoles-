@@ -200,11 +200,11 @@ function createCarLayer() {
 
   // Honda Prelude 1993 reconstruido con geometría propia y proporciones coherentes.
   // Eje local: morro hacia -Y, trasera hacia +Y, Z vertical.
-  const paint = new THREE.MeshStandardMaterial({ color: 0x073b70, metalness: 0.62, roughness: 0.28 });
-  const paintLight = new THREE.MeshStandardMaterial({ color: 0x14558c, metalness: 0.58, roughness: 0.3 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x142a3a, metalness: 0.25, roughness: 0.18 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0xb9b9b3, metalness: 0.78, roughness: 0.24 });
+  const paintLight = new THREE.MeshStandardMaterial({ color: 0xd5d4cb, metalness: 0.72, roughness: 0.26 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x172b3b, metalness: 0.32, roughness: 0.16 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.92 });
-  const alloy = new THREE.MeshStandardMaterial({ color: 0xaeb8c0, metalness: 0.82, roughness: 0.22 });
+  const alloy = new THREE.MeshStandardMaterial({ color: 0xd4d8d9, metalness: 0.9, roughness: 0.18 });
   const whiteLamp = new THREE.MeshStandardMaterial({ color: 0xf4f5ee, emissive: 0x252525, roughness: 0.22 });
   const redLamp = new THREE.MeshStandardMaterial({ color: 0xb51220, emissive: 0x31040a, roughness: 0.25 });
   const black = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.55 });
@@ -343,6 +343,22 @@ function createCarLayer() {
   // Texto lateral de identificación, en relieve sencillo.
   addBox(0.025,0.045,0.48,signDark,-0.49,0.02,1.76);
   addBox(0.025,0.045,0.48,signDark, 0.49,0.02,1.76);
+  // Detalles de acabado de un Prelude noventero: parrilla baja, toma
+  // de aire, difusor discreto y molduras de ventanillas.
+  const grilleMat=new THREE.MeshStandardMaterial({color:0x20272c,metalness:0.48,roughness:0.42});
+  addBox(0.72,0.075,0.035,grilleMat,0,-2.205,0.56);
+  for(let i=0;i<5;i++) addBox(0.62,0.012,0.012,alloy,0,-2.226,0.535+i*0.012);
+  // Aletas laterales inferiores y pasos de rueda con perfil negro satinado.
+  for(const side of [-1,1]) {
+    addBox(0.055,0.11,2.75,black,side*0.94,0.02,0.39);
+    for(const y of [-1.38,1.38]) {
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(0.37,0.035,6,18,Math.PI),black);
+      arch.rotation.z=Math.PI;arch.position.set(side*0.91,y,0.39);body.add(arch);
+    }
+  }
+  // Antena corta y tercera luz de freno integrada.
+  const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.018,0.28,6),black);
+  antenna.position.set(0,1.58,1.16);antenna.rotation.x=-0.16;body.add(antenna);
   // Insignia trasera y paragolpes trasero.
   addBox(0.16,0.045,0.025,alloy,0,2.22,0.77);
   addBox(1.78,0.15,0.18,paintLight,0,2.19,0.42);
@@ -361,13 +377,13 @@ function createCarLayer() {
     exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,2.24,0.39);body.add(exhaust);
   }
   // Franja discreta de autoescuela en ambas puertas, sin alterar la silueta.
-  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe7d28a, metalness: 0.28, roughness: 0.42 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0x174d78, metalness: 0.42, roughness: 0.32 });
   addBox(0.025,0.045,1.45,stripeMat,-0.902,0.02,0.67);
   addBox(0.025,0.045,1.45,stripeMat,0.902,0.02,0.67);
   // Panel claro pequeño como distintivo de Autoescuela BuenDia.
   addBox(0.028,0.18,0.48,plateMat,-0.91,0.42,0.70);
   addBox(0.028,0.18,0.48,plateMat,0.91,0.42,0.70);
-  notice.textContent = "Honda Prelude 1993 · Autoescuela BuenDia · M-9419-XY";
+  notice.textContent = "Honda Prelude 1993 · Gris perla metalizado · Autoescuela BuenDia";
   notice.style.display = "block";
   setTimeout(() => notice.style.display = "none", 3500);
   map.triggerRepaint();
