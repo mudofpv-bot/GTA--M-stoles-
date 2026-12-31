@@ -495,9 +495,16 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   function publishPedestrians() {
     if(!ready||!map.getSource(pedestrianSource)) return;
     const features=pedestrians.filter(person=>!person.hit||person.hitTimer<7).map(person=>{
-      const p=pedestrianPoint(person);
+      let p=pedestrianPoint(person);
       const opacity=person.hit?Math.max(0.82,1-person.hitTimer/8):0.95;
       const sprite=person.hit?"gta-pedestrian-elder-lying":pedestrianSpriteNames[person.walkFrame+(person.kind==="elderly"?4:0)];
+      if(person.hit&&person.hitOriginEN&&person.hitVector) {
+        const u=Math.max(0,Math.min(1,person.hitTimer/0.42));
+        const eased=1-Math.pow(1-u,3);
+        const east=person.hitOriginEN[0]+person.hitVector[0]*eased;
+        const north=person.hitOriginEN[1]+person.hitVector[1]*eased;
+        p={coordinates:toLL(east,north),bearing:person.hitBearing};
+      }
       return {type:"Feature",properties:{bearing:p.bearing,opacity,sprite},geometry:{type:"Point",coordinates:p.coordinates}};
     });
     map.getSource(pedestrianSource).setData({type:"FeatureCollection",features});
@@ -533,7 +540,12 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
         const lateral=dx*Math.cos(rad)-dy*Math.sin(rad);
         if(separation<3.0&&forward>-2.4&&forward<3.6&&Math.abs(lateral)<1.65) {
           person.hit=true;person.hitTimer=0;
-          person.progress=Math.max(2.5,Math.min(person.route.length-2.5,person.progress+person.direction*0.9));
+          const impactEN=toEN(p.coordinates);
+          const impactRad=rad;
+          const launchDistance=3.8;
+          person.hitOriginEN=impactEN;
+          person.hitVector=[Math.sin(impactRad)*launchDistance,Math.cos(impactRad)*launchDistance];
+          person.hitBearing=player.heading;
           player.onPedestrianHit?.();
         }
       }
