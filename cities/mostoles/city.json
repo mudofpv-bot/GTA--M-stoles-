@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "mostoles",
+  "name": "Móstoles",
+  "country": "España",
+  "origin": [
+    -3.85372,
+    40.31807
+  ],
+  "radiusMetres": 1500,
+  "maintainers": [],
+  "status": "draft",
+  "note": "GTA Móstoles 1.1. Área inicial de pruebas: Avenida de Carlos V, Calle Versalles y conexiones con Calle Simón Hernández y Calle Veracruz. La coordenada de origen es aproximada y se debe validar visualmente; el inicio se ajusta a la red vial OSM.",
+  "starts": [
+    {
+      "name": "Calle Versalles - Avenida de Carlos V",
+      "at": [
+        -3.85379,
+        40.31824
+      ],
+      "heading": 0,
+      "district": "Villafontana"
+    }
+  ],
+  "defaultStart": "Calle Versalles - Avenida de Carlos V",
+  "source": {
+    "geocoder": "Centro aproximado de Avenida de Carlos V, Móstoles; contrastar con OpenStreetMap",
+    "displayName": "Avenida de Carlos V, Móstoles, Madrid, España"
+  }
+}
