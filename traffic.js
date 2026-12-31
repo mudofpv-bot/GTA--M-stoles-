@@ -493,7 +493,8 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
     if(!ready||!map.getSource(SOURCE)) return;
     const features=cars.map(car=>{
       const p=pointAt(car.route,car.progress);
-      return {type:"Feature",properties:{sprite:car.sprite,bearing:p.bearing},
+      const bearing=car.reverse?(p.bearing+180)%360:p.bearing;
+      return {type:"Feature",properties:{sprite:car.sprite,bearing},
         geometry:{type:"Point",coordinates:p.coordinates}};
     });
     map.getSource(SOURCE).setData({type:"FeatureCollection",features});
@@ -548,7 +549,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function updateCars(dt) {
-    const positions=cars.map(car=>pointAt(car.route,car.progress));
+    const positions=cars.map(car=>{const p=pointAt(car.route,car.progress);return car.reverse?{...p,bearing:(p.bearing+180)%360}:p;});
     for(let i=0;i<cars.length;i++) {
       const car=cars[i], p=positions[i];
       let blocked=playerConflict(car,p);
