@@ -18,7 +18,7 @@ export function createRoadGeometry(map) {
     living_street: { width: 5.5, sidewalk: 1.5, lanes: 1 },
     track: { width: 3.8, sidewalk: 0.8, lanes: 1 }
   };
-  const CURB = 0.22, MAX_DISTANCE = 1050;
+  const CURB = 0.22, MAX_DISTANCE = 520;
   let queued = false, forceQueued = false, lastSignature = "", lastRefresh = 0;
   const M = 111320;
   const mx = lat => M * Math.max(0.15, Math.cos(lat * Math.PI / 180));
@@ -71,7 +71,7 @@ export function createRoadGeometry(map) {
     try { sourceFeatures = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" }) || []; }
     catch (_) { return; }
     const center = map.getCenter(), origin = [center.lng, center.lat];
-    const seen = new Set(), features = [], centerLines = [];
+    const seen = new Set(), features = [], centerLines = [], nodes = new Map();
     for (const f of sourceFeatures) {
       const p = f.properties || {};
       const cls = String(p.class || p.subclass || "").toLowerCase();
@@ -89,7 +89,7 @@ export function createRoadGeometry(map) {
         const sig = cls + ":" + (forward < reverse ? forward : reverse);
         if (seen.has(sig)) continue;
         seen.add(sig);
-        if (features.length > 6200) break;
+        if (features.length > 1800) break;
         const pts = coords.map(x => local(x, origin));
         const half = spec.width / 2, sw = spec.sidewalk;
         const base = { class: cls, lanes: Number(p.lanes) || spec.lanes };
@@ -110,9 +110,8 @@ export function createRoadGeometry(map) {
         for (let i=0;i<pts.length;i++) {
           const point=pts[i], key=Math.round(point[0]/2)+":"+Math.round(point[1]/2);
           const props={...base,kind:"asphalt"};
-          addFeature(features,circle(point,half,origin,props,12),props);
-          addFeature(features,circle(point,half+CURB+sw,origin,{...base,kind:"sidewalk"},12),{...base,kind:"sidewalk"});
-          addFeature(features,circle(point,half+CURB,origin,{...base,kind:"curb"},12),{...base,kind:"curb"});
+          // Una unión de asfalto por vértice; reduce el coste de geometría.
+          addFeature(features,circle(point,half,origin,props,8),props);
           if (i>0 && i<pts.length-1) continue;
           const n=nodes.get(key);
           if(n) n.count=(n.count||0)+1;
@@ -160,11 +159,11 @@ export function createRoadGeometry(map) {
       refresh(runForce);
     });
   }
-  const onIdle=()=>schedule(false), onMove=()=>schedule(true);
-  const onSource=event=>{if(event.sourceId==="openmaptiles"&&event.isSourceLoaded)schedule(false);};
-  map.on("idle",onIdle); map.on("moveend",onMove); map.on("sourcedata",onSource);
+  const onIdle=()=>schedule(false), onMove=()=>schedule(false);
+  // Esperar al mapa estable evita reconstrucciones por cada tesela parcial.
+  map.on("idle",onIdle); map.on("moveend",onMove);
   return {refresh:()=>refresh(true),destroy(){
-    map.off("idle",onIdle);map.off("moveend",onMove);map.off("sourcedata",onSource);
+    map.off("idle",onIdle);map.off("moveend",onMove);
     for(const id of LAYERS)if(map.getLayer(id))map.removeLayer(id);
     if(map.getSource(SOURCE))map.removeSource(SOURCE);
   }};
