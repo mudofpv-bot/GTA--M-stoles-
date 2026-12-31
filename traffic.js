@@ -163,7 +163,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.02,17,1.42,20,1.82,21,1.96],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,1.12,17,1.58,20,2.02,21,2.18],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
