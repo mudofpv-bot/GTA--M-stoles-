@@ -1,6 +1,6 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
 import { createTrafficSystem } from "./traffic.js?v=20261231-191";
-import { createRoadGeometry } from "./road-geometry.js?v=20261231-193";
+import { createRoadGeometry } from "./road-geometry.js?v=20261231-194";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
