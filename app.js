@@ -1,5 +1,6 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js";
-import { createTrafficSystem } from "./traffic.js?v=20261230-167";
+import { createTrafficSystem } from "./traffic.js?v=20261231-180";
+import { createRoadGeometry } from "./road-geometry.js?v=20261231-179";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/loaders/GLTFLoader.js";
 
 // Nuevo punto de salida de pruebas en Avenida Carlos V, lejos de la glorieta problemática.
@@ -80,87 +81,16 @@ function addRoadDetailLayers() {
   return 0;
 }
 
+let roadGeometrySystem = null;
 function addDrivingRoadLayers() {
   if (!map.getSource("openmaptiles")) return false;
-
-  const roadFilter = ["in", ["get", "class"], ["literal", [
-    "motorway", "trunk", "primary", "secondary", "tertiary",
-    "minor", "service", "track"
-  ]]];
-  const majorFilter = ["in", ["get", "class"], ["literal", [
-    "motorway", "trunk", "primary", "secondary", "tertiary"
-  ]]];
-  const classWidth = [
-    "match", ["get", "class"],
-    "motorway", 132, "trunk", 122,
-    "primary", 110, "secondary", 98,
-    "tertiary", 86, "minor", 74,
-    "service", 48, "track", 38, 74
-  ];
-  const width = ["interpolate", ["linear"], ["zoom"],
-    13, ["*", classWidth, 0.20],
-    15, ["*", classWidth, 0.48],
-    17, classWidth,
-    19, ["*", classWidth, 1.55],
-    20, ["*", classWidth, 1.85]
-  ];
-  // La banda exterior representa acera y margen; la fina intermedia es
-  // el bordillo. No se toca la anchura del asfalto ya calibrada con el Honda.
-  const sidewalkWidth = ["+", width, 34];
-  const curbWidth = ["+", width, 9];
-  const firstSymbol = (map.getStyle().layers || []).find(layer =>
-    layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
-  const beforeId = firstSymbol ? firstSymbol.id : undefined;
-  const ids = [
-    "gta-road-sidewalk-band",
-    "gta-road-curb-edge",
-    "gta-road-surface",
-    "gta-road-center-markings"
-  ];
-  for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
-
-  map.addLayer({
-    id: ids[0], type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#c9c4b9",
-      "line-width": sidewalkWidth,
-      "line-opacity": 1
-    }
-  }, beforeId);
-  map.addLayer({
-    id: ids[1], type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#aaa69e",
-      "line-width": curbWidth,
-      "line-opacity": 1
-    }
-  }, beforeId);
-  map.addLayer({
-    id: ids[2], type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 12, filter: roadFilter,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#62686a",
-      "line-width": width,
-      "line-opacity": 1
-    }
-  }, beforeId);
-  map.addLayer({
-    id: ids[3], type: "line", source: "openmaptiles",
-    "source-layer": "transportation", minzoom: 16,
-    filter: majorFilter,
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: {
-      "line-color": "#e9e5db",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 16, 1.0, 20, 2.0],
-      "line-dasharray": [3.2, 3.0],
-      "line-opacity": 0.8
-    }
-  }, beforeId);
+  if (!roadGeometrySystem) roadGeometrySystem = createRoadGeometry(map);
+  roadGeometrySystem.refresh();
+  // Retirar las antiguas bandas lineales: las superficies poligonales
+  // independientes de calzada, bordillo y acera son ahora la representación.
+  for (const id of ["gta-road-sidewalk-band", "gta-road-curb-edge", "gta-road-surface", "gta-road-center-markings"]) {
+    if (map.getLayer(id)) map.removeLayer(id);
+  }
   return true;
 }
 
