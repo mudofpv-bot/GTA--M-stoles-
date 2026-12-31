@@ -291,14 +291,14 @@ function createCarLayer() {
       wheel.add(bar);
     }
   }
-  // Retrovisores compactos montados junto a los pilares delanteros.
+  // Retrovisores compactos, pegados a la carrocería para evitar
+  // las antiguas "aletas" que sobresalían de forma exagerada.
   for (const side of [-1,1]) {
-    addBox(0.13,0.07,0.12,black,side*0.86,-0.79,1.19);
-    addBox(0.18,0.11,0.24,paintLight,side*0.98,-0.79,1.23);
-    addBox(0.012,0.07,0.15,alloy,side*1.075,-0.79,1.23);
+    addBox(0.10,0.045,0.10,black,side*0.83,-0.79,1.19);
+    addBox(0.13,0.085,0.18,paintLight,side*0.91,-0.79,1.22);
     // Tirador de puerta y pequeño intermitente lateral.
-    addBox(0.035,0.035,0.20,alloy,side*0.90,0.18,0.79);
-    addBox(0.035,0.06,0.12,whiteLamp,side*0.90,-1.72,0.72);
+    addBox(0.025,0.035,0.16,alloy,side*0.90,0.18,0.79);
+    addBox(0.025,0.06,0.10,whiteLamp,side*0.90,-1.72,0.72);
   }
   // Ópticas traseras más anchas, con intermitente y luz de marcha atrás.
   const tailRed=new THREE.MeshStandardMaterial({color:0xb51220,emissive:0x240207,roughness:0.24});
@@ -348,11 +348,10 @@ function createCarLayer() {
   const grilleMat=new THREE.MeshStandardMaterial({color:0x20272c,metalness:0.48,roughness:0.42});
   addBox(0.72,0.075,0.035,grilleMat,0,-2.205,0.56);
   for(let i=0;i<5;i++) addBox(0.62,0.012,0.012,alloy,0,-2.226,0.535+i*0.012);
-  // Aletas laterales inferiores y pasos de rueda con perfil negro satinado.
+  // Pasos de rueda discretos; sin faldones laterales sobresalientes.
   for(const side of [-1,1]) {
-    addBox(0.055,0.11,2.75,black,side*0.94,0.02,0.39);
     for(const y of [-1.38,1.38]) {
-      const arch=new THREE.Mesh(new THREE.TorusGeometry(0.37,0.035,6,18,Math.PI),black);
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(0.35,0.022,5,18,Math.PI),black);
       arch.rotation.z=Math.PI;arch.position.set(side*0.91,y,0.39);body.add(arch);
     }
   }
