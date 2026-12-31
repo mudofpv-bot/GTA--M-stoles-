@@ -44,7 +44,7 @@ const keys = new Set();
 const speedEl = document.getElementById("speed");
 const notice = document.getElementById("notice");
 let carLayer;
-const trafficSystem = createTrafficSystem(map, () => ({ ...position, heading, speed }));
+const trafficSystem = createTrafficSystem(map, () => ({ ...position, heading, speed, onPedestrianHit: () => { speed *= 0.48; throttleInput = 0; } }));
 
 function addMinimapCollisionLayer() {
   if (!minimap.getSource("openmaptiles") || minimap.getLayer("collision-building-footprints")) return;
