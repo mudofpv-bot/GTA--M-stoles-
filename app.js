@@ -365,13 +365,8 @@ function createCarLayer() {
   const grilleMat=new THREE.MeshStandardMaterial({color:0x20272c,metalness:0.48,roughness:0.42});
   addBox(0.72,0.075,0.035,grilleMat,0,-2.205,0.56);
   for(let i=0;i<5;i++) addBox(0.62,0.012,0.012,alloy,0,-2.226,0.535+i*0.012);
-  // Pasos de rueda discretos; sin faldones laterales sobresalientes.
-  for(const side of [-1,1]) {
-    for(const y of [-1.38,1.38]) {
-      const arch=new THREE.Mesh(new THREE.TorusGeometry(0.35,0.022,5,18,Math.PI),black);
-      arch.rotation.z=Math.PI;arch.position.set(side*0.91,y,0.39);body.add(arch);
-    }
-  }
+  // Sin aletas ni molduras arqueadas exteriores sobre las ruedas.
+  // Los neumáticos quedan integrados en los pasos de rueda de la carrocería.
   // Antena corta y tercera luz de freno integrada.
   const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.018,0.28,6),black);
   antenna.position.set(0,1.58,1.16);antenna.rotation.x=-0.16;body.add(antenna);
