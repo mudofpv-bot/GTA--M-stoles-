@@ -120,20 +120,22 @@ function add3DBuildings() {
       // Fachadas menos uniformes: tonos suaves por uso del edificio.
       "fill-extrusion-color": [
         "match", ["get", "class"],
-        "commercial", "#b8aa9b",
-        "industrial", "#a9afb2",
-        "school", "#c0b49f",
-        "public", "#b8b8ad",
-        "apartments", "#b2b7b5",
-        "house", "#c1b6a8",
-        "office", "#aeb9c0",
-        "#b5b8b5"
+        "commercial", "#b9aa9b",
+        "industrial", "#a8afb1",
+        "school", "#c5b99f",
+        "public", "#bdbdaf",
+        "apartments", "#aeb8b6",
+        "house", "#c7b9aa",
+        "office", "#a8b7c0",
+        "retail", "#c1b1a1",
+        "warehouse", "#a9adae",
+        "#b8b9b5"
       ],
       "fill-extrusion-height": ["min",
-        ["max", 4,
+        ["max", 4.5,
           ["coalesce", ["get", "render_height"],
-            ["*", ["coalesce", ["to-number", ["get", "building:levels"]], 2.4], 2.9], 7]],
-        28],
+            ["*", ["coalesce", ["to-number", ["get", "building:levels"]], 2.4], 3.05], 7]],
+        42],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
       "fill-extrusion-opacity": 1,
       "fill-extrusion-vertical-gradient": true
