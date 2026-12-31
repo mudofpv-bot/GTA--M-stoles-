@@ -520,15 +520,11 @@ let roadDetailUpdateTimer = 0;
 // OpenMapTiles gestiona por sí mismo la carga y descarga de teselas nativas.
 // Esto evita listeners idle/sourcedata que antes consultaban y recreaban
 // grandes colecciones GeoJSON repetidamente.
-let minimapCameraTimer = 0, cameraRenderTimer = 0;
+let minimapCameraTimer = 0;
 function updateCamera(dt = 1 / 60) {
-  // Actualizar la cámara al ritmo real del bucle de animación.
-  // El límite anterior de 30 Hz hacía que el coche avanzase entre saltos
-  // de cámara visibles incluso cuando la física calculaba 60 pasos por segundo.
-  cameraRenderTimer += dt;
-  if (cameraRenderTimer < 1 / 30) return;
-  const cameraDt = Math.min(cameraRenderTimer, 0.08);
-  cameraRenderTimer = 0;
+  // La cámara sigue la interpolación física en cada frame disponible.
+  // No limitarla a 30 Hz: esa cadencia provocaba saltos visibles del Honda.
+  const cameraDt = Math.min(Math.max(dt, 1 / 120), 0.05);
   minimapCameraTimer += cameraDt;
   if (minimapCameraTimer >= 2.0) {
     minimapCameraTimer = 0;
@@ -650,12 +646,11 @@ function move(dt) {
   const enteringGrassIsland = nextIslandDistance < 39.5 &&
     nextIslandDistance < currentIslandDistance;
 
-  // Las consultas de colisión al mapa son costosas en móviles.
-  // Se realizan a 4 Hz; la física y el movimiento siguen actualizándose
-  // en cada paso para evitar tirones durante la aceleración.
+  // queryRenderedFeatures añade carga al hilo principal. Limitar la
+  // comprobación a 2 Hz reduce picos de CPU; la física sigue a 60 Hz.
   collisionTimer += dt;
   let blocked = false;
-  if (collisionTimer >= 0.25) {
+  if (collisionTimer >= 0.5) {
     collisionTimer = 0;
     blocked = hitsBuilding(boundedLat, boundedLng, heading);
   }
