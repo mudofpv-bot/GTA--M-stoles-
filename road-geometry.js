@@ -28,9 +28,11 @@ export function createRoadGeometry(map) {
     }
     return { left, right };
   }
-  function strip(line, inner, outer) {
-    const a = offsetLine(line, outer), b = offsetLine(line, inner);
-    return [...a.left, ...b.left.slice().reverse(), ...b.right, ...a.right.slice().reverse()];
+  function stripSide(line, side, inner, outer) {
+    const a = offsetLine(line, side * outer), b = offsetLine(line, side * inner);
+    const outerSide = side > 0 ? a.left : a.right;
+    const innerSide = side > 0 ? b.left : b.right;
+    return [...outerSide, ...innerSide.slice().reverse()];
   }
   function polygon(ring, props) {
     if (ring.length < 4) return null;
@@ -69,17 +71,18 @@ export function createRoadGeometry(map) {
         const half = roadWidth / 2, sw = sidewalk[cls] || 1.5;
         const road = offsetLine(line, half);
         const asphalt = [...road.left, ...road.right.slice().reverse()];
-        const curbOuter = strip(line, half, half + 0.28);
-        const walkLeft = strip(line, half + 0.28, half + 0.28 + sw);
-        const walkRight = strip(line, -(half + 0.28 + sw), -(half + 0.28));
+        const curbOuter = stripSide(line, 1, half, half + 0.28);
+        const curbInner = stripSide(line, -1, half, half + 0.28);
+        const walkLeft = stripSide(line, 1, half + 0.28, half + 0.28 + sw);
+        const walkRight = stripSide(line, -1, half + 0.28, half + 0.28 + sw);
         const idProps = { class: cls, lanes: Number(props.lanes) || 0 };
         const f0 = polygon(walkLeft, idProps), f1 = polygon(walkRight, idProps);
-        const f2 = polygon(curbOuter, idProps);
-        const f3 = polygon(curbOuter.map(([x,y])=>[x,y]), idProps);
+        const f2 = polygon(curbOuter, idProps), f2b = polygon(curbInner, idProps);
         const f4 = polygon(asphalt, idProps);
         if (f0) features.push({ ...f0, properties: { ...idProps, kind: "sidewalk" } });
         if (f1) features.push({ ...f1, properties: { ...idProps, kind: "sidewalk" } });
         if (f2) features.push({ ...f2, properties: { ...idProps, kind: "curb" } });
+        if (f2b) features.push({ ...f2b, properties: { ...idProps, kind: "curb" } });
         if (f4) features.push({ ...f4, properties: { ...idProps, kind: "asphalt" } });
       }
     }
