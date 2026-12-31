@@ -163,7 +163,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:LAYER,type:"symbol",source:SOURCE,minzoom:14.5,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.78,17,1.02,20,1.28,21,1.38],
+        "icon-size":["interpolate",["linear"],["zoom"],14.5,0.92,17,1.22,20,1.52,21,1.64],
         "icon-rotate":["get","bearing"],
         "icon-rotation-alignment":"map","icon-pitch-alignment":"map",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -179,7 +179,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       id:pedestrianLayer,type:"symbol",source:pedestrianSource,minzoom:16,
       layout:{
         "icon-image":["get","sprite"],
-        "icon-size":["interpolate",["linear"],["zoom"],16,0.78,18,1.02,20,1.28,21,1.4],
+        "icon-size":["interpolate",["linear"],["zoom"],16,0.84,18,1.08,20,1.34,21,1.46],
         "icon-rotate":0,
         "icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport",
         "icon-allow-overlap":true,"icon-ignore-placement":true
@@ -243,6 +243,7 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function pointAt(route,progress) {
+    const reverse=route._reverseActive===true;
     const d=Math.max(0,Math.min(route.length,progress));
     let lo=0,hi=route.cumulative.length-1;
     while(lo<hi){const mid=(lo+hi)>>1;if(route.cumulative[mid]<d)lo=mid+1;else hi=mid;}
@@ -515,19 +516,34 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
   }
 
   function resetCar(car) {
-    const player=getPlayerState?.()||{};
-    const playerPoint=Number.isFinite(player.lng)&&Number.isFinite(player.lat)
-      ? toEN([player.lng,player.lat]) : startEN;
-    const safeRoutes=allRoutes.map(route=>({route,near:nearestRouteProgress(route,playerPoint)}))
-      .filter(item=>item.route.length>38 && item.near.distance>48);
-    const pool=safeRoutes.length?safeRoutes:allRoutes.filter(route=>route.length>45).map(route=>({route,near:null}));
-    if(!pool.length)return;
-    const selected=pool[Math.floor(Math.random()*pool.length)];
-    car.route=selected.route;
-    car.progress=selected.near
-      ? Math.max(2,Math.min(car.route.length-24,selected.near.progress+(Math.random()<0.5?-1:1)*(45+Math.random()*65)))
-      : 3+Math.random()*Math.min(28,car.route.length*.25);
-    car.speed=6.8+Math.random()*2.8;
+    // Continuar por un tramo OSM conectado en vez de teletransportar el coche
+    // al azar al terminar cada tesela/calle.
+    const current=car.route, end=current.points[current.points.length-1];
+    const previous=current.points[Math.max(0,current.points.length-2)];
+    const heading=Math.atan2(end[0]-previous[0],end[1]-previous[1]);
+    let best=null, bestScore=Infinity;
+    for(const route of allRoutes) {
+      if(route===current || route.length<22) continue;
+      const startPoint=route.points[0], next=route.points[Math.min(1,route.points.length-1)];
+      const gap=distance(end,startPoint);
+      if(gap>16) continue;
+      const nextHeading=Math.atan2(next[0]-startPoint[0],next[1]-startPoint[1]);
+      let turn=Math.abs(((nextHeading-heading+Math.PI*3)%(Math.PI*2))-Math.PI);
+      if(turn>1.45) continue;
+      const score=gap+turn*5+Math.random()*0.15;
+      if(score<bestScore){bestScore=score;best=route;}
+    }
+    if(best) {
+      car.route=best;
+      car.progress=1.5;
+      car.reverse=false;
+    } else {
+      // Si el segmento no tiene continuación cartográfica cargada, recorrerlo
+      // en sentido inverso para conservar continuidad espacial.
+      car.progress=Math.max(1.5,current.length-2);
+      car.reverse=!car.reverse;
+    }
+    car.speed=7.0+Math.random()*2.8;
     car.wait=0;
   }
 
@@ -552,8 +568,9 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
           }
         }
       }
-      car.progress+=(blocked?0:car.speed)*dt;
-      if(car.progress>=car.route.length-1) resetCar(car);
+      const direction=car.reverse?-1:1;
+      car.progress+=(blocked?0:car.speed*direction)*dt;
+      if((!car.reverse && car.progress>=car.route.length-1) || (car.reverse && car.progress<=1.5)) resetCar(car);
     }
   }
 
@@ -578,18 +595,18 @@ export function createTrafficSystem(map, getPlayerState = () => null) {
       if(!enabled)return;
       // Simulación a 60 Hz y publicación GeoJSON a 30 Hz para reducir
       // los saltos visibles sin publicar datos en cada fotograma.
-      simulationElapsed+=Math.min(dt,0.05);
+      simulationElapsed+=Math.min(dt,0.1);
       const simulationStep=1/60;
       let simulationSteps=0;
-      while(simulationElapsed>=simulationStep && simulationSteps<2) {
+      // No descartar tiempo acumulado cuando Android baja de 30 FPS.
+      while(simulationElapsed>=simulationStep && simulationSteps<6) {
         updateCars(simulationStep);
         updatePedestrians(simulationStep);
         simulationElapsed-=simulationStep;
         simulationSteps++;
       }
-      if(simulationSteps===2 && simulationElapsed>=simulationStep) simulationElapsed=0;
-      elapsed+=Math.min(dt,0.05);
-      if(elapsed>=1/30){elapsed=0;publish();}
+      elapsed+=Math.min(dt,0.1);
+      if(elapsed>=1/30){elapsed%=1/30;publish();}
     },
     setEnabled(value) {
       enabled=Boolean(value);
