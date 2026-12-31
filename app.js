@@ -200,11 +200,11 @@ function createCarLayer() {
 
   // Honda Prelude 1993 reconstruido con geometría propia y proporciones coherentes.
   // Eje local: morro hacia -Y, trasera hacia +Y, Z vertical.
-  const paint = new THREE.MeshStandardMaterial({ color: 0xb9b9b3, metalness: 0.78, roughness: 0.24 });
-  const paintLight = new THREE.MeshStandardMaterial({ color: 0xd5d4cb, metalness: 0.72, roughness: 0.26 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x172b3b, metalness: 0.32, roughness: 0.16 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0xaebbc4, metalness: 0.68, roughness: 0.31 });
+  const paintLight = new THREE.MeshStandardMaterial({ color: 0xd4dce1, metalness: 0.64, roughness: 0.30 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x142737, metalness: 0.24, roughness: 0.22 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.92 });
-  const alloy = new THREE.MeshStandardMaterial({ color: 0xd4d8d9, metalness: 0.9, roughness: 0.18 });
+  const alloy = new THREE.MeshStandardMaterial({ color: 0xcbd3d8, metalness: 0.82, roughness: 0.25 });
   const whiteLamp = new THREE.MeshStandardMaterial({ color: 0xf4f5ee, emissive: 0x252525, roughness: 0.22 });
   const redLamp = new THREE.MeshStandardMaterial({ color: 0xb51220, emissive: 0x31040a, roughness: 0.25 });
   const black = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.55 });
@@ -359,6 +359,17 @@ function createCarLayer() {
   // Antena corta y tercera luz de freno integrada.
   const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.018,0.28,6),black);
   antenna.position.set(0,1.58,1.16);antenna.rotation.x=-0.16;body.add(antenna);
+  // Pulido visual ligero: reflejos de capó y centros de llanta.
+  // Son detalles superficiales; no cambian dimensiones ni puntos de anclaje.
+  const highlightMat = new THREE.MeshStandardMaterial({color:0xe1e7eb,metalness:0.72,roughness:0.28});
+  const darkTrim = new THREE.MeshStandardMaterial({color:0x26323a,metalness:0.38,roughness:0.42});
+  addBox(0.018,0.018,0.92,highlightMat,-0.43,-1.55,0.995);
+  addBox(0.018,0.018,0.92,highlightMat,0.43,-1.55,0.995);
+  addBox(0.76,0.025,0.018,darkTrim,0,-2.242,0.58);
+  for(const x of [-0.91,0.91]) for(const y of [-1.38,1.38]) {
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.242,16),highlightMat);
+    cap.rotation.z=Math.PI/2;cap.position.set(x,y,0.36);body.add(cap);
+  }
   // Insignia trasera y paragolpes trasero.
   addBox(0.16,0.045,0.025,alloy,0,2.22,0.77);
   addBox(1.78,0.15,0.18,paintLight,0,2.19,0.42);
