@@ -10,6 +10,7 @@ export function createRoadGeometry(map) {
     primary: { width: 12.5, sidewalk: 2.0, lanes: 4 },
     secondary: { width: 10.5, sidewalk: 1.8, lanes: 2 },
     tertiary: { width: 8.5, sidewalk: 1.7, lanes: 2 },
+    street: { width: 7.0, sidewalk: 1.55, lanes: 2 },
     minor: { width: 7.0, sidewalk: 1.55, lanes: 2 },
     residential: { width: 7.0, sidewalk: 1.55, lanes: 2 },
     unclassified: { width: 6.8, sidewalk: 1.5, lanes: 2 },
