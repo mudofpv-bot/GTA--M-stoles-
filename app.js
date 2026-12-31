@@ -516,9 +516,10 @@ function updateCamera(dt = 1 / 60) {
   // El límite anterior de 30 Hz hacía que el coche avanzase entre saltos
   // de cámara visibles incluso cuando la física calculaba 60 pasos por segundo.
   cameraRenderTimer += dt;
-  if (cameraRenderTimer < 1 / 60) return;
-  cameraRenderTimer %= 1 / 60;
-  minimapCameraTimer += dt;
+  if (cameraRenderTimer < 1 / 30) return;
+  const cameraDt = Math.min(cameraRenderTimer, 0.08);
+  cameraRenderTimer = 0;
+  minimapCameraTimer += cameraDt;
   if (minimapCameraTimer >= 2.0) {
     minimapCameraTimer = 0;
     if (minimap && minimap.loaded() && !minimapFrame?.classList.contains("expanded")) minimap.setCenter([position.lng, position.lat]);
@@ -534,7 +535,7 @@ function updateCamera(dt = 1 / 60) {
   // La cámara acompaña el giro suavemente, sin sustituir la dirección del coche.
   let bearingDelta = ((targetBearing - cameraBearing + 540) % 360) - 180;
   // Suavizado independiente de los FPS para evitar tirones al girar rápido.
-  const cameraSmooth = 1 - Math.exp(-dt / 0.28);
+  const cameraSmooth = 1 - Math.exp(-cameraDt / 0.22);
   cameraBearing += bearingDelta * cameraSmooth;
   map.jumpTo({
     center: [lng, lat], bearing: cameraMode === 0 ? cameraBearing : targetBearing,
