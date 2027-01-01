@@ -156,3 +156,7 @@ button, .controls button {
 .radio-foot span{min-width:0;color:#aeb9c1;font-size:9px;line-height:1.2}
 #radioPlay{flex:none;padding:7px 9px;border:0;border-radius:8px;background:#b9e34b;color:#17220b;font-size:10px;font-weight:800}
 @media(max-width:600px){.radio-panel{top:62px;right:9px;width:218px;padding:8px}.radio-action{font-size:23px}.youtube-radio-player{width:200px;height:200px}}
+
+/* Separar el botón de ayuda de los tres controles superiores. */
+.help-toggle{right:174px}
+@media(max-width:600px){.help-toggle{right:158px}}
