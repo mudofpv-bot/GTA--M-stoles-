@@ -1018,3 +1018,95 @@ document.addEventListener("contextmenu", (event) => {
 document.addEventListener("selectstart", (event) => {
   if (event.target instanceof Element && event.target.closest(gameControlSelector)) event.preventDefault();
 }, { capture: true });
+
+
+// GTA MOSTOLES RADIO — una sola pista, sin listas ni entrevistas.
+(() => {
+  const openButton = document.getElementById("radioBtn");
+  const panel = document.getElementById("radioPanel");
+  const closeButton = document.getElementById("radioClose");
+  const playButton = document.getElementById("radioPlay");
+  const status = document.getElementById("radioStatus");
+  const playerHost = document.getElementById("youtubeRadioPlayer");
+  if (!openButton || !panel || !closeButton || !playButton || !playerHost) return;
+
+  const VIDEO_ID = "15vtGi9ftBE";
+  let player = null;
+  let apiReady = false;
+  let isOpen = false;
+  let isPlaying = false;
+
+  function setStatus(message) { status.textContent = message; }
+  function setPlaying(playing) {
+    isPlaying = playing;
+    playButton.textContent = playing ? "Ⅱ Pausar" : "▶ Reproducir";
+    setStatus(playing ? "Reproduciendo · Sobrinus" : "En pausa · Sobrinus");
+  }
+  function playTrack() {
+    if (!player || !apiReady) {
+      setStatus("Conectando con YouTube…");
+      return;
+    }
+    player.playVideo();
+    setStatus("Iniciando reproducción…");
+  }
+  function closeRadio() {
+    isOpen = false;
+    panel.hidden = true;
+    openButton.setAttribute("aria-label", "Abrir radio");
+    openButton.classList.remove("radio-active");
+    if (player && apiReady) player.stopVideo();
+    setPlaying(false);
+    setStatus("Radio apagada");
+  }
+  function openRadio() {
+    isOpen = true;
+    panel.hidden = false;
+    openButton.setAttribute("aria-label", "Cerrar radio");
+    openButton.classList.add("radio-active");
+    playTrack();
+  }
+
+  openButton.addEventListener("click", () => isOpen ? closeRadio() : openRadio());
+  closeButton.addEventListener("click", closeRadio);
+  playButton.addEventListener("click", () => {
+    if (!player || !apiReady) { playTrack(); return; }
+    if (isPlaying) { player.pauseVideo(); setPlaying(false); }
+    else playTrack();
+  });
+
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player("youtubeRadioPlayer", {
+      width: "200",
+      height: "200",
+      videoId: VIDEO_ID,
+      playerVars: { autoplay: 0, controls: 1, rel: 0, playsinline: 1, enablejsapi: 1, origin: window.location.origin },
+      events: {
+        onReady: () => {
+          apiReady = true;
+          setStatus(isOpen ? "Lista para reproducir" : "Radio apagada");
+          if (isOpen) playTrack();
+        },
+        onStateChange: event => {
+          if (event.data === YT.PlayerState.PLAYING) setPlaying(true);
+          else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) setPlaying(false);
+        },
+        onError: () => setStatus("YouTube no permite reproducir este vídeo aquí")
+      }
+    });
+  };
+
+  const apiScript = document.createElement("script");
+  apiScript.src = "https://www.youtube.com/iframe_api";
+  apiScript.async = true;
+  document.head.appendChild(apiScript);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && player && apiReady) {
+      player.pauseVideo();
+      setPlaying(false);
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && isOpen) closeRadio();
+  });
+})();
