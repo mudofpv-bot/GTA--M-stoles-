@@ -140,3 +140,19 @@ button, .controls button {
   -webkit-touch-callout: none !important;
   touch-action: none;
 }
+
+
+/* Radio integrada de GTA Móstoles */
+.radio-action{font-size:25px;line-height:1;color:#c5ed58}
+.radio-action.radio-active{background:#b9e34b;color:#14200a}
+.radio-panel[hidden]{display:none}
+.radio-panel{position:fixed;z-index:30;top:68px;right:14px;width:226px;padding:9px;border:1px solid #ffffff35;border-radius:13px;background:#101820f2;color:#fff;box-shadow:0 8px 26px #0009;backdrop-filter:blur(12px)}
+.radio-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.radio-head strong{display:block;color:#c5ed58;font-size:10px;letter-spacing:1px}
+.radio-head small{display:block;margin-top:2px;color:#dce3e7;font-size:10px}
+#radioClose{width:28px;height:28px;border:0;border-radius:50%;background:#ffffff1c;color:#fff;font-size:21px;line-height:1}
+.youtube-radio-player{width:200px;height:200px;margin:0 auto;overflow:hidden;border-radius:7px;background:#000}
+.radio-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px}
+.radio-foot span{min-width:0;color:#aeb9c1;font-size:9px;line-height:1.2}
+#radioPlay{flex:none;padding:7px 9px;border:0;border-radius:8px;background:#b9e34b;color:#17220b;font-size:10px;font-weight:800}
+@media(max-width:600px){.radio-panel{top:62px;right:9px;width:218px;padding:8px}.radio-action{font-size:23px}.youtube-radio-player{width:200px;height:200px}}
