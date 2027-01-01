@@ -22,7 +22,13 @@
   <div class="top-actions">
     <button id="cameraBtn" class="round-action camera-action" aria-label="Vista tercera persona; tocar para cambiar a primera" title="Cambiar cámara"><span class="camera-icon">📷</span><span class="camera-mode-label">3ª</span></button>
     <button id="pauseBtn" class="round-action" aria-label="Pausar" title="Pausar">Ⅱ</button>
+    <button id="radioBtn" class="round-action radio-action" aria-label="Abrir radio" title="Radio">♫</button>
   </div>
+  <section id="radioPanel" class="radio-panel" hidden aria-label="Radio de GTA Móstoles">
+    <div class="radio-head"><div><strong>RADIO GTA</strong><small>Sobrinus · Regresión</small></div><button id="radioClose" aria-label="Cerrar radio">×</button></div>
+    <div id="youtubeRadioPlayer" class="youtube-radio-player"></div>
+    <div class="radio-foot"><span id="radioStatus">Lista para reproducir</span><button id="radioPlay" type="button">▶ Reproducir</button></div>
+  </section>
   <button id="trafficBtn" class="traffic-toggle" data-active="true" aria-label="Tráfico activado" title="Tráfico activado">🚗</button>
   <header class="hud">
     <div class="brand"><span class="brand-mark">M</span><div><strong>GTA MÓSTOLES</strong><small>PROTOTIPO EXPLORABLE</small></div></div>
